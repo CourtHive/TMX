@@ -10,7 +10,8 @@ export const POLICY_SCORING = {
       [MAIN]: {
         stageSequence: {
           1: {
-            requireAllPositionsAssigned: true,
+            // as the factory default: a MAIN draw still being positioned can be scored
+            requireAllPositionsAssigned: false,
           },
         },
       },
