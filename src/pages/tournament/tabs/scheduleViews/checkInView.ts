@@ -4,11 +4,11 @@ import { getMatchUpCheckInState, checkInSummary } from 'services/checkIn/checkIn
 import { STATUS_BUCKET_COLORS } from 'components/tables/common/filters/statusColors';
 import { genderAccent } from 'components/tables/common/formatters/genderAccent';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
+import { CHECK_IN_FILTER_BUTTON, LEFT } from 'constants/tmxConstants';
 import { openCheckInEditor } from 'components/checkIn/checkInEditor';
 import { recoverIfSafe } from 'services/messaging/remoteMutations';
 import { getCachedAllMatchUps } from './schedule2DataCache';
 import { controlBar } from 'courthive-components';
-import { CHECK_IN_FILTER_BUTTON, LEFT } from 'constants/tmxConstants';
 import { t } from 'i18n';
 import {
   createChipSelection,

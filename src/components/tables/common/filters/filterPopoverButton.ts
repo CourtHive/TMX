@@ -147,7 +147,7 @@ export function filterPopoverButton(
       });
 
       select.addEventListener('change', () => {
-        const selectedOpt = selectableOptions[parseInt(select.value)];
+        const selectedOpt = selectableOptions[Number.parseInt(select.value, 10)];
         if (selectedOpt?.onClick) selectedOpt.onClick();
         row.classList.toggle(IS_FILTERING, section.isFiltered());
         updateBadge();

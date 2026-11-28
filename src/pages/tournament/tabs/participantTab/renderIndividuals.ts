@@ -2,15 +2,6 @@
  * Renders individuals (players) tab with table and controls.
  * Displays individual participants with filtering, editing, and management options.
  */
-import {
-  PARTICIPANT_FILTER_BUTTON,
-  INDIVIDUAL_MERGE_ACTION,
-  PARTICIPANT_CONTROL,
-  OVERLAY,
-  STAFF,
-  RIGHT,
-  LEFT,
-} from 'constants/tmxConstants';
 import { createParticipantFacets, facetSection, mountParticipantsFooter, sexGroup } from './participantsFooter';
 import { enableManualRatings } from 'components/tables/participantsTable/editRatings/enableManualRatings';
 import { mergeSelectedIndividuals, activateIndividualMergeAction } from './mergeIndividualParticipants';
@@ -46,6 +37,17 @@ import { controlBar } from 'courthive-components';
 import { cannot } from 'services/capability/can';
 import { context } from 'services/context';
 import { t } from 'i18n';
+
+// constants
+import {
+  PARTICIPANT_FILTER_BUTTON,
+  INDIVIDUAL_MERGE_ACTION,
+  PARTICIPANT_CONTROL,
+  OVERLAY,
+  STAFF,
+  RIGHT,
+  LEFT,
+} from 'constants/tmxConstants';
 
 const { INDIVIDUAL, GROUP } = participantConstants;
 const { OFFICIAL } = participantRoles;

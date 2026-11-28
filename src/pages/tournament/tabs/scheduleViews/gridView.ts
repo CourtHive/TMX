@@ -325,10 +325,10 @@ import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from '
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
-import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
+import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';

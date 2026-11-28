@@ -1,5 +1,5 @@
-import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { PROFILE_DRAW_GENERATED, PROFILE_R1_COMPLETE, seedTournament } from '../helpers/seed';
+import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { TournamentPage } from '../pages/TournamentPage';
 import { expect, test } from '@playwright/test';
 

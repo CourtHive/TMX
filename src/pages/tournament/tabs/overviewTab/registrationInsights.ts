@@ -1,14 +1,17 @@
+import { genderAccent } from 'components/tables/common/formatters/genderAccent';
+import { cleanCode } from './categoryDefinition';
+import { t } from 'i18n';
+import './registrationInsights.css';
+
+// constants and types
 import {
   entryStatusConstants,
   genderConstants,
   participantConstants,
   participantRoles,
+  type Event,
+  type Participant,
 } from 'tods-competition-factory';
-import type { Event, Participant } from 'tods-competition-factory';
-import { genderAccent } from 'components/tables/common/formatters/genderAccent';
-import { cleanCode } from './categoryDefinition';
-import { t } from 'i18n';
-import './registrationInsights.css';
 
 type Player = Participant & { signedIn?: boolean };
 type Slice = { label: string; count: number; color: string };
@@ -124,7 +127,9 @@ export function registrationInsights(participants: Player[], events: Event[], st
   section.append(distribution(t('dashboard.playersBySex'), sexSlices));
 
   if (categories.size) {
-    const sorted = [...categories].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const sorted = [...categories].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], undefined, { numeric: true }),
+    );
     section.append(
       distribution(
         t('dashboard.entriesByCategory'),
