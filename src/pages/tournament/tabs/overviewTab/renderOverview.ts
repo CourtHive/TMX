@@ -8,6 +8,7 @@ import { undefinedEventCategories } from './categoryDefinition';
 import { removeAllChildNodes } from 'services/dom/transformers';
 import { tournamentEngine } from 'services/factory/engine';
 import { openEditDatesModal } from './editDatesModal';
+import { registrationInsights } from './registrationInsights';
 import { getDashboardData } from './dashboardData';
 import { context } from 'services/context';
 import { t } from 'i18n';
@@ -24,7 +25,6 @@ import {
   createNotesPanel,
   createStatCard,
   createSunburstPanel,
-  createSunburstPlaceholder,
   shouldShowFormatWizard,
 } from './dashboardPanels';
 
@@ -354,15 +354,11 @@ export function renderOverview(): void {
 
   grid.appendChild(leftColumn);
 
-  if (data.structures.length) {
-    const sunburstPanel = createSunburstPanel(data.structures);
-    sunburstPanel.classList.add('dash-burst');
-    grid.appendChild(sunburstPanel);
-  } else {
-    const placeholder = createSunburstPlaceholder();
-    placeholder.classList.add('dash-burst');
-    grid.appendChild(placeholder);
-  }
+  const charts = createSunburstPanel(data.structures, () =>
+    registrationInsights(participantsWithScales, data.events, data.startDate),
+  );
+  charts.classList.add('dash-burst');
+  grid.appendChild(charts);
 
   element.appendChild(grid);
 }

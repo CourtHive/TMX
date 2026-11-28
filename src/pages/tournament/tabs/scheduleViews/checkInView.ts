@@ -8,7 +8,7 @@ import { openCheckInEditor } from 'components/checkIn/checkInEditor';
 import { recoverIfSafe } from 'services/messaging/remoteMutations';
 import { getCachedAllMatchUps } from './schedule2DataCache';
 import { controlBar } from 'courthive-components';
-import { LEFT } from 'constants/tmxConstants';
+import { CHECK_IN_FILTER_BUTTON, LEFT } from 'constants/tmxConstants';
 import { t } from 'i18n';
 import {
   createChipSelection,
@@ -71,7 +71,7 @@ export function renderCheckInView(container: HTMLElement, date: string) {
   };
   // filterPopoverButton drops a section that has no options when it is made, so they are filled first
   syncOptions(getCachedAllMatchUps()?.matchUps ?? []);
-  const { item: filterButton, updateBadge } = filterPopoverButton([
+  const { item: filterButton, updateBadge } = filterPopoverButton(CHECK_IN_FILTER_BUTTON, [
     {
       label: t('checkIn.desk.status'),
       options: stateOptions,

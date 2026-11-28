@@ -749,7 +749,7 @@ export function renderGridView(
   showInspector.style.cssText = TOGGLE_BTN_BASE_STYLE;
   showInspector.innerHTML =
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>';
-  const syncHeaderInspectorToggle = (visible: boolean) => {
+  const syncInspectorToggle = (visible: boolean) => {
     applyToggleState(showInspector, visible, t('schedule.inspector.hide'), t('schedule.inspector.show'));
     showInspector.setAttribute(ARIA_LABEL, showInspector.title);
   };
@@ -770,9 +770,7 @@ export function renderGridView(
     appendTo: () => document.body,
   });
   disposePresentationActions = () => layoutTip.destroy();
-  // Inspector and layout sit with the catalog toggle: the three arrange the workspace, and the
-  // trailing actions (strip, shift, resolve, print) act on the schedule.
-  config.titleLeadingActions = [...[config.titleLeadingActions ?? []].flat(), showInspector, layoutButton];
+  config.titleLeadingActions = [...[config.titleLeadingActions ?? []].flat(), layoutButton];
   activeControl = createSchedulePage(config, panelArea);
   activeControl.setCatalogVisible(sidebarVisible);
   let inspectorShown = activeControl.inspectorVisible;
@@ -780,9 +778,9 @@ export function renderGridView(
     if (state.inspectorVisible === inspectorShown) return;
     inspectorShown = state.inspectorVisible;
     writeInspectorVisible(inspectorShown);
-    syncHeaderInspectorToggle(inspectorShown);
+    syncInspectorToggle(inspectorShown);
   });
-  syncHeaderInspectorToggle(inspectorShown);
+  syncInspectorToggle(inspectorShown);
 
   // Action bar — always rendered; it owns the min-width stepper even when
   // there are no issues / no bulk toggle / no clear menu. The provider
@@ -925,7 +923,7 @@ export function renderGridView(
   makeSpacerInteractive(activeStrip.element);
 
   // ── Inject sidebar controls: collapse toggle + Unscheduled/Scheduled tabs ──
-  injectSidebarControls(container, refresh);
+  injectSidebarControls(container, refresh, showInspector);
 }
 
 // ============================================================================
@@ -954,12 +952,25 @@ function holdDock(): void {
 let disposePresentationActions: (() => void) | null = null;
 let disposeCatalogPopover: (() => void) | null = null;
 
-function injectSidebarControls(container: HTMLElement, refresh: () => void): void {
+function injectSidebarControls(container: HTMLElement, refresh: () => void, showInspector: HTMLButtonElement): void {
   const layout = container.querySelector('.spl-layout') as HTMLElement;
   if (!layout) return;
 
   const sidebar = activeControl?.getCatalogRegion();
   if (!sidebar) return;
+
+  const inspectorHeader = layout.querySelector('[data-panel="inspector"] > .sp-panel-header');
+  const closeInspector = document.createElement('button');
+  closeInspector.type = 'button';
+  closeInspector.className = 'tmx-docked-inspector-close';
+  closeInspector.textContent = '×';
+  closeInspector.title = t('schedule.inspector.hide');
+  closeInspector.setAttribute(ARIA_LABEL, closeInspector.title);
+  closeInspector.addEventListener('click', () => {
+    activeControl?.setInspectorVisible(false);
+    showInspector.focus();
+  });
+  inspectorHeader?.appendChild(closeInspector);
 
   // Build the Unscheduled / Scheduled tab switcher.
   const controlBar = document.createElement('div');
@@ -1360,6 +1371,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void): voi
       scheduledPanel.insertBefore(scheduledToolbar, scheduledCardsContainer);
       scheduledFilterHome.appendChild(scheduledFilterBtn);
     }
+    collapseAll.element.after(showInspector);
     const scheduled = sidebarTab === 'scheduled';
     catalogToolbar.hidden = bottom && scheduled;
     catalogFilter.hidden = bottom && scheduled;

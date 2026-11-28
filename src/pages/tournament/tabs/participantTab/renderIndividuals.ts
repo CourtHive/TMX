@@ -2,7 +2,15 @@
  * Renders individuals (players) tab with table and controls.
  * Displays individual participants with filtering, editing, and management options.
  */
-import { INDIVIDUAL_MERGE_ACTION, PARTICIPANT_CONTROL, OVERLAY, STAFF, RIGHT, LEFT } from 'constants/tmxConstants';
+import {
+  PARTICIPANT_FILTER_BUTTON,
+  INDIVIDUAL_MERGE_ACTION,
+  PARTICIPANT_CONTROL,
+  OVERLAY,
+  STAFF,
+  RIGHT,
+  LEFT,
+} from 'constants/tmxConstants';
 import { createParticipantFacets, facetSection, mountParticipantsFooter, sexGroup } from './participantsFooter';
 import { enableManualRatings } from 'components/tables/participantsTable/editRatings/enableManualRatings';
 import { mergeSelectedIndividuals, activateIndividualMergeAction } from './mergeIndividualParticipants';
@@ -93,7 +101,11 @@ export function renderIndividuals({ view }: { view: string }): void {
     },
     ...facets.map(facetSection),
   ];
-  const { item: filterButton, clearAllFilters, updateBadge } = filterPopoverButton(filterSections);
+  const {
+    item: filterButton,
+    clearAllFilters,
+    updateBadge,
+  } = filterPopoverButton(PARTICIPANT_FILTER_BUTTON, filterSections);
 
   // Update placeholder when filters hide all participants
   // Tabulator re-reads table.options.placeholder each time it renders the

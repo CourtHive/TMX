@@ -45,13 +45,11 @@ test('catalog placement and floating inspector preserve selection across both ta
   await expect(page.locator('.spl-center-header [data-grid-rows-control]')).toHaveCount(0);
   const inspectorToggle = page.locator('[data-grid-inspector-toggle="true"]');
   await expect(inspectorToggle.locator('svg')).toHaveCount(1);
-  // The Inspector toggle sits with the layout control, which arranges the workspace (#1767); Print stays in the
-  // header with the actions that act on the schedule.
-  expect(await inspectorToggle.evaluate((button) => button.nextElementSibling?.getAttribute('aria-label'))).toBe(
-    'Scheduling layout',
-  );
+  const besideCollapse = page.locator('.tmx-catalog-collapse-all + [data-grid-inspector-toggle]');
+  await expect(besideCollapse).toBeVisible();
   await expect(page.locator('[data-schedule-print="true"]')).toBeVisible();
-  await inspectorToggle.click();
+  await page.locator('[data-panel="inspector"]').getByRole('button', { name: 'Hide inspector' }).click();
+  await expect(inspectorToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-panel="inspector"]')).toBeHidden();
   await inspectorToggle.click();
   await expect(page.locator('[data-panel="inspector"]')).toBeVisible();
@@ -64,6 +62,7 @@ test('catalog placement and floating inspector preserve selection across both ta
   await page.getByRole('combobox', { name: 'Catalog placement', exact: true }).selectOption('bottom');
   await expect(page.getByRole('combobox', { name: 'Catalog placement', exact: true })).toBeHidden();
   await expect(layout).toHaveAttribute('data-catalog-placement', 'bottom');
+  await expect(besideCollapse).toBeVisible();
   await page.getByRole('button', { name: 'Scheduling layout' }).click();
   await page.getByRole('combobox', { name: 'Inspector placement', exact: true }).selectOption('floating');
   await expect(page.getByRole('combobox', { name: 'Inspector placement', exact: true })).toBeHidden();
