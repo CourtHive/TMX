@@ -1,5 +1,12 @@
 import { defined } from 'functions/testing/defined';
-import { drawDefinitionConstants, entryStatusConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import {
+  drawDefinitionConstants,
+  entryStatusConstants,
+  mocksEngine,
+  tournamentEngine,
+  type EntryStatusUnion,
+  type Participant,
+} from 'tods-competition-factory';
 import { compareSegmentRows, withSegmentRanks, type SortState } from './segmentSorter';
 import { describe, expect, it } from 'vitest';
 import {
@@ -46,7 +53,7 @@ function setup() {
   return eventId;
 }
 
-function modifyEntriesStatus(eventId: string, participantIds: string[], entryStatus: string) {
+function modifyEntriesStatus(eventId: string, participantIds: string[], entryStatus: EntryStatusUnion) {
   const result = tournamentEngine.executionQueue([
     { method: MODIFY_ENTRIES_STATUS, params: { eventId, participantIds, entryStatus } },
   ]);
@@ -156,11 +163,11 @@ describe('entries table "#" badge: group tint, words and no duplicated number', 
   it('classifies every entry by its group and names the group and position in words', () => {
     const eventId = setup();
     const qualifierId = 'qualifier1';
-    const qualifier = {
+    const qualifier: Participant = {
       participantId: qualifierId,
       participantType: 'INDIVIDUAL',
       participantRole: 'COMPETITOR',
-      person: { standardGivenName: 'Quinn', standardFamilyName: 'Qualifier' },
+      person: { personId: 'qualifier1-person', standardGivenName: 'Quinn', standardFamilyName: 'Qualifier' },
     };
     const result = tournamentEngine.executionQueue([
       { method: ADD_PARTICIPANTS, params: { participants: [qualifier] } },

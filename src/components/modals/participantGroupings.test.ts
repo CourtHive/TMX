@@ -1,19 +1,19 @@
 import { affiliationIsMembership, getGroupingMembers, getParticipantGroupings } from './participantGroupings';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine, type Participant } from 'tods-competition-factory';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // constants
 import { ADD_EVENT_ENTRIES, ADD_INDIVIDUAL_PARTICIPANT_IDS, ADD_PARTICIPANTS } from 'constants/mutationConstants';
 
-const pair = (participantId: string, individualParticipantIds: string[]) => ({
+const pair = (participantId: string, individualParticipantIds: string[]): Participant => ({
   participantRole: 'COMPETITOR',
   participantType: 'PAIR',
   individualParticipantIds,
   participantId,
 });
 
-const individual = (participantId: string, standardFamilyName: string) => ({
-  person: { standardFamilyName, standardGivenName: participantId },
+const individual = (participantId: string, standardFamilyName: string): Participant => ({
+  person: { personId: `${participantId}-person`, standardFamilyName, standardGivenName: participantId },
   participantName: `${participantId} ${standardFamilyName}`,
   participantType: 'INDIVIDUAL',
   participantRole: 'COMPETITOR',
