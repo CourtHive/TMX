@@ -40,17 +40,20 @@ export function displayExtensionWithTeamPresentation(existing: unknown, teamPres
 }
 
 export function tournamentTeamPresentation() {
-  return tournamentEngine
-    .getTournament()
-    ?.tournamentRecord?.extensions?.find((entry: any) => entry.name === extensionConstants.DISPLAY)?.value
-    ?.teamPresentation;
+  return (
+    tournamentEngine
+      .getTournament()
+      ?.tournamentRecord?.extensions?.find((entry: any) => entry.name === extensionConstants.DISPLAY)?.value as
+      Record<string, any> | undefined
+  )?.teamPresentation;
 }
 
 export function editTournamentTeamPresentation(): void {
   const current =
-    tournamentEngine
+    (tournamentEngine
       .getTournament()
-      ?.tournamentRecord?.extensions?.find((entry: any) => entry.name === extensionConstants.DISPLAY)?.value ?? {};
+      ?.tournamentRecord?.extensions?.find((entry: any) => entry.name === extensionConstants.DISPLAY)?.value as
+      Record<string, any> | undefined) ?? {};
   const content = document.createElement('div');
   const teams =
     tournamentEngine.getParticipants({ participantFilters: { participantTypes: ['TEAM'] } }).participants ?? [];
