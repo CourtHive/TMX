@@ -1382,7 +1382,7 @@ img {
 }
 
 /* ── Filter icon active state ────────────────────────────────────────── */
-#filterPopoverButton.filter-active {
+.tmx-filter-button.filter-active {
   color: var(--tmx-status-warning) !important;
   border-color: var(--tmx-status-warning) !important;
   animation: filter-pulse 1.5s ease-in-out infinite;

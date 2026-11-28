@@ -90,7 +90,7 @@ test('round robin desk checks in individuals, refreshes counts, filters and pers
   await page.screenshot({ path: testInfo.outputPath('check-in-desk-mobile.png'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   // The check-in state is a section of the desk's filter popover (TMX #2005), no longer a toolbar combobox.
-  await page.locator('#filterPopoverButton').click();
+  await page.locator('#checkInFilterButton').click();
   const status = page.locator('.filter-popover-row', { hasText: 'Check-in status' }).locator('select');
   await status.selectOption({ label: 'Partially checked in' });
   await expect(page.locator(CARD)).toHaveCount(1);

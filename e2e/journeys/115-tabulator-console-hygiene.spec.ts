@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
+import { test, expect, type Page } from '@playwright/test';
 import { TournamentPage } from '../pages/TournamentPage';
 import { S } from '../helpers/selectors';
 
@@ -142,16 +142,24 @@ test.describe('Journey 115 — Tabulator console hygiene', () => {
 
     const tournament = new TournamentPage(page);
     await tournament.goto(tournamentId);
+    await tournament.navigateToParticipants();
     await tournament.navigateToMatchUps();
     await page.waitForSelector(`${S.TOURNAMENT_MATCHUPS} .tabulator-row`, { state: 'visible', timeout: 10_000 });
 
     // Apply a date filter through the popover, so the NEXT render takes the
     // restore path — the only path that calls addFilter at construction time.
-    await page.locator('#filterPopoverButton').click();
+    const button = page.locator('#matchUpsFilterButton');
+    await button.click();
     const dateRow = page.locator('.filter-popover-row').filter({ hasText: 'All dates' });
     await expect(dateRow).toBeVisible();
-    await dateRow.locator('select').selectOption({ label: 'Today' });
-    await page.keyboard.press('Escape');
+    await dateRow.locator('select').selectOption({ index: 2 });
+    await expect(button).toHaveClass(/filter-active/);
+    const badgeColor = await button
+      .locator('.filter-badge')
+      .evaluate((badge) => getComputedStyle(badge).backgroundColor);
+    await expect(button.locator('.fa-filter')).toHaveCSS('color', badgeColor);
+    await expect(page.locator('#participantFilterButton')).not.toHaveClass(/filter-active/);
+    await page.locator('.tippy-box .delete').click();
 
     // Leave and come back: the matchUps tab re-renders, and every filter module
     // is re-constructed against a table that has not finished building.
@@ -164,7 +172,10 @@ test.describe('Journey 115 — Tabulator console hygiene', () => {
     // The control: the return visit really did produce a fresh render, so
     // "no warnings" is a statement about something that happened.
     expect(messages.length, 'the second visit must have re-rendered').toBeGreaterThanOrEqual(before);
-    await expect(page.locator('#filterPopoverButton')).toHaveClass(/filter-active/);
+    await expect(button).toHaveClass(/filter-active/);
+    await button.click();
+    await dateRow.locator('select').selectOption({ index: 0 });
+    await expect(button).not.toHaveClass(/filter-active/);
 
     expect(tabulatorComplaints(messages)).toEqual([]);
   });

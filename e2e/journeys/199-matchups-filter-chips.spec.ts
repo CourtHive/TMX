@@ -52,7 +52,7 @@ test.describe('Journey 199 — matchUps filter chips', () => {
     await tournament.navigateToMatchUps();
     await expect.poll(() => rowCount(page)).toBe(singles + doubles);
 
-    await page.locator('#filterPopoverButton').click();
+    await page.locator('#matchUpsFilterButton').click();
     const popover = page.locator('.tippy-box .filter-popover-chips');
     const chip = (group: string, label: string) =>
       page.locator(`.filter-popover-chips[aria-label="${group}"] .filter-popover-chip`, { hasText: label });
@@ -115,7 +115,7 @@ test.describe('Journey 199 — matchUps filter chips', () => {
     // a bar segment selects exactly its profile; the popover shows it
     await page.locator('.tippy-box .delete').click();
     await page.locator('.chc-cb__seg[data-bucket="COMPETITIVE"]').click();
-    await page.locator('#filterPopoverButton').click();
+    await page.locator('#matchUpsFilterButton').click();
     await expect(chip('Profile', 'Competitive')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip('Profile', 'Routine')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.chc-cb__seg[data-bucket="COMPETITIVE"]')).toBeVisible();
