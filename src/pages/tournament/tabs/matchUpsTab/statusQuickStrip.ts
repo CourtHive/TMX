@@ -1,14 +1,9 @@
-/**
- * The matchUps table's footer: the status chips with counts, one click from the table (CA 2026-11-08). The same
- * chips as the filter popover's Status section, on the same filter, so the two never disagree.
- *
- * A chip's count is the rows it would show: every other filter applied, the status chips themselves not. So
- * "To be played 37" with Doubles off in the Type chips is 37 singles still to play, whichever status chips are on.
- */
+/** Footer shortcuts share the popover filters. Each count applies every filter except the one its chip replaces. */
+import { type getMatchUpDateFilter, isoToday, TODAY_TOKEN } from 'components/tables/common/filters/matchUpDateFilter';
 import { STATUS_BUCKETS, statusBucketOf } from 'components/tables/common/filters/matchUpStatusPredicates';
-import { rowsPassingOthers } from 'components/tables/common/filters/rowsPassingOthers';
-import type { ChipFilter, ChipSection } from 'components/tables/common/filters/chipFilter';
 import { isNarrowing, paintChipColor, paintChipState } from 'components/tables/common/filters/chipFilter';
+import type { ChipFilter, ChipOption, ChipSection } from 'components/tables/common/filters/chipFilter';
+import { rowsPassingOthers } from 'components/tables/common/filters/rowsPassingOthers';
 import { t } from 'i18n';
 
 type StripArgs = {
@@ -16,6 +11,7 @@ type StripArgs = {
   element: HTMLElement;
   chips: ChipSection;
   bucketFilter: ChipFilter;
+  dateFilter: Pick<ReturnType<typeof getMatchUpDateFilter>, 'setDate' | 'getDate' | 'rowFilter'>;
   /** after a chip here changes the filter: the popover's badge */
   onToggle: () => void;
 };
@@ -28,14 +24,14 @@ export function bucketCounts(rows: any[]): Record<string, number> {
   return counts;
 }
 
-export function mountStatusQuickStrip({ table, element, chips, bucketFilter, onToggle }: StripArgs): {
+export function mountStatusQuickStrip({ table, element, chips, bucketFilter, dateFilter, onToggle }: StripArgs): {
   refresh: () => void;
 } {
   element.classList.add('tmx-status-strip');
   element.setAttribute('role', 'group');
   element.setAttribute('aria-label', t('pages.matchUps.statusStripLabel'));
 
-  const buttons = chips.options.map(({ value, label, color, ink }) => {
+  const makeChip = ({ value, label, color, ink }: ChipOption, toggle: () => void) => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'filter-popover-chip tmx-status-strip-chip font-medium';
@@ -47,18 +43,29 @@ export function mountStatusQuickStrip({ table, element, chips, bucketFilter, onT
     count.className = 'tmx-status-strip-count';
     chip.append(name, count);
     chip.addEventListener('click', () => {
-      chips.toggle(value);
+      toggle();
+      refresh();
       onToggle();
     });
     return chip;
+  };
+  const buttons = chips.options.map((option) => makeChip(option, () => chips.toggle(option.value)));
+  const todayChip = makeChip({ value: TODAY_TOKEN, label: t('pages.matchUps.today') }, () => {
+    dateFilter.setDate(dateFilter.getDate() === TODAY_TOKEN ? undefined : TODAY_TOKEN);
   });
-  element.replaceChildren(...buttons);
+  element.replaceChildren(todayChip, ...buttons);
 
   let frame = 0;
   const paint = () => {
     frame = 0;
     // Tabulator warns when getFilters runs before the table is built (journey 115); `tableBuilt` repaints
     if (table.initialized === false) return;
+    const today = isoToday();
+    const todayCount = rowsPassingOthers(table, dateFilter.rowFilter).filter(
+      (row) => row.scheduledDate === today,
+    ).length;
+    paintChipState(todayChip, dateFilter.getDate() === TODAY_TOKEN);
+    (todayChip.lastElementChild as HTMLElement).textContent = String(todayCount);
     const counts = bucketCounts(rowsPassingOthers(table, bucketFilter.rowFilter));
     for (const chip of buttons) {
       const value = chip.dataset.value as string;
