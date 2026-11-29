@@ -872,8 +872,10 @@
 .tmx-catalog-tools {
   display: contents;
 }
-.tmx-docked-inspector-close {
+.tmx-docked-inspector-detach {
   margin-inline-start: auto;
+}
+.tmx-docked-inspector-close {
   border: 0;
   background: transparent;
   color: inherit;
