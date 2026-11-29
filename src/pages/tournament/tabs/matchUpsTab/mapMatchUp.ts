@@ -6,14 +6,14 @@ import { MATCHUP_STATUS_DISPLAY } from 'components/tables/common/formatters/matc
 import { isScheduleLocked } from 'pages/tournament/tabs/scheduleViews/scheduleLocks';
 import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
 import { eventConstants, factoryConstants } from 'tods-competition-factory';
-import { tournamentEngine } from 'services/factory/engine';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { normalizeDiacritics } from 'normalize-text';
 
 const { TEAM } = eventConstants;
 const { completedMatchUpStatuses } = factoryConstants;
 
-export const mapMatchUp = (matchUp: any): any => {
+type TableContext = { participantNames: ReadonlyMap<string, string | undefined>; timeZone: string };
+export const mapMatchUp = (matchUp: any, context?: TableContext): any => {
   const {
     potentialParticipants,
     matchUpType,
@@ -37,10 +37,7 @@ export const mapMatchUp = (matchUp: any): any => {
     calledAt,
     official: officialId,
   } = schedule || {};
-  const official = officialId
-    ? tournamentEngine.q.participants({ participantFilters: { participantIds: [officialId] } })?.[0]?.participantName ||
-      officialId
-    : undefined;
+  const official = officialId && (context?.participantNames.get(officialId) || officialId);
 
   const getPotentialName = (participant: any) => participant.person?.standardFamilyName || participant.participantName;
   const potentials =
@@ -111,6 +108,7 @@ export const mapMatchUp = (matchUp: any): any => {
   const lockReason = schedule?.lock?.reason;
 
   return {
+    venueTimeZone: context?.timeZone,
     matchUpStatus: matchUp.matchUpStatus,
     individualParticipantIds,
     flight: matchUp.drawName,

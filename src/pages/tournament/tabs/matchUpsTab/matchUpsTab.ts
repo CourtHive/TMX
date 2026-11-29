@@ -17,7 +17,6 @@ import { getMatchUpDateFilter } from 'components/tables/common/filters/matchUpDa
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { getActionsItem } from 'pages/tournament/tabs/matchUpsTab/abandonMatchUpsAction';
 import { getBulkStatusItem } from 'pages/tournament/tabs/matchUpsTab/bulkStatusAction';
-import { getPresentRatings } from 'components/tables/matchUpsTable/getPresentRatings';
 import { mountMatchUpBars } from 'pages/tournament/tabs/matchUpsTab/matchUpBars';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
@@ -41,7 +40,7 @@ import {
 export function renderMatchUpTab(): void {
   // the table's footer holds the status chips (statusQuickStrip); Tabulator needs the element when it builds
   const statusFooter = document.createElement('div');
-  const { data, table, replaceTableData } = createMatchUpsTable({ footerElement: statusFooter });
+  const { data, table, presentRatings, replaceTableData } = createMatchUpsTable({ footerElement: statusFooter });
   context.refreshActiveTable = replaceTableData;
   const statsPanel = document.getElementById(TEAM_STATS)!;
   statsPanel.style.display = NONE;
@@ -167,7 +166,7 @@ export function renderMatchUpTab(): void {
     },
     filterButton,
     // Dynamically create predictive accuracy buttons for all rating types present in tournament
-    ...getPredictiveAccuracyItems(replaceTableData),
+    ...getPredictiveAccuracyItems(presentRatings, replaceTableData),
     // Hotkey score entry: just left of [Actions]
     getHotkeyEntryToggle(replaceTableData),
     // End-of-tournament actions menu (only present on/past the last date)
@@ -244,9 +243,7 @@ function getHotkeyEntryToggle(replaceTableData: () => void): any | null {
 
 const intentColors = ['is-danger', 'is-info', 'is-success', 'is-warning', 'is-link', 'is-primary'];
 
-function getPredictiveAccuracyItems(replaceTableData: () => void): any[] {
-  const presentRatings = getPresentRatings();
-
+function getPredictiveAccuracyItems(presentRatings: Set<string>, replaceTableData: () => void): any[] {
   let colorIndex = 0;
   return Array.from(presentRatings).map((scaleName) => ({
     onClick: () => {

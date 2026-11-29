@@ -45,7 +45,7 @@ function isComplete(rowData: any): boolean {
 function isCalledForScheduledDay(rowData: any): boolean {
   const calledAt = rowData?.calledAt;
   if (!calledAt) return false;
-  const calledDay = venueCalendarDate(calledAt);
+  const calledDay = venueCalendarDate(calledAt, rowData.venueTimeZone);
   if (!calledDay) return false;
   if (!rowData.scheduledDate) return true;
   return calledDay === rowData.scheduledDate;
