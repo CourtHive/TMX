@@ -7,11 +7,13 @@
 import { createUnifiedEntriesPanel } from 'components/tables/eventsTable/unified/createUnifiedEntriesPanel';
 import { readDrawCardDisplayMode, writeDrawCardDisplayMode } from './renderDraws/drawCardDisplayMode';
 import { renderDrawsGrid, readEventDrawsAvailability } from './renderDraws/renderDrawsGrid';
+import { destroyTopologyPage, renderTopologyPage } from 'pages/tournament/topologyPage';
 import { createBracketTable } from 'components/tables/bracketTable/createBracketTable';
 import { createPointsTable } from 'components/tables/pointsTable/createPointsTable';
 import { createRoundsTable } from 'components/tables/roundsTable/createRoundsTable';
 import { readDrawsViewMode, writeDrawsViewMode } from './renderDraws/drawsViewMode';
 import { createStatsTable } from 'components/tables/statsTable/createStatsTable';
+import { updateDrawNameRows } from 'components/tables/common/updateDrawNameRows';
 import { openDisplayOptionsPopover } from './renderDraws/displayOptionsPopover';
 import { renderEventTabsBar, renderNoDrawsPlaceholder } from './eventTabsBar';
 import type { DrawCardDisplayMode } from './renderDraws/drawCardDisplayMode';
@@ -19,21 +21,19 @@ import { buildViewToggleElement } from 'components/tables/common/viewToggle';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import type { VizDataAvailability } from './renderDraws/drawCardVizGating';
 import { setEventView } from 'components/tables/eventsTable/setEventView';
-import { destroyTopologyPage, renderTopologyPage } from 'pages/tournament/topologyPage';
 import { renderEventSelector, hideEventSelector } from './eventSelector';
 import { defaultStructureId } from './renderDraws/defaultStructureId';
 import { addFlights } from 'components/modals/addFlights/addFlights';
-import { updateDrawNameRows } from 'components/tables/common/updateDrawNameRows';
 import { renderDrawsTable } from './renderDraws/renderDrawsTable';
 import { editDrawNames } from 'components/modals/editDrawNames';
 import { deleteFlights } from 'components/modals/deleteFlights';
 import { destroyTables } from 'pages/tournament/destroyTable';
 import { renderDrawView } from './renderDraws/renderDrawView';
+import { readDrawViewData } from './renderDraws/drawViewData';
 import { addDraw } from 'components/drawers/addDraw/addDraw';
-import { resolveRoundsView } from './options/roundsViews';
 import { tmxToast } from 'services/notifications/tmxToast';
+import { resolveRoundsView } from './options/roundsViews';
 import { cleanupDrawPanel } from './cleanupDrawPanel';
-import { renderDrawPanel } from './renderDrawPanel';
 import { context } from 'services/context';
 import { highlightTab } from 'navigation';
 import { eventsView } from './eventsView';
@@ -41,6 +41,7 @@ import { eventsView } from './eventsView';
 // constants
 import { tournamentEngine } from 'services/factory/engine';
 import { controlBar } from 'courthive-components';
+import { t } from 'i18n';
 import {
   DRAWS_HEADER,
   DRAWS_VIEW,
@@ -54,7 +55,6 @@ import {
   ROUNDS_STATS,
   ROUNDS_TABLE,
 } from 'constants/tmxConstants';
-import { t } from 'i18n';
 
 type RenderEventsTabParams = {
   eventId?: string;
@@ -69,17 +69,8 @@ type RenderEventsTabParams = {
 };
 
 export function renderEventsTab(params: RenderEventsTabParams): void {
-  let { eventId, drawId, structureId, renderDraw, renderPoints, renderBuilder, readOnly, roundsView } = params;
+  const { eventId, drawId, structureId, renderDraw, renderPoints, renderBuilder, readOnly, roundsView } = params;
 
-  // Resolve structureId from draw data when not provided. The view is the structure's default (Grid for round robin)
-  // unless the route names one the structure offers: a stats or grid route on an elimination structure has no tally.
-  if (drawId) {
-    const eventData = tournamentEngine.q.eventData({ eventId });
-    const drawData = eventData?.drawsData?.find((d: any) => d.drawId === drawId);
-    if (!structureId) structureId = defaultStructureId(drawData?.structures);
-    const structure = drawData?.structures?.find((s: any) => s.structureId === structureId);
-    roundsView = resolveRoundsView({ structure, drawType: drawData?.drawType, roundsView });
-  }
   highlightTab(EVENTS_TAB);
   destroyTables();
   cleanupDrawPanel();
@@ -123,10 +114,14 @@ function renderDrawTab(
   renderDraw: boolean | undefined,
   roundsView: string | undefined,
 ): void {
-  renderEventTabsBar({ eventId, drawId, activeTab: 'draws' });
+  const initialData = drawId ? readDrawViewData(eventId, drawId) : undefined;
+  renderEventTabsBar({ eventId, drawId, activeTab: 'draws', event: initialData?.event });
   if (drawId) {
-    const result = renderDrawPanel({ eventId, drawId });
-    if (result.success) {
+    if (initialData?.event && initialData.drawDefinition) {
+      const drawData = initialData.eventData?.drawsData?.find((d) => d.drawId === drawId);
+      structureId ??= defaultStructureId(drawData?.structures);
+      const structure = drawData?.structures?.find((s) => s.structureId === structureId);
+      roundsView = resolveRoundsView({ structure, drawType: drawData?.drawType, roundsView });
       // The bracket / rounds / stats sub-views render via create*Table, which — unlike
       // renderDrawView (else branch) — never register context.refreshActiveTable. Combined
       // with the destroyTables() above (which nulls it), that left these views with NO
@@ -142,7 +137,7 @@ function renderDrawTab(
         renderRoundsSubView();
         context.refreshActiveTable = renderRoundsSubView;
       } else {
-        (renderDrawView as any)({ eventId, drawId, structureId, redraw: true, roundsView });
+        renderDrawView({ eventId, drawId, structureId, redraw: true, roundsView, initialData });
       }
       setEventView({ renderDraw });
     } else {

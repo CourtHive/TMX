@@ -12,6 +12,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 import { defaultStructureId } from './defaultStructureId';
 import { sortByDrawOrder } from 'functions/drawOrder';
+import type { Event } from 'tods-competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 
@@ -28,13 +29,13 @@ function deleteAllFlights(eventId: string): void {
   });
 }
 
-export function getDrawsOptions({ eventData }: { eventData: any }): any[] {
+export function getDrawsOptions({ eventData, event }: { eventData: any; event?: Event }): any[] {
   const deleteFlights = () => selectAndDeleteEventFlights({ eventData });
 
   const eventId = eventData?.eventInfo?.eventId;
 
   // Count total draw items including ungenerated flights
-  const event = tournamentEngine.q.event({ eventId });
+  event ??= tournamentEngine.q.event({ eventId });
   const drawDefs = event?.drawDefinitions || [];
   const flightProfile = tournamentEngine.q.flightProfile({ event });
   const ungeneratedCount =

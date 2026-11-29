@@ -35,9 +35,12 @@ export function participantsHaveCountryCodes(participants: Participant[]): boole
   );
 }
 
-function drawHasCountryCodes({ drawId, eventId }: { drawId?: string; eventId?: string }): boolean {
+function drawEntries({ drawId, eventId }: { drawId?: string; eventId?: string }) {
   const { event, drawDefinition } = tournamentEngine.getEvent({ drawId, eventId }) ?? {};
-  const entries = drawDefinition?.entries ?? event?.entries ?? [];
+  return drawDefinition?.entries ?? event?.entries ?? [];
+}
+
+function drawHasCountryCodes(entries: { participantId?: string }[]): boolean {
   const participantIds = entries.map((entry: any) => entry.participantId).filter(Boolean);
   if (!participantIds.length) return false;
   const { participants = [] } = tournamentEngine.getParticipants({
@@ -50,10 +53,12 @@ function drawHasCountryCodes({ drawId, eventId }: { drawId?: string; eventId?: s
 /** A fresh copy every call: callers change its configuration in place. */
 export function defaultDrawComposition({
   eventType,
+  entries,
   drawId,
   eventId,
 }: {
   eventType?: string;
+  entries?: { participantId?: string }[];
   drawId?: string;
   eventId?: string;
 }): { compositionName: string; composition: any } {
@@ -65,7 +70,7 @@ export function defaultDrawComposition({
   const composition = copyComposition(compositions[DEFAULT_DRAW_COMPOSITION]);
   composition.configuration = {
     ...composition.configuration,
-    flags: drawHasCountryCodes({ drawId, eventId }),
+    flags: drawHasCountryCodes(entries ?? drawEntries({ drawId, eventId })),
     // Scoreboard leaves the pill off; a director's draw keeps it, so a match in play reads LIVE (journeys 180, 181)
     liveStatusPill: true,
   };
