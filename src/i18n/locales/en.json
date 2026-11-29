@@ -1094,6 +1094,7 @@
     "suspendAll": "Suspend all",
     "resumeAll": "Resume all",
     "startAll": "Start all matches",
+    "markMatchesInProgress": "Mark matches in progress ({{count}})",
     "rescheduleAll": "Reschedule all",
     "unscheduleAll": "Unschedule all",
     "rescheduleNowTitle": "Reschedule matches in progress",

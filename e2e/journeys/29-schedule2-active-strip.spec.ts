@@ -1,8 +1,8 @@
-import { test, expect } from '@playwright/test';
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
+import { test, expect, type Page } from '@playwright/test';
+import { TournamentPage } from '../pages/TournamentPage';
 import { seedTournament } from '../helpers/seed';
 import { todayLocal } from '../helpers/dates';
-import { TournamentPage } from '../pages/TournamentPage';
 
 /**
  * Journey 29 — Schedule2 active courts strip
@@ -63,9 +63,7 @@ interface ScheduledTarget {
  *
  * Returns both the tournamentId (for navigation) and the scheduled target.
  */
-async function seedAndScheduleFirstMatchUp(
-  page: import('@playwright/test').Page,
-): Promise<{ tournamentId: string; target: ScheduledTarget }> {
+async function seedAndScheduleFirstMatchUp(page: Page): Promise<{ tournamentId: string; target: ScheduledTarget }> {
   return page.evaluate(async (date) => {
     try {
       // resetState (beforeEach) closed + deleted the dex. Re-init before
@@ -125,6 +123,58 @@ async function seedAndScheduleFirstMatchUp(
   }, SCHEDULE_DATE);
 }
 
+async function seedDueCourts(page: Page) {
+  return page.evaluate(async (date) => {
+    await dev.tmx2db.initDB();
+    const { tournamentRecord } = dev.factory.mocksEngine.generateTournamentRecord({
+      nonRandom: 1,
+      setState: true,
+      tournamentAttributes: {
+        tournamentId: 'e2e-strip-due',
+        startDate: date,
+        endDate: date,
+        localTimeZone: 'America/New_York',
+      },
+      participantsProfile: { scaledParticipantsCount: 32 },
+      drawProfiles: [{ eventName: 'Due Singles', drawSize: 32 }],
+      venueProfiles: [{ courtsCount: 15, venueName: 'Due Venue' }],
+    });
+    const engine = dev.factory.tournamentEngine;
+    const courts = engine.getVenuesAndCourts().venues[0].courts;
+    const matches = engine.allTournamentMatchUps().matchUps.filter((m: any) => m.roundNumber === 1);
+    const place = (matchUp: any, court: any, courtOrder: number, scheduledTime: string, startTime?: string) => {
+      const result = engine.addMatchUpScheduleItems({
+        matchUpId: matchUp.matchUpId,
+        drawId: matchUp.drawId,
+        schedule: {
+          scheduledDate: date,
+          scheduledTime,
+          startTime,
+          courtId: court.courtId,
+          courtOrder,
+          venueId: court.venueId,
+        },
+      });
+      if (!result.success) throw new Error(JSON.stringify(result));
+    };
+
+    // On the first court the overdue match is behind a future row. The last court is empty.
+    const due = matches.slice(0, 14);
+    const later = matches[14];
+    place(later, courts[0], 1, '18:00');
+    due.forEach((matchUp: any, i: number) =>
+      place(matchUp, courts[i], i === 0 ? 2 : 1, '08:00', i === 0 ? '08:05' : undefined),
+    );
+    await dev.tmx2db.addTournament(engine.getTournament().tournamentRecord);
+    return {
+      tournamentId: tournamentRecord.tournamentId,
+      dueIds: due.map((m: any) => m.matchUpId),
+      laterId: later.matchUpId,
+      courtId: courts[0].courtId,
+    };
+  }, SCHEDULE_DATE);
+}
+
 test.describe('Journey 29 — Schedule2 active courts strip', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -173,75 +223,49 @@ test.describe('Journey 29 — Schedule2 active courts strip', () => {
     expect(await freeCells.count()).toBe(3);
   });
 
-  test('Now starts all 14 visible DUE matchUps and leaves the later match queued', async ({ page }) => {
-    await page.clock.setFixedTime(new Date(`${SCHEDULE_DATE}T14:00:00Z`));
-    const { tournamentId, dueIds, laterId, courtId } = await page.evaluate(async (date) => {
-      await dev.tmx2db.initDB();
-      const { tournamentRecord } = dev.factory.mocksEngine.generateTournamentRecord({
-        nonRandom: 1,
-        setState: true,
-        tournamentAttributes: {
-          tournamentId: 'e2e-strip-due',
-          startDate: date,
-          endDate: date,
-          localTimeZone: 'America/New_York',
-        },
-        participantsProfile: { scaledParticipantsCount: 32 },
-        drawProfiles: [{ eventName: 'Due Singles', drawSize: 32 }],
-        venueProfiles: [{ courtsCount: 15, venueName: 'Due Venue' }],
-      });
-      const engine = dev.factory.tournamentEngine;
-      const courts = engine.getVenuesAndCourts().venues[0].courts;
-      const matches = engine.allTournamentMatchUps().matchUps.filter((m: any) => m.roundNumber === 1);
-      const place = (matchUp: any, court: any, courtOrder: number, scheduledTime: string) => {
-        const result = engine.addMatchUpScheduleItems({
-          matchUpId: matchUp.matchUpId,
-          drawId: matchUp.drawId,
-          schedule: { scheduledDate: date, scheduledTime, courtId: court.courtId, courtOrder, venueId: court.venueId },
-        });
-        if (!result.success) throw new Error(JSON.stringify(result));
-      };
+  for (const { action, recordStartTime } of [
+    { action: 'Start all matches (14)', recordStartTime: true },
+    { action: 'Mark matches in progress (14)', recordStartTime: false },
+  ]) {
+    test(`Now offers ${action} for the 14 visible DUE matches`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(`${SCHEDULE_DATE}T14:00:00Z`));
+      const { tournamentId, dueIds, laterId, courtId } = await seedDueCourts(page);
+      const originalStartId = dueIds[0];
+      const tournament = new TournamentPage(page);
+      await tournament.goto(tournamentId);
+      await tournament.navigateToScheduling();
+      const spacer = page.locator('.spl-active-strip-spacer');
+      await expect(spacer).toContainText('14');
+      await expect(page.locator(STATE_PILL_SELECTOR).filter({ hasText: /^DUE$/ })).toHaveCount(14);
+      await expect(page.locator(`${CELL_SELECTOR}.state-free`)).toHaveCount(1);
+      await expect(
+        page.locator(`${CELL_SELECTOR}[data-court-id="${courtId}"] [data-matchup-id="${dueIds[0]}"]`),
+      ).toHaveCount(1);
 
-      // On the first court the overdue match is behind a future row. The last court is empty.
-      const due = matches.slice(0, 14);
-      const later = matches[14];
-      place(later, courts[0], 1, '18:00');
-      due.forEach((matchUp: any, i: number) => place(matchUp, courts[i], i === 0 ? 2 : 1, '08:00'));
-      await dev.tmx2db.addTournament(engine.getTournament().tournamentRecord);
-      return {
-        tournamentId: tournamentRecord.tournamentId,
-        dueIds: due.map((m: any) => m.matchUpId),
-        laterId: later.matchUpId,
-        courtId: courts[0].courtId,
-      };
-    }, SCHEDULE_DATE);
-
-    const tournament = new TournamentPage(page);
-    await tournament.goto(tournamentId);
-    await tournament.navigateToScheduling();
-    const spacer = page.locator('.spl-active-strip-spacer');
-    await expect(spacer).toContainText('14');
-    await expect(page.locator(STATE_PILL_SELECTOR).filter({ hasText: /^DUE$/ })).toHaveCount(14);
-    await expect(page.locator(`${CELL_SELECTOR}.state-free`)).toHaveCount(1);
-    await expect(
-      page.locator(`${CELL_SELECTOR}[data-court-id="${courtId}"] [data-matchup-id="${dueIds[0]}"]`),
-    ).toHaveCount(1);
-
-    await spacer.click();
-    await page.getByRole('button', { name: /Start all matches \(14\)$/ }).click();
-    await expect(page.locator(`${CELL_SELECTOR}.state-in-progress`)).toHaveCount(14);
-    const { liveIds, laterStatus } = await page.evaluate((laterId) => {
-      const matches = dev.factory.tournamentEngine.allTournamentMatchUps().matchUps;
-      return {
-        liveIds: matches
-          .filter((m: any) => m.matchUpStatus === 'IN_PROGRESS' && m.schedule?.startTime)
-          .map((m: any) => m.matchUpId),
-        laterStatus: matches.find((m: any) => m.matchUpId === laterId)?.matchUpStatus,
-      };
-    }, laterId);
-    expect(liveIds.sort()).toEqual(dueIds.sort());
-    expect(laterStatus).toBe('TO_BE_PLAYED');
-  });
+      await spacer.click();
+      await page.getByRole('button', { name: action }).click();
+      await expect(page.locator(`${CELL_SELECTOR}.state-in-progress`)).toHaveCount(14);
+      const { live, laterStatus } = await page.evaluate((laterId) => {
+        const matches = dev.factory.tournamentEngine.allTournamentMatchUps().matchUps;
+        return {
+          live: matches
+            .filter((m: any) => m.matchUpStatus === 'IN_PROGRESS')
+            .map((m: any) => ({ id: m.matchUpId, startTime: m.schedule?.startTime })),
+          laterStatus: matches.find((m: any) => m.matchUpId === laterId)?.matchUpStatus,
+        };
+      }, laterId);
+      expect(live.map((m: { id: string }) => m.id).sort()).toEqual(dueIds.sort());
+      expect(laterStatus).toBe('TO_BE_PLAYED');
+      for (const match of live) {
+        if (recordStartTime) {
+          expect(match.startTime).toMatch(/^\d{2}:\d{2}/);
+          expect(match.startTime).not.toBe('08:05');
+        } else {
+          expect(match.startTime).toBe(match.id === originalStartId ? '08:05' : undefined);
+        }
+      }
+    });
+  }
 
   test('an idle court counts down to a block that leaves no room for a match', async ({ page }) => {
     // The clock is FIXED rather than derived from the run's wall time. The whole
