@@ -10,10 +10,10 @@
  * Toggle callbacks receive the new state; the consumer persists + applies it.
  */
 import { buildToggleIconButton, TOGGLE_BG_UNPRESSED, TOGGLE_BTN_BASE_STYLE } from 'components/buttons/toggleIconButton';
+import { wrapSearchWithClear, syncClearVisibility } from 'courthive-components';
 import { printSchedule } from 'components/modals/printSchedule';
 import { registerGridSearchControl } from './gridSearchControl';
 import { competitionEngine } from 'services/factory/engine';
-import { wrapSearchWithClear } from 'courthive-components';
 import { venueToday } from 'functions/venueTimeFrame';
 import { buildStepper } from './stepperControl';
 import { t } from 'i18n';
@@ -189,24 +189,22 @@ function buildSearchSlot(onSearch: (text: string) => void): HTMLElement {
   };
   input.addEventListener('input', fire);
 
-  // Publish the box so the Inspector's rest rows can drive it. Typed input is
-  // debounced because it arrives a keystroke at a time; a programmatic fill is a
-  // single completed intent, so it runs at once — and the pending debounce is
-  // cleared so a half-typed query cannot land on top of it 200ms later.
-  registerGridSearchControl({
-    input,
-    setText: (text: string) => {
-      clearTimeout(debounceTimer);
-      input.value = text;
-      onSearch(text);
-    },
-  });
-
   const slot = wrapSearchWithClear(input, () => {
-    input.value = '';
-    onSearch('');
+    setText('');
     input.focus();
   });
+  input.addEventListener('focus', () => syncClearVisibility(slot));
+
+  // Programmatic fills and clears are complete queries. Apply them immediately and
+  // update the clear button since assigning input.value does not fire an input event.
+  function setText(text: string): void {
+    clearTimeout(debounceTimer);
+    input.value = text;
+    syncClearVisibility(slot);
+    onSearch(text);
+  }
+
+  registerGridSearchControl({ input, setText });
   // The slot defaults to `flex: 1` so it stretches; override with a fixed
   // width so the trailing actions don't get pushed off-screen on narrow
   // viewports. min-width: 0 still lets it shrink below its content if the

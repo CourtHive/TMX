@@ -1234,6 +1234,7 @@
         "ordinal": "match #{{ordinal}} today",
         "ordinalLimit": "match #{{ordinal}} today, limit {{limit}}",
         "atLimit": "At the daily match limit",
+        "openCard": "Open participant card for {{name}}",
         "searchFor": "Highlight {{name}}'s matches on the grid",
         "locateFeeder": "Show {{label}} on the grid",
         "feederNotDrawn": "That match is not on this day's grid",
