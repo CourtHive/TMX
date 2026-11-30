@@ -94,6 +94,11 @@ test.describe('Journey 58 — super-admin provider switch (real login)', () => {
     seeded = true;
   });
 
+  test.afterEach(async ({ page }) => {
+    // Switching refreshes the tournament table. Let its in-flight API routes finish before closing the context.
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+
   test.afterAll(async ({ request }) => {
     if (!token) return;
     await deleteProvider(request, token, providerAId, PROVIDER_A_ABBR);
