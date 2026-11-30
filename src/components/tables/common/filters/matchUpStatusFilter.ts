@@ -27,6 +27,7 @@ const BUCKET_LABELS: Record<string, string> = {
 
 export function getMatchUpStatusFilter(table: any): {
   statusOptions: any[];
+  rowFilter: (rowData: any) => boolean;
   isFiltered: () => boolean;
   activeIndex: () => number;
   setStatus: (status?: string) => void;
@@ -120,6 +121,7 @@ export function getMatchUpStatusFilter(table: any): {
 
   return {
     statusOptions,
+    rowFilter: statusFilter,
     isFiltered: () => !!filterValue,
     activeIndex,
     setStatus: updateFilter,
