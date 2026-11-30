@@ -4,31 +4,23 @@ import { t } from 'i18n';
 // `scheduledDate` / `scheduledTime` are bare venue wall-clock values, so the
 // "now" they are compared against must be the venue's clock too — otherwise a
 // match reads as past or future purely because of where the laptop is.
-function todayYmd(): string {
-  return venueToday();
-}
-
-function nowHm(): string {
-  return venueNowClock();
-}
-
 type Status = 'future' | 'past' | 'none';
 
-function dateStatus(scheduledDate?: string): Status {
+function dateStatus(scheduledDate?: string, timeZone?: string): Status {
   if (!scheduledDate) return 'none';
-  const today = todayYmd();
+  const today = venueToday(timeZone);
   if (scheduledDate < today) return 'past';
   return 'future';
 }
 
-function dateTimeStatus(scheduledDate?: string, scheduledTime?: string): Status {
+function dateTimeStatus(scheduledDate?: string, scheduledTime?: string, timeZone?: string): Status {
   if (!scheduledDate && !scheduledTime) return 'none';
   if (!scheduledDate) return 'future';
-  const today = todayYmd();
+  const today = venueToday(timeZone);
   if (scheduledDate < today) return 'past';
   if (scheduledDate > today) return 'future';
   if (!scheduledTime) return 'future';
-  return scheduledTime < nowHm() ? 'past' : 'future';
+  return scheduledTime < venueNowClock(timeZone) ? 'past' : 'future';
 }
 
 function styleForStatus(status: Status): string {
@@ -41,7 +33,7 @@ export function scheduleDateFormatter(cell: any): HTMLSpanElement | string {
   const value = cell.getValue();
   if (!value) return '';
   const el = document.createElement('span');
-  el.style.cssText = styleForStatus(dateStatus(value));
+  el.style.cssText = styleForStatus(dateStatus(value, cell.getRow().getData().venueTimeZone));
   el.textContent = value;
   return el;
 }
@@ -51,7 +43,7 @@ export function scheduleTimeFormatter(cell: any): HTMLSpanElement | string {
   if (!value) return '';
   const data = cell.getRow().getData();
   const el = document.createElement('span');
-  el.style.cssText = styleForStatus(dateTimeStatus(data?.scheduledDate, value));
+  el.style.cssText = styleForStatus(dateTimeStatus(data?.scheduledDate, value, data?.venueTimeZone));
   el.textContent = value;
   return el;
 }
@@ -95,13 +87,13 @@ export function scheduleLockFormatter(cell: any): HTMLSpanElement | string {
 // value arrives from a Tabulator cell as `any`, which is exactly where the
 // compiler cannot help, and returning `''` for an absent stamp is this
 // function's contract rather than a workaround for the old default.
-export function calledAtClock(value?: string | number | Date | null): string {
+export function calledAtClock(value?: string | number | Date | null, timeZone?: string): string {
   if (!value) return '';
-  return venueClock(value);
+  return venueClock(value, timeZone);
 }
 
 export function calledAtFormatter(cell: any): HTMLSpanElement | string {
-  const clock = calledAtClock(cell.getValue());
+  const clock = calledAtClock(cell.getValue(), cell.getRow().getData().venueTimeZone);
   if (!clock) return '';
   const el = document.createElement('span');
   el.textContent = clock;

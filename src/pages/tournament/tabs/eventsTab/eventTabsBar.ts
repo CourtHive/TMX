@@ -2,20 +2,21 @@
  * Event tabs bar with Entries, Draws, Rankings tabs and Edit Event button.
  * Renders below the compact event selector when an event is selected.
  */
-import {
-  abandonTopologyDraft,
-  navigateToTopology,
-  otherFlightsWithoutDraws,
-  useDesignForOtherFlights,
-} from 'pages/tournament/topologyPage';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { hasTopologyDraft } from 'pages/tournament/topologyDrafts';
 import { addDraw } from 'components/drawers/addDraw/addDraw';
 import { tournamentEngine } from 'services/factory/engine';
 import { editEvent } from './editEvent';
+import {
+  abandonTopologyDraft,
+  navigateToTopology,
+  otherFlightsWithoutDraws,
+  useDesignForOtherFlights,
+} from 'pages/tournament/topologyPage';
 
 import { EVENT_TABS_BAR, TOPOLOGY_FLIGHTS_DESIGN } from 'constants/tmxConstants';
+import type { Event } from 'tods-competition-factory';
 import { t } from 'i18n';
 
 const CURSOR_POINTER = 'cursor: pointer';
@@ -34,11 +35,13 @@ export function renderEventTabsBar({
   eventId,
   drawId,
   activeTab,
+  event,
   rightContent,
 }: {
   eventId: string;
   drawId?: string;
   activeTab: ActiveTab;
+  event?: Event;
   rightContent?: HTMLElement;
 }): void {
   const container = document.getElementById(EVENT_TABS_BAR);
@@ -149,7 +152,7 @@ export function renderEventTabsBar({
     rightWrapper.appendChild(share);
   }
 
-  const event = tournamentEngine.q.event({ eventId });
+  event ??= tournamentEngine.q.event({ eventId });
   if (event) {
     const editBtn = outlinedButton(t('pages.events.editEventAction', 'Edit Event'));
     editBtn.onclick = (e) => {

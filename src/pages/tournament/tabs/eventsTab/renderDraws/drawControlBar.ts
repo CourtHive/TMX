@@ -33,6 +33,8 @@ export function drawControlBar({
   callback,
   drawId,
   participantFilter,
+  drawType = tournamentEngine.getEvent({ drawId }).drawDefinition?.drawType,
+  isAdHoc = tournamentEngine.isAdHoc({ structure }),
 }: {
   onInitialRoundChange?: (roundNumber: number) => void;
   initialRoundNumber?: number;
@@ -43,6 +45,8 @@ export function drawControlBar({
   structure: any;
   drawId: string;
   participantFilter?: string;
+  drawType?: string;
+  isAdHoc?: boolean;
 }): void {
   const drawControl = document.getElementById(DRAW_CONTROL);
   const { sourceStructuresComplete, hasDrawFeedProfile } = structure ?? {};
@@ -50,7 +54,6 @@ export function drawControlBar({
     !(structure?.stage === MAIN && structure?.stageSequence === 1) &&
     structure?.stage !== QUALIFYING &&
     hasDrawFeedProfile;
-  const isAdHoc = tournamentEngine.isAdHoc({ structure });
 
   const drawControlItems: any[] = [];
   let controlInputs: any = null;
@@ -118,9 +121,8 @@ export function drawControlBar({
   const setDisplay = ({ refresh, view }: any) => typeof callback === 'function' && callback?.({ refresh, view });
 
   if (isAdHoc && structure?.stage !== QUALIFYING) {
-    const { drawDefinition } = tournamentEngine.getEvent({ drawId });
-    const isSwiss = drawDefinition?.drawType === SWISS;
-    const isAdHocDrawType = drawDefinition?.drawType === drawDefinitionConstants.AD_HOC;
+    const isSwiss = drawType === SWISS;
+    const isAdHocDrawType = drawType === drawDefinitionConstants.AD_HOC;
     // Only show round-generation controls when the draw type is actually Swiss or AD_HOC.
     // An empty MAIN structure in qualifying-first mode has isAdHoc=true structurally, but the
     // draw type may be any (SE, RR, etc.) and needs full draw generation, not round generation.
@@ -159,7 +161,7 @@ export function drawControlBar({
     });
   }
 
-  const tabs = (getRoundTabs as any)({ structure, existingView, drawId, callback: setDisplay }).tabs;
+  const tabs = getRoundTabs({ structure, existingView, drawType, isAdHoc, callback: setDisplay }).tabs;
 
   drawControlItems.push({
     onClick: () => setDisplay({ refresh: true, view: 'participants' }),
@@ -177,9 +179,8 @@ export function drawControlBar({
   // structurally eligible; flipping it persists the preference and forces a
   // redraw so the gate re-evaluates with the new visibility.
   if (drawControl) {
-    const { drawDefinition } = tournamentEngine.getEvent({ drawId });
     const eligible = isMinimapEligible({
-      drawType: drawDefinition?.drawType,
+      drawType,
       initialRoundNumber: initialRoundNumber ?? 1,
       participantFilter,
       isAdHoc,

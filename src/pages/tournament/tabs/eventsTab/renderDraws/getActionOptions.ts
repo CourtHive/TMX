@@ -3,9 +3,9 @@
  * Provides menu options for editing, removing, and resetting draw structures.
  */
 import { eventConstants, policyConstants, drawDefinitionConstants } from 'tods-competition-factory';
+import { canOfferStructureReset, structureHasResults } from 'components/modals/resetStructure';
 import { updateTieFormat } from 'components/overlays/editTieFormat.js/updateTieFormat';
 import { enterParticipantAssignmentMode } from './participantAssignmentMode';
-import { canOfferStructureReset, structureHasResults } from 'components/modals/resetStructure';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { renderScorecard } from 'components/overlays/scorecard/scorecard';
 import { openConfigureDraft } from 'components/modals/draftConfigure';
@@ -13,6 +13,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { openResolveDraft } from 'components/modals/draftResolve';
 import { removeAllChildNodes } from 'services/dom/transformers';
 import { deleteFlights } from 'components/modals/deleteFlights';
+import type { DrawDefinition } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { resetDraws } from 'components/modals/resetDraws';
@@ -32,6 +33,8 @@ const { TEAM } = eventConstants;
 
 interface ActionOptionsParams {
   dualMatchUp?: any;
+  drawDefinition: DrawDefinition | undefined;
+  hasDraft: boolean;
   structureId: string;
   eventData: any;
   drawData: any;
@@ -41,6 +44,8 @@ interface ActionOptionsParams {
 
 export function getActionOptions({
   dualMatchUp,
+  drawDefinition,
+  hasDraft,
   structureId,
   eventData,
   drawData,
@@ -51,23 +56,15 @@ export function getActionOptions({
   const structure = drawData?.structures?.find((structure: any) => structure?.structureId === structureId);
   const eventId = eventData?.eventInfo?.eventId;
 
-  // Check for active draft (mode-agnostic across LEGACY/NATIVE schemaWriteMode)
-  const drawDefinition = tournamentEngine.q.drawDefinition({ drawId });
-  const hasDraft = !!tournamentEngine.q.draftState({ drawDefinition });
-
   // Get scoring policy to check if participant assignment should be blocked
   const scoringPolicy = tournamentEngine.findPolicy({ policyType: POLICY_TYPE_SCORING, eventId });
   const requireParticipants = scoringPolicy?.policy?.requireParticipantsForScoring;
 
-  // Check if draw has any scores
-  const hasScores = structure?.roundMatchUps
-    ? Object.values(structure.roundMatchUps)
-        .flat()
-        .some((matchUp: any) => tournamentEngine.checkScoreHasValue(matchUp))
-    : false;
-
-  // Only block assignment if scoring policy requires participants AND scores exist
-  const blockAssignment = requireParticipants && hasScores;
+  const blockAssignment =
+    requireParticipants &&
+    Object.values(structure?.roundMatchUps ?? {})
+      .flat()
+      .some((matchUp: any) => tournamentEngine.checkScoreHasValue(matchUp));
 
   // Allow participant assignment for MAIN stage (stageSequence 1) and QUALIFYING stages
   // Playoff structures are excluded — their positions are fed from other structures

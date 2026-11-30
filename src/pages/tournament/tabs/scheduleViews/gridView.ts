@@ -375,7 +375,7 @@ import {
 let latestStripSnapshot: { rows: any[]; courtPrefix: string; courtsData: any[] } | null = null;
 // Latest ActiveStripPanelData (visible-court filtered grid + labels). The "Now"
 // bulk popover reduces this via computeActiveStrip so it operates on exactly the
-// matchUps the strip displays — one per court, LIVE or NEXT.
+// matchUps the strip displays — one per occupied court.
 let latestStripData: ActiveStripPanelData | null = null;
 
 // Live scoring is about now: only today's schedule shows live scores and crowd badges. Any other day is
@@ -960,6 +960,18 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   if (!sidebar) return;
 
   const inspectorHeader = layout.querySelector('[data-panel="inspector"] > .sp-panel-header');
+  const detachInspector = document.createElement('button');
+  detachInspector.type = 'button';
+  detachInspector.className = 'tb-editor-detach tmx-docked-inspector-detach';
+  detachInspector.title = t('schedule.inspector.detach');
+  detachInspector.setAttribute(ARIA_LABEL, t('schedule.inspector.detachInspector'));
+  detachInspector.innerHTML =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h5v5M14 2L8 8"/><path d="M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>';
+  detachInspector.addEventListener('click', () => {
+    activeControl?.setInspectorPlacement('floating');
+    layout.querySelector<HTMLElement>('.spl-floating-header')?.focus();
+  });
+
   const closeInspector = document.createElement('button');
   closeInspector.type = 'button';
   closeInspector.className = 'tmx-docked-inspector-close';
@@ -970,7 +982,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     activeControl?.setInspectorVisible(false);
     showInspector.focus();
   });
-  inspectorHeader?.appendChild(closeInspector);
+  inspectorHeader?.append(detachInspector, closeInspector);
 
   // Build the Unscheduled / Scheduled tab switcher.
   const controlBar = document.createElement('div');
@@ -3375,14 +3387,14 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
 /**
  * Build the context for the "Now" row bulk popover. Reduces the cached strip
  * data via computeActiveStrip so the popover operates on exactly the matchUps
- * the strip shows — one active cell per visible court (LIVE, SUSP, or NEXT). The grid
+ * the strip shows — one occupied cell per visible court. The grid
  * is already visible-court filtered, so no hidden-court handling is needed here.
  */
 function buildNowRowContext(refresh: () => void): Schedule2NowContext {
   const grid = latestStripData?.grid ?? { columns: [] };
   const courtLabels = new Map((latestStripData?.courts ?? []).map((c) => [c.courtId, c.label]));
 
-  const cells = computeActiveStrip(grid)
+  const cells = computeActiveStrip(grid, { dueMatchUpIds: new Set(latestStripData?.dueMatchUpIds) })
     .filter((cell: ActiveStripCell) => cell.state !== 'free' && !!cell.matchUp)
     .map((cell: ActiveStripCell) => {
       const matchUp = cell.matchUp as NonNullable<ActiveStripCell['matchUp']>;

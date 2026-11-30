@@ -42,6 +42,7 @@ import { cleanupDrawPanel } from '../cleanupDrawPanel';
 import { getEventHandlers } from '../getEventHandlers';
 import { displayConfig } from 'config/displayConfig';
 import { drawControlBar } from './drawControlBar';
+import { readDrawViewData } from './drawViewData';
 import { scalesMap } from 'config/scalesConfig';
 import { generateMain } from './generateMain';
 import { context } from 'services/context';
@@ -219,6 +220,7 @@ export function renderDrawView({
   roundsView,
   redraw,
   initialRoundNumber: initialRoundNumberParam,
+  initialData,
 }: {
   eventId: string;
   drawId: string;
@@ -226,14 +228,15 @@ export function renderDrawView({
   roundsView?: string;
   redraw?: boolean;
   initialRoundNumber?: number;
+  initialData?: ReturnType<typeof readDrawViewData>;
 }): void {
   // Early return if in assignment mode (handled by participantAssignmentMode)
   if (isAssignmentMode()) {
     return;
   }
 
-  const events = tournamentEngine.q.events();
-  if (!events?.length) return;
+  let source = initialData ?? readDrawViewData(eventId, drawId);
+  if (!source.eventData) return;
   let isAdHoc: boolean;
 
   eventManager.register('tmx-tm', 'mouseover', highlightTeam);
@@ -250,18 +253,9 @@ export function renderDrawView({
   let matchUps: any[] = [];
   let stage: string;
 
-  const getData = () => {
-    eventData = tournamentEngine.getEventData({
-      participantsProfile: {
-        convertExtensions: true,
-        withScaleValues: true,
-        withGroupings: true,
-        withISO2: true,
-        withIOC: true,
-      },
-      includePositionAssignments: true,
-      eventId,
-    })?.eventData;
+  const getData = (data = readDrawViewData(eventId, drawId)) => {
+    source = data;
+    eventData = data.eventData;
     eventType = eventData?.eventInfo?.eventType;
     drawData = eventData?.drawsData?.find((data: any) => data.drawId === drawId);
     structures = drawData?.structures || [];
@@ -283,7 +277,7 @@ export function renderDrawView({
   };
 
   destroyTables();
-  getData();
+  getData(source);
   // Current crowd state for this view now, not on the next poll tick (see createMatchUpsTable).
   void refreshTournamentCrowdActivity();
 
@@ -319,7 +313,9 @@ export function renderDrawView({
 
   // a copy every time: this view changes the configuration in place, and those changes belong to this render only
   const composition =
-    resolveCompositionByName(compositionName) || defaultDrawComposition({ eventType, drawId, eventId }).composition;
+    resolveCompositionByName(compositionName) ||
+    defaultDrawComposition({ eventType, entries: source.drawDefinition?.entries ?? source.event?.entries ?? [] })
+      .composition;
 
   composition.configuration ??= {};
 
@@ -394,8 +390,7 @@ export function renderDrawView({
     } else if (roundsView === ROUNDS_BRACKET) {
       createBracketTable({ eventId, drawId, structureId: structureId! });
     } else {
-      const { event: currentEvent } = tournamentEngine.getEvent({ drawId });
-      const structureDetail = currentEvent ? getStructureDetail(drawId, structureId!, currentEvent) : undefined;
+      const structureDetail = source.event ? getStructureDetail(drawId, structureId!, source.event) : undefined;
       const roundVisibilityState = tools.publishing.getRoundVisibilityState(
         structureDetail,
         displayMatchUps as any,
@@ -482,10 +477,9 @@ export function renderDrawView({
       // QUALIFYING structure exists. The helper internally short-circuits
       // when the conditions don't hold; safe to call from every bracket
       // render and rely on it to clear any stale banner on re-renders.
-      const { drawDefinition: liveDrawDefinition } = tournamentEngine.getEvent({ drawId }) ?? {};
       maybeRenderGenerateQualifyingBanner({
         container: drawsView,
-        drawDefinition: liveDrawDefinition,
+        drawDefinition: source.drawDefinition,
         stage,
         drawId,
         eventId,
@@ -528,6 +522,8 @@ export function renderDrawView({
       initialRoundNumber,
       updateDisplay: update,
       existingView: roundsView,
+      drawType: drawData?.drawType,
+      isAdHoc,
       roundNumbers,
       structure,
       callback,
@@ -577,13 +573,12 @@ export function renderDrawView({
       updateDrawDisplay();
     };
 
-    const items = (getEventControlItems as any)({
+    const items = getEventControlItems({
       updateParticipantFilter,
-      updateControlBar,
+      source,
       structureId: structureId!,
       eventData,
       drawData,
-      matchUps,
       eventId,
       drawId,
       roundsView,

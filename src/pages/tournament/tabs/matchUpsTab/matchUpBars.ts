@@ -1,32 +1,23 @@
-/**
- * MatchUps-page summary bars: a mode toggle that swaps a shared segmented bar
- * between two views, both of which double as filter drivers.
- *
- *   - Competitiveness — distribution (competitive / routine / decisive / walkover)
- *     of the currently-filtered rows. Clicking a segment drives the Profile filter.
- *   - Today — the five day-of-play status buckets for matches scheduled today,
- *     scoped independently of the status filter so it stays a stable dashboard.
- *     Entering this view auto-applies the "Today" date filter; clicking a segment
- *     drives the status filter (a `today:` token) on top.
- *
- * The toggle is an icon-only control-bar button in `options_left` (beside the
- * filter icon); the bars live in `options_center`. Both views highlight the
- * active segment and stay in sync with popover-driven filter changes.
- */
+/** The display toggle selects a summary bar. Only its segments change table filters. */
 import { aggregateCompetitiveness, buildCompetitivenessBar, buildSegmentedBar } from 'courthive-components';
-import { BuildCompetitivenessBarResult, BuildSegmentedBarResult, CompetitivenessBucket } from 'courthive-components';
 import { TODAY_STATUS_PREFIX } from 'components/tables/common/filters/matchUpStatusPredicates';
-import { isoToday, TODAY_TOKEN } from 'components/tables/common/filters/matchUpDateFilter';
-import { aggregateToday, getTodaySegments } from './todayView';
+import { rowsPassingOthers } from 'components/tables/common/filters/rowsPassingOthers';
+import { countMatchUpStatuses, getStatusSegments } from './todayView';
 import { t } from 'i18n';
+
+// types
+import type {
+  BuildCompetitivenessBarResult,
+  BuildSegmentedBarResult,
+  CompetitivenessBucket,
+} from 'courthive-components';
 
 type FilterBridge = {
   setStatus: (status?: string) => void;
   getStatus: () => string | undefined;
   setProfile: (profile?: string) => void;
   getProfile: () => string | undefined;
-  setDate: (value?: string) => void;
-  getDate: () => string | undefined;
+  statusRowFilter: (rowData: any) => boolean;
 };
 
 type MountArgs = {
@@ -40,49 +31,44 @@ type MountArgs = {
 
 const BAR_FLEX = ';flex:1 1 auto;max-width:600px;';
 
-export function mountMatchUpBars({ table, optionsCenter, optionsLeft, filters, updateBadge, data }: MountArgs): {
-  resetToCompetitiveness: () => void;
-} {
-  const todayIso = isoToday();
-  let mode: 'competitiveness' | 'today' = 'competitiveness';
+export function mountMatchUpBars({
+  table,
+  optionsCenter,
+  optionsLeft,
+  filters,
+  updateBadge,
+  data,
+}: MountArgs): () => void {
+  let mode: 'competitiveness' | 'status' = 'competitiveness';
 
   let comp: BuildCompetitivenessBarResult;
-  let today: BuildSegmentedBarResult;
+  let statusBar: BuildSegmentedBarResult;
 
-  const currentTodayKey = (): string | null => {
+  const currentStatusKey = (): string | null => {
     const status = filters.getStatus();
     return status?.startsWith(TODAY_STATUS_PREFIX) ? status.slice(TODAY_STATUS_PREFIX.length) : null;
   };
 
   const paintCompetitiveness = (rows: any[]): void => {
-    today.element.style.display = 'none';
+    statusBar.element.style.display = 'none';
     comp.update(aggregateCompetitiveness(rows));
     comp.setActive((filters.getProfile() as CompetitivenessBucket) ?? null);
   };
 
-  const paintToday = (rows: any[]): void => {
+  // A segment replaces the status detail filter. Count the rows each choice would show.
+  const paintStatus = (): void => {
     comp.element.style.display = 'none';
-    today.update(aggregateToday(rows, todayIso));
-    today.setActive(currentTodayKey());
+    statusBar.update(countMatchUpStatuses(rowsPassingOthers(table, filters.statusRowFilter)));
+    statusBar.setActive(currentStatusKey());
   };
 
   // Competitiveness reflects the filtered rows. Prefer the row set Tabulator
   // hands to `dataFiltered`; otherwise read getData('active') — reliable once
   // the table is built (toggle/click time). The initial seed paints directly
   // from `data` because getData('active') is empty mid-build (would flash off).
-  // Today aggregates ALL rows scoped to today, reached only after build.
   const refresh = (filteredRows?: any[]): void => {
-    // Safety net: if Today view's auto-applied `date=today` scope is no longer in
-    // effect (a filter was cleared/changed), the Today premise is gone — fall back
-    // to competitiveness so the bar can't get stuck on Today with no active filter.
-    // The reliable trigger is the popover's Clear All (see resetToCompetitiveness);
-    // this covers cases where `dataFiltered` still fires.
-    if (mode === 'today' && filters.getDate() !== TODAY_TOKEN) {
-      mode = 'competitiveness';
-      syncToggleTitle();
-    }
     if (mode === 'competitiveness') paintCompetitiveness(filteredRows ?? table.getData('active'));
-    else paintToday(table.getData());
+    else paintStatus();
   };
 
   // Repaint explicitly after each click. Tabulator fires `dataFiltered` when a
@@ -96,7 +82,7 @@ export function mountMatchUpBars({ table, optionsCenter, optionsLeft, filters, u
     refresh();
   };
 
-  const onTodayClick = (key: string): void => {
+  const onStatusClick = (key: string): void => {
     const token = `${TODAY_STATUS_PREFIX}${key}`;
     filters.setStatus(filters.getStatus() === token ? undefined : token);
     updateBadge();
@@ -104,33 +90,25 @@ export function mountMatchUpBars({ table, optionsCenter, optionsLeft, filters, u
   };
 
   comp = buildCompetitivenessBar({ onSegmentClick: onCompetitivenessClick });
-  today = buildSegmentedBar({ segments: getTodaySegments(), onSegmentClick: onTodayClick });
+  statusBar = buildSegmentedBar({ segments: getStatusSegments(), onSegmentClick: onStatusClick });
   comp.element.style.cssText += BAR_FLEX;
-  today.element.style.cssText += BAR_FLEX;
-  today.element.style.display = 'none';
-  optionsCenter.append(comp.element, today.element);
+  statusBar.element.style.cssText += BAR_FLEX;
+  statusBar.element.style.display = 'none';
+  optionsCenter.append(comp.element, statusBar.element);
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'button font-medium is-light';
-  toggle.innerHTML = '<i class="fa-solid fa-arrow-right-arrow-left"></i>';
+  toggle.innerHTML = '<i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>';
 
   const syncToggleTitle = (): void => {
-    toggle.title = mode === 'today' ? t('pages.matchUps.showCompetitivenessView') : t('pages.matchUps.showTodayView');
+    toggle.title = mode === 'status' ? t('pages.matchUps.showCompetitivenessView') : t('pages.matchUps.showStatusBar');
+    toggle.setAttribute('aria-label', toggle.title);
   };
 
   toggle.onclick = () => {
-    if (mode === 'competitiveness') {
-      mode = 'today';
-      filters.setDate(TODAY_TOKEN);
-    } else {
-      mode = 'competitiveness';
-      // Leaving Today view clears the Today-scoped filters it applied.
-      if (filters.getStatus()?.startsWith(TODAY_STATUS_PREFIX)) filters.setStatus(undefined);
-      filters.setDate(undefined);
-    }
+    mode = mode === 'competitiveness' ? 'status' : 'competitiveness';
     syncToggleTitle();
-    updateBadge();
     refresh();
   };
 
@@ -146,15 +124,5 @@ export function mountMatchUpBars({ table, optionsCenter, optionsLeft, filters, u
   // rows yet, so getData('active') would return [] and hide the bar.
   paintCompetitiveness(data);
 
-  // Reliable revert hook for the filters popover's "Clear All": switch the bar
-  // back to competitiveness (the Today-scoped filters are cleared by Clear All
-  // itself). Repaints from the now-unfiltered rows.
-  const resetToCompetitiveness = (): void => {
-    if (mode === 'competitiveness') return;
-    mode = 'competitiveness';
-    syncToggleTitle();
-    refresh();
-  };
-
-  return { resetToCompetitiveness };
+  return refresh;
 }

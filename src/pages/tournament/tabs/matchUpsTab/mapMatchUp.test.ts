@@ -22,12 +22,8 @@ vi.mock('tods-competition-factory', async (importOriginal) => ({
     ],
   },
   tournamentEngine: {
-    getParticipants: () => ({ participants: [{ participantName: 'Ref Jones' }] }),
     // Rows ask once whether an empty score cell may advertise entry; these fixtures offer no SCORE action.
     matchUpActions: () => ({ validActions: [] }),
-    q: {
-      participants: () => [{ participantName: 'Ref Jones' }],
-    },
   },
   // `services/factory/engine` wrapper also imports competitionEngine; stub it.
   competitionEngine: {},
@@ -146,7 +142,10 @@ describe('mapMatchUp', () => {
   });
 
   it('resolves official name from participantId', () => {
-    let result: any = mapMatchUp(makeMatchUp({ schedule: { official: 'off1' } }));
+    let result: any = mapMatchUp(makeMatchUp({ schedule: { official: 'off1' } }), {
+      participantNames: new Map([['off1', 'Ref Jones']]),
+      timeZone: 'America/New_York',
+    });
     expect(result.official).toBe('Ref Jones');
   });
 

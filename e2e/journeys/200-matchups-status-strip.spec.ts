@@ -22,7 +22,7 @@ const strip = (page: Page) => page.locator('.tmx-status-strip');
 const stripChip = (page: Page, value: string) => strip(page).locator(`.tmx-status-strip-chip[data-value="${value}"]`);
 const counts = (page: Page) =>
   strip(page)
-    .locator('.tmx-status-strip-count')
+    .locator('.tmx-status-strip-chip:not([data-value="today"]) .tmx-status-strip-count')
     .allTextContents()
     .then((values) => values.map(Number));
 
@@ -71,6 +71,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await expect(strip(page)).toBeVisible();
 
     // to be played, live, suspended, complete; no filter, so every chip at rest (none pressed, CA 2026-11-20)
+    await expect(stripChip(page, 'today').locator('.tmx-status-strip-count')).toHaveText('0');
     await expect.poll(() => counts(page)).toEqual([5, 1, 1, 8]);
     await expect(strip(page).locator('[aria-pressed="true"]')).toHaveCount(0);
     await expect.poll(() => rowCount(page)).toBe(15);
