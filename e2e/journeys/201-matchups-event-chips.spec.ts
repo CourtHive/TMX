@@ -23,7 +23,7 @@ async function openMatchUpsFilters(page: Page, drawProfiles: any[], tournamentId
   await tournament.goto(id);
   await tournament.navigateToMatchUps();
   await expect.poll(() => rowCount(page)).toBeGreaterThan(0);
-  await page.locator('#filterPopoverButton').click();
+  await page.locator('#matchUpsFilterButton').click();
 }
 
 test.describe('Journey 201 — event and flight chips', () => {

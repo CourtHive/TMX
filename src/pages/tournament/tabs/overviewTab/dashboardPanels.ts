@@ -1,12 +1,12 @@
 import { durableSave, forgetOfflineSyncPoint, rememberOfflineSyncPoint } from 'services/apis/durableSave';
 import { burstChart, fromFactoryDrawData, createCourtSvg, CourtSport } from 'courthive-components';
+import { aggregateMatchUps, donutChart } from '@courthive/scoring-visualizations';
 import { isActiveProviderAdmin } from 'services/authentication/isProviderAdmin';
 import { consoleGrantsRoute, consoleUrl } from 'services/navigation/consoleUrl';
 import { resolveActiveProvider } from 'services/provider/resolveActiveProvider';
 import { hasSchedulingDemoScript } from 'services/clock/schedulingDemoScript';
 import { saveTournamentRecord } from 'services/storage/saveTournamentRecord';
 import { openRegistrationProfileEditor } from './registrationProfileEditor';
-import { donutChartFromMatchUps } from '@courthive/scoring-visualizations';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { editTournamentImage } from 'components/modals/tournamentImage';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
@@ -18,8 +18,6 @@ import { openModal } from 'components/modals/baseModal/baseModal';
 import { tournamentEngine } from 'services/factory/engine';
 import { sendTournament } from 'services/apis/servicesApi';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { downloadUTRmatches } from 'services/export/UTR';
-import { downloadJSON } from 'services/export/download';
 import { sanitizeHtml } from 'utilities/sanitizeHtml';
 import { openNotesEditor } from './notesEditorModal';
 import type { StructureInfo } from './dashboardData';
@@ -232,19 +230,6 @@ export function createTripleStatCard(stats: { label: string; value: string | num
   return createDualStatCard(stats);
 }
 
-export function createSunburstPlaceholder(): HTMLElement {
-  const panel = document.createElement('div');
-  panel.className = 'dash-panel dash-panel-green';
-  panel.style.cssText += 'display:flex; align-items:center; justify-content:center; min-height:200px;';
-
-  const placeholder = document.createElement('div');
-  placeholder.style.cssText = 'text-align:center; color:var(--tmx-text-muted); font-size:0.95rem;';
-  placeholder.innerHTML = `<i class="fa fa-circle-notch" style="font-size:48px; margin-bottom:8px; display:block;"></i>${t('dashboard.noEliminationStructures')}`;
-  panel.appendChild(placeholder);
-
-  return panel;
-}
-
 type SunburstView = 'burst' | 'donut';
 
 // Per-user (not per-tournament) preference for the overview chart toggle.
@@ -295,7 +280,7 @@ function writeBurstColor(color: BurstColor): void {
 
 const ALL_STRUCTURES = 'all';
 
-export function createSunburstPanel(structures: StructureInfo[]): HTMLElement {
+export function createSunburstPanel(structures: StructureInfo[], registration: () => HTMLElement): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'dash-panel dash-panel-green';
 
@@ -317,6 +302,10 @@ export function createSunburstPanel(structures: StructureInfo[]): HTMLElement {
   allOption.value = ALL_STRUCTURES;
   allOption.textContent = t('dashboard.allStructures');
   select.appendChild(allOption);
+
+  const registrationOption = new Option(t('dashboard.registration'), 'registration');
+  select.append(registrationOption);
+  select.setAttribute('aria-label', t('dashboard.chartView'));
 
   for (const s of structures) {
     const option = document.createElement('option');
@@ -405,14 +394,25 @@ export function createSunburstPanel(structures: StructureInfo[]): HTMLElement {
 
     chartDiv.innerHTML = '';
     const title = info ? `${info.eventName} — ${info.drawName}` : t('dashboard.allStructures');
-    donutChartFromMatchUps(chartDiv, matchUps, { width: 500, height: 500, title });
+    const slices = aggregateMatchUps(matchUps);
+    if (!info) {
+      const hasResults = slices.some(({ count }) => count > 0);
+      registrationOption.hidden = !hasResults;
+      header.style.display = structures.length || hasResults ? 'flex' : 'none';
+      if (!hasResults) {
+        chartDiv.replaceChildren(registration());
+        return;
+      }
+    }
+    donutChart(chartDiv, slices, { width: 500, height: 500, title });
   };
 
   const renderStructure = (value: string) => {
-    if (value === ALL_STRUCTURES) {
+    if (value === ALL_STRUCTURES || value === registrationOption.value) {
       setToggleVisibility(false);
       setColorToggleVisibility(false);
-      renderDonut(null);
+      if (value === ALL_STRUCTURES) renderDonut(null);
+      else chartDiv.replaceChildren(registration());
       return;
     }
     const info = structures.find((s) => s.structureId === value);
@@ -549,24 +549,9 @@ export function createActionsPanel(): HTMLElement {
   const admin = isActiveProviderAdmin();
   const activeProvider = resolveActiveProvider(state, context.provider);
 
-  if (tournamentRecord && admin) {
-    if (shouldShowFormatWizard()) {
-      btnContainer.appendChild(
-        createActionButton(
-          t('formatWizard.title'),
-          'fa-magic',
-          () => navigateToFormatWizard(),
-          FORMAT_WIZARD_ACTION_BUTTON,
-        ),
-      );
-    }
+  if (tournamentRecord && admin && shouldShowFormatWizard()) {
     btnContainer.appendChild(
-      createActionButton(t('modals.tournamentActions.exportUtr'), 'fa-download', () => downloadUTRmatches()),
-    );
-    btnContainer.appendChild(
-      createActionButton(t('modals.tournamentActions.exportCodes'), 'fa-download', () => {
-        downloadJSON(`${tournamentRecord.tournamentId}.codes.json`, tournamentRecord);
-      }),
+      createActionButton(t('formatWizard.title'), 'fa-magic', navigateToFormatWizard, FORMAT_WIZARD_ACTION_BUTTON),
     );
   }
 

@@ -4,7 +4,6 @@ import tippy, { Instance } from 'tippy.js';
 import { LEFT } from 'constants/tmxConstants';
 import { t } from 'i18n';
 
-const FILTER_BUTTON_ID = 'filterPopoverButton';
 const IS_FILTERING = 'is-filtering';
 
 /**
@@ -45,6 +44,7 @@ function destroyTip() {
 }
 
 export function filterPopoverButton(
+  buttonId: string,
   sections: FilterSection[],
   onClearAll?: () => void,
   /** after any filter in the popover changes: another surface showing the same filters can repaint */
@@ -60,7 +60,7 @@ export function filterPopoverButton(
   };
 
   const updateBadge = () => {
-    const button = document.getElementById(FILTER_BUTTON_ID);
+    const button = document.getElementById(buttonId);
     if (!button) return;
     const badge = button.querySelector('.filter-badge') as HTMLElement;
     const anyActive = visibleSections.some((s) => s.isFiltered());
@@ -147,7 +147,7 @@ export function filterPopoverButton(
       });
 
       select.addEventListener('change', () => {
-        const selectedOpt = selectableOptions[parseInt(select.value)];
+        const selectedOpt = selectableOptions[Number.parseInt(select.value, 10)];
         if (selectedOpt?.onClick) selectedOpt.onClick();
         row.classList.toggle(IS_FILTERING, section.isFiltered());
         updateBadge();
@@ -209,12 +209,13 @@ export function filterPopoverButton(
 
   const anyActiveOnInit = visibleSections.some((s) => s.isFiltered());
   const item = {
-    id: FILTER_BUTTON_ID,
+    id: buttonId,
+    class: 'tmx-filter-button',
     location: LEFT,
     label: `<span style="position:relative;display:inline-flex;align-items:center"><i class="fa-solid fa-filter"></i><span class="filter-badge" style="display:${anyActiveOnInit ? '' : 'none'};position:absolute;top:-4px;right:-6px;width:8px;height:8px;background:var(--tmx-status-warning);border-radius:50%;"></span></span>`,
     intent: 'is-light',
     onClick: () => {
-      const button = document.getElementById(FILTER_BUTTON_ID);
+      const button = document.getElementById(buttonId);
       if (!button) return;
 
       destroyTip();

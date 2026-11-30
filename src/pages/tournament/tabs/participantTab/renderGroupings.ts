@@ -22,7 +22,7 @@ import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 
 // Constants
-import { TEAMS_CONTROL, OVERLAY, RIGHT, LEFT } from 'constants/tmxConstants';
+import { TEAMS_FILTER_BUTTON, TEAMS_CONTROL, OVERLAY, RIGHT, LEFT } from 'constants/tmxConstants';
 
 const { TEAM, GROUP } = participantConstants;
 
@@ -41,7 +41,7 @@ export function renderGroupings({ view }: { view: string }): void {
       activeIndex: eventActiveIndex,
     },
   ];
-  const { item: filterButton } = filterPopoverButton(filterSections);
+  const { item: filterButton } = filterPopoverButton(TEAMS_FILTER_BUTTON, filterSections);
 
   const isLoggedIn = !!getLoginState();
   const isTeamView = view === TEAM;

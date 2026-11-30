@@ -110,7 +110,7 @@ test.describe('Journey 209 — the Check-In desk', () => {
     await page.locator(CHIP, { hasText: 'Live' }).click();
     await expect(page.locator(CARD)).toHaveCount(2);
 
-    await page.locator('#filterPopoverButton').click();
+    await page.locator('#checkInFilterButton').click();
     const labels = page.locator('.filter-popover-row .filter-popover-label');
     await expect(labels).toHaveText(['Check-in status', 'All events', 'All venues']);
 

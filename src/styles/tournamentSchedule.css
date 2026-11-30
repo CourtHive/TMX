@@ -872,6 +872,15 @@
 .tmx-catalog-tools {
   display: contents;
 }
+.tmx-docked-inspector-close {
+  margin-inline-start: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
 /* "Collapse all" (catalogCollapseAll.ts): styled like the catalog's filter button, theme tokens only. */
 .tmx-catalog-collapse-all {
   display: inline-flex;

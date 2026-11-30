@@ -28,7 +28,15 @@ import { context } from 'services/context';
 import { t } from 'i18n';
 
 // constants
-import { LEFT, MATCHUPS_CONTROL, NONE, OVERLAY, RIGHT, TEAM_STATS } from 'constants/tmxConstants';
+import {
+  MATCHUPS_FILTER_BUTTON,
+  LEFT,
+  MATCHUPS_CONTROL,
+  NONE,
+  OVERLAY,
+  RIGHT,
+  TEAM_STATS,
+} from 'constants/tmxConstants';
 
 export function renderMatchUpTab(): void {
   // the table's footer holds the status chips (statusQuickStrip); Tabulator needs the element when it builds
@@ -132,6 +140,7 @@ export function renderMatchUpTab(): void {
   let resetBarsToCompetitiveness: () => void = () => {};
   let refreshStrip: () => void = () => {};
   const { item: filterButton, updateBadge } = filterPopoverButton(
+    MATCHUPS_FILTER_BUTTON,
     filterSections,
     () => resetBarsToCompetitiveness(),
     () => refreshStrip(),
