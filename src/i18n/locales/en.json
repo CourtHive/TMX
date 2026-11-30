@@ -1168,6 +1168,8 @@
     "inspector": {
       "show": "Show inspector",
       "hide": "Hide inspector",
+      "detach": "Detach",
+      "detachInspector": "Detach inspector",
       "heading": "Inspector",
       "back": "Back to actions",
       "placed": "On the grid — {{court}}",

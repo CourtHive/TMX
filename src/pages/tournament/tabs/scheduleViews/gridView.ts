@@ -960,6 +960,18 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   if (!sidebar) return;
 
   const inspectorHeader = layout.querySelector('[data-panel="inspector"] > .sp-panel-header');
+  const detachInspector = document.createElement('button');
+  detachInspector.type = 'button';
+  detachInspector.className = 'tb-editor-detach tmx-docked-inspector-detach';
+  detachInspector.title = t('schedule.inspector.detach');
+  detachInspector.setAttribute(ARIA_LABEL, t('schedule.inspector.detachInspector'));
+  detachInspector.innerHTML =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h5v5M14 2L8 8"/><path d="M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>';
+  detachInspector.addEventListener('click', () => {
+    activeControl?.setInspectorPlacement('floating');
+    layout.querySelector<HTMLElement>('.spl-floating-header')?.focus();
+  });
+
   const closeInspector = document.createElement('button');
   closeInspector.type = 'button';
   closeInspector.className = 'tmx-docked-inspector-close';
@@ -970,7 +982,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     activeControl?.setInspectorVisible(false);
     showInspector.focus();
   });
-  inspectorHeader?.appendChild(closeInspector);
+  inspectorHeader?.append(detachInspector, closeInspector);
 
   // Build the Unscheduled / Scheduled tab switcher.
   const controlBar = document.createElement('div');
