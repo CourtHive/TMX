@@ -21,11 +21,14 @@ import {
 
 const { CONTAINER, SWISS } = drawDefinitionConstants;
 
-type RoundsViewsParams = { structure?: any; drawType?: string };
+type RoundsViewsParams = { structure?: any; drawType?: string; isAdHoc?: boolean };
 
-export function getRoundsViews({ structure, drawType }: RoundsViewsParams): string[] {
+export function getRoundsViews({
+  structure,
+  drawType,
+  isAdHoc = drawsGovernor.isAdHoc({ structure }),
+}: RoundsViewsParams): string[] {
   const isRoundRobin = structure?.structureType === CONTAINER;
-  const isAdHoc = drawsGovernor.isAdHoc({ structure });
   const isSwiss = drawType === SWISS;
 
   const views: Array<string | false> = [

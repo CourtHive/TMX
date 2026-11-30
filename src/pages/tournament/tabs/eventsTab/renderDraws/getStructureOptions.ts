@@ -15,6 +15,7 @@ import { tournamentEngine } from 'services/factory/engine';
 import { renderDrawView } from './renderDrawView';
 
 // Constants
+import type { DrawDefinition } from 'tods-competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 
@@ -22,10 +23,12 @@ const { FINISHING_POSITIONS, CONTAINER } = drawDefinitionConstants;
 
 export function getStructureOptions({
   drawData,
+  drawDefinition,
   eventId,
   structureId,
 }: {
   drawData: any;
+  drawDefinition: DrawDefinition | undefined;
   eventId: string;
   structureId: string;
 }): any[] {
@@ -70,7 +73,7 @@ export function getStructureOptions({
 
   // A voluntary consolation for elimination draws (SE, Lucky) — not AD_HOC or RR, one per draw. The rule lives in
   // courthive-components so this menu and the topology's Add playoffs chip ask the same question.
-  const canAddConsolation = canAddVoluntaryConsolation(tournamentEngine.q.drawDefinition({ drawId }), structureId);
+  const canAddConsolation = canAddVoluntaryConsolation(drawDefinition, structureId);
 
   return drawData.structures
     .toSorted((a: any, b: any) => tools.structureSort(a, b, { mode: FINISHING_POSITIONS }))

@@ -78,3 +78,29 @@ test.describe('Journey 40 — Bracket minimap toggle', () => {
     await expect(page.locator(MINIMAP_SELECTOR)).toHaveCount(0);
   });
 });
+
+test('opening a draw shares its event data across the bracket and controls', async ({ page }) => {
+  await page.goto('/');
+  await waitForAppReady(page);
+  await initDevBridge(page);
+  await resetState(page);
+  const tournamentId = await seedTournament(page, SE_64_PROFILE);
+  const tournament = new TournamentPage(page);
+  await tournament.goto(tournamentId);
+  await tournament.navigateToEvents();
+  const reads = await page.evaluateHandle(() => {
+    const counts: Record<string, number> = {};
+    dev.context({ params: ['getEvent', 'getEventData', 'getEvents'] });
+    dev.factory.globalState.setGlobalLog(({ log }: { log: { method: string } }) => {
+      counts[log.method] = (counts[log.method] ?? 0) + 1;
+    });
+    return counts;
+  });
+  await page.locator(`${S.EVENTS_TABLE} .tabulator-row`).first().click();
+  await expect(page.locator(S.DRAW_FRAME)).toBeVisible();
+  const counts = await reads.jsonValue();
+  // The event row resolves its destination, then the draw reads its own snapshot.
+  expect(counts.getEvent ?? 0).toBeLessThanOrEqual(2);
+  expect(counts.getEventData).toBe(1);
+  expect(counts.getEvents ?? 0).toBeLessThanOrEqual(1);
+});

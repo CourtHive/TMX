@@ -50,7 +50,7 @@ export function navigateToEvent({
     return;
   }
 
-  const event = tournamentEngine.q.event({ eventId, drawId });
+  const event = participantId || matchUpId ? tournamentEngine.q.event({ eventId, drawId }) : undefined;
   const singleDraw = event?.drawDefinitions?.length === 1 && event.drawDefinitions[0];
 
   if (participantId && singleDraw) {
