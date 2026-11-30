@@ -1,4 +1,5 @@
 import { competitionEngine, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { defined } from 'functions/testing/defined';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PERIOD_LENGTH,
@@ -17,7 +18,7 @@ const DATE = '2026-11-13';
 /** one court, one draw of 8 whose first round is profiled on the date */
 function seed() {
   const {
-    tournamentRecord: { tournamentId },
+    tournamentRecord,
     venueIds: [venueId],
     eventIds: [eventId],
     drawIds: [drawId],
@@ -28,8 +29,9 @@ function seed() {
     endDate: DATE,
     setState: true,
   });
-  const { structures } = tournamentEngine.getDrawStructures({ drawId }) as any;
-  const structureId = structures?.[0]?.structureId;
+  const { tournamentId, events } = tournamentRecord;
+  const draw = defined(events?.[0]?.drawDefinitions?.[0], 'generated draw');
+  const structureId = defined(draw.structures?.[0]?.structureId, 'generated structure ID');
   const result: any = competitionEngine.addSchedulingProfileRound({
     round: { tournamentId, eventId, drawId, structureId, roundNumber: 1 },
     scheduleDate: DATE,
