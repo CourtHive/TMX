@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.66.0](https://github.com/CourtHive/TMX/compare/v8.65.0...v8.66.0) (2026-11-30)
+
+
+### Features
+
+* integrate schedule, UTR import and rendering improvements ([2ae35a8](https://github.com/CourtHive/TMX/commit/2ae35a834a1785aea27ac277d1f4218739cfe034))
+
+
+### Bug Fixes
+
+* **deps:** update dependency hotkeys-js to v4.1.4 ([f38cbe8](https://github.com/CourtHive/TMX/commit/f38cbe8c1033ed8bc81897e0a4a603137204e7f2))
+* **deps:** update dependency hotkeys-js to v4.1.4 ([90cd047](https://github.com/CourtHive/TMX/commit/90cd04756a3579631a573b7caef1e34e9e3f5cae))
+
 ## [8.65.0](https://github.com/CourtHive/TMX/compare/v8.64.1...v8.65.0) (2026-11-30)
 
 
