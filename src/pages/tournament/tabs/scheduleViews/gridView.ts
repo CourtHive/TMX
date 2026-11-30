@@ -375,7 +375,7 @@ import {
 let latestStripSnapshot: { rows: any[]; courtPrefix: string; courtsData: any[] } | null = null;
 // Latest ActiveStripPanelData (visible-court filtered grid + labels). The "Now"
 // bulk popover reduces this via computeActiveStrip so it operates on exactly the
-// matchUps the strip displays — one per court, LIVE or NEXT.
+// matchUps the strip displays — one per occupied court.
 let latestStripData: ActiveStripPanelData | null = null;
 
 // Live scoring is about now: only today's schedule shows live scores and crowd badges. Any other day is
@@ -3375,14 +3375,14 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
 /**
  * Build the context for the "Now" row bulk popover. Reduces the cached strip
  * data via computeActiveStrip so the popover operates on exactly the matchUps
- * the strip shows — one active cell per visible court (LIVE, SUSP, or NEXT). The grid
+ * the strip shows — one occupied cell per visible court. The grid
  * is already visible-court filtered, so no hidden-court handling is needed here.
  */
 function buildNowRowContext(refresh: () => void): Schedule2NowContext {
   const grid = latestStripData?.grid ?? { columns: [] };
   const courtLabels = new Map((latestStripData?.courts ?? []).map((c) => [c.courtId, c.label]));
 
-  const cells = computeActiveStrip(grid)
+  const cells = computeActiveStrip(grid, { dueMatchUpIds: new Set(latestStripData?.dueMatchUpIds) })
     .filter((cell: ActiveStripCell) => cell.state !== 'free' && !!cell.matchUp)
     .map((cell: ActiveStripCell) => {
       const matchUp = cell.matchUp as NonNullable<ActiveStripCell['matchUp']>;
