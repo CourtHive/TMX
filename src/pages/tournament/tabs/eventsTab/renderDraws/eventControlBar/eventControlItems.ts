@@ -4,11 +4,12 @@
  */
 import { drawDefinitionConstants, eventConstants, extensionConstants } from 'tods-competition-factory';
 import { editDisplaySettings } from 'components/modals/displaySettings/editDisplaySettings';
+import type { DrawDefinition, Event as TournamentEvent } from 'tods-competition-factory';
 import { renderInlineTopology, destroyInlineTopology } from './inlineTopology';
 import { enterParticipantAssignmentMode } from '../participantAssignmentMode';
+import { openCompleteMatchUpsPopover } from './completeMatchUpsPopover';
 import { openConfigureDraft } from 'components/modals/draftConfigure';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { openCompleteMatchUpsPopover } from './completeMatchUpsPopover';
 import { getQualifierPlacementState } from '../qualifierPlacement';
 import { getStructureOptions } from '../getStructureOptions';
 import { tournamentEngine } from 'services/factory/engine';
@@ -16,8 +17,8 @@ import { editMatchUpFormat } from '../editMatchUpFormat';
 import { getActionOptions } from '../getActionOptions';
 import { getDrawsOptions } from '../getDrawsOptions';
 import { displayConfig } from 'config/displayConfig';
-import { compositions } from 'courthive-components';
 import { placeQualifiers } from '../placeQualifiers';
+import { compositions } from 'courthive-components';
 import { renderDrawView } from '../renderDrawView';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
@@ -36,6 +37,7 @@ export function getEventControlItems({
   eventId,
   drawId,
   roundsView,
+  source = tournamentEngine.getEvent({ eventId, drawId }),
 }: {
   updateParticipantFilter: (value: string) => void;
   structureId: string;
@@ -44,14 +46,17 @@ export function getEventControlItems({
   eventId: string;
   drawId: string;
   roundsView?: string;
+  source?: { event?: TournamentEvent; drawDefinition?: DrawDefinition };
 }): any[] {
-  const drawsOptions = eventData?.eventInfo ? getDrawsOptions({ eventData }) : [];
+  const { event, drawDefinition } = source;
+  const drawsOptions = eventData?.eventInfo ? getDrawsOptions({ eventData, event }) : [];
 
   drawData = drawData || eventData?.drawsData?.find((data: any) => data.drawId === drawId);
   const structure = drawData?.structures?.find((s: any) => s.structureId === structureId);
   const structureName = structure?.structureName || structure?.stage || 'Structure';
 
   const structureOptions = getStructureOptions({
+    drawDefinition,
     structureId,
     drawData,
     eventId,
@@ -179,7 +184,6 @@ export function getEventControlItems({
   }
 
   // Draft status button when a draft is active (mode-agnostic via getDraftState)
-  const drawDefinition = drawId ? tournamentEngine.q.drawDefinition({ drawId }) : undefined;
   const draftState = drawDefinition ? tournamentEngine.q.draftState({ drawDefinition }) : undefined;
 
   if (draftState) {
@@ -234,7 +238,15 @@ export function getEventControlItems({
   }
 
   // [Actions ▼] dropdown — draw-specific actions (furthest right)
-  const actionOptions = getActionOptions({ structureId, eventData, drawData, drawId, roundsView });
+  const actionOptions = getActionOptions({
+    structureId,
+    eventData,
+    drawData,
+    drawId,
+    roundsView,
+    drawDefinition,
+    hasDraft: !!draftState,
+  });
   const visibleActions = actionOptions.filter((opt: any) => !opt.hide);
   if (visibleActions.length > 0) {
     items.push({

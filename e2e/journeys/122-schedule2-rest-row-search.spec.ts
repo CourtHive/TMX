@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
-import { todayLocal } from '../helpers/dates';
 import { TournamentPage } from '../pages/TournamentPage';
+import { test, expect } from '@playwright/test';
+import { todayLocal } from '../helpers/dates';
 
 /**
  * Journey 122 — a rest row drives the court-grid search.
@@ -217,6 +217,40 @@ test.describe('Journey 122 — an Inspector rest row drives the court-grid searc
     await expect(own).toHaveClass(new RegExp(HIGHLIGHT));
     // The control — without it this passes on a search that highlights everything.
     await expect(other).not.toHaveClass(new RegExp(HIGHLIGHT));
+  });
+
+  test('the cell Inspector opens the participant card and the filled search clears on return', async ({ page }) => {
+    const finalCard = page.locator(`${CARD}[data-matchup-id="${seed.finalMatchUpId}"]`);
+    await finalCard.dragTo(page.locator('[data-court-id][data-court-order="2"]').first());
+    const cell = page.locator(`.spl-grid-cell[data-matchup-id="${seed.finalMatchUpId}"]`);
+    await cell.click();
+    await page.locator('.tippy-content').getByTitle('Inspector', { exact: true }).click();
+    const inspector = page.locator('.tmx-cell-inspector');
+    const row = inspector.locator(REST_ROW).filter({ hasText: DISPLAYED_NAME });
+    await row.click();
+
+    const input = page.locator(SEARCH_INPUT);
+    const clear = input.locator('..').getByRole('button', { name: 'Clear search' });
+    await expect(input).toHaveValue(STORED_NAME);
+    await expect(clear).toBeVisible();
+    await expect(cell).toHaveClass(new RegExp(HIGHLIGHT));
+
+    const card = inspector.getByRole('button', { name: `Open participant card for ${DISPLAYED_NAME}` });
+    await card.focus();
+    await card.press('Enter');
+    const modal = page.locator('.chc-modal-dialog');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText(DISPLAYED_NAME);
+    await modal.getByRole('button', { name: 'Close', exact: true }).click();
+
+    await input.focus();
+    await expect(input).toHaveValue(STORED_NAME);
+    await expect(clear).toBeVisible();
+    await clear.click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(clear).toBeHidden();
+    await expect(cell).not.toHaveClass(new RegExp(HIGHLIGHT));
   });
 
   test('typing the displayed name matches the double-spaced record', async ({ page }) => {

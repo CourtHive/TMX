@@ -17,7 +17,6 @@ import { getMatchUpDateFilter } from 'components/tables/common/filters/matchUpDa
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { getActionsItem } from 'pages/tournament/tabs/matchUpsTab/abandonMatchUpsAction';
 import { getBulkStatusItem } from 'pages/tournament/tabs/matchUpsTab/bulkStatusAction';
-import { getPresentRatings } from 'components/tables/matchUpsTable/getPresentRatings';
 import { mountMatchUpBars } from 'pages/tournament/tabs/matchUpsTab/matchUpBars';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
@@ -41,7 +40,7 @@ import {
 export function renderMatchUpTab(): void {
   // the table's footer holds the status chips (statusQuickStrip); Tabulator needs the element when it builds
   const statusFooter = document.createElement('div');
-  const { data, table, replaceTableData } = createMatchUpsTable({ footerElement: statusFooter });
+  const { data, table, presentRatings, replaceTableData } = createMatchUpsTable({ footerElement: statusFooter });
   context.refreshActiveTable = replaceTableData;
   const statsPanel = document.getElementById(TEAM_STATS)!;
   statsPanel.style.display = NONE;
@@ -79,6 +78,7 @@ export function renderMatchUpTab(): void {
     activeIndex: statusActiveIndex,
     setStatus,
     getStatus,
+    rowFilter: statusRowFilter,
     statusChips,
     bucketFilter,
     onBucketsChange,
@@ -89,13 +89,8 @@ export function renderMatchUpTab(): void {
     hasOptions: hasTypeOptions,
     isFiltered: isTypeFiltered,
   } = getMatchUpTypeFilter(table, data);
-  const {
-    dateOptions,
-    isFiltered: isDateFiltered,
-    activeIndex: dateActiveIndex,
-    setDate,
-    getDate,
-  } = getMatchUpDateFilter(table);
+  const dateFilter = getMatchUpDateFilter(table);
+  const { dateOptions, isFiltered: isDateFiltered, activeIndex: dateActiveIndex } = dateFilter;
 
   const filterSections = [
     {
@@ -136,14 +131,15 @@ export function renderMatchUpTab(): void {
       activeIndex: dateActiveIndex,
     },
   ];
-  // Assigned once the bars are mounted; "Clear All" reverts the bar to competitiveness.
-  let resetBarsToCompetitiveness: () => void = () => {};
-  let refreshStrip: () => void = () => {};
+  let refreshBars: () => void = () => {};
   const { item: filterButton, updateBadge } = filterPopoverButton(
     MATCHUPS_FILTER_BUTTON,
     filterSections,
-    () => resetBarsToCompetitiveness(),
-    () => refreshStrip(),
+    undefined,
+    () => {
+      strip.refresh();
+      refreshBars();
+    },
   );
 
   const items = [
@@ -167,7 +163,7 @@ export function renderMatchUpTab(): void {
     },
     filterButton,
     // Dynamically create predictive accuracy buttons for all rating types present in tournament
-    ...getPredictiveAccuracyItems(replaceTableData),
+    ...getPredictiveAccuracyItems(presentRatings, replaceTableData),
     // Hotkey score entry: just left of [Actions]
     getHotkeyEntryToggle(replaceTableData),
     // End-of-tournament actions menu (only present on/past the last date)
@@ -188,15 +184,18 @@ export function renderMatchUpTab(): void {
     element: statusFooter,
     chips: statusChips,
     bucketFilter,
-    onToggle: updateBadge,
+    dateFilter,
+    onToggle: () => {
+      updateBadge();
+      refreshBars();
+    },
   });
-  refreshStrip = strip.refresh;
   onBucketsChange(strip.refresh);
 
   const optionsCenter = target.getElementsByClassName('options_center')[0] as HTMLElement | undefined;
   const optionsLeft = target.getElementsByClassName('options_left')[0] as HTMLElement | undefined;
   if (optionsCenter && optionsLeft) {
-    const bars = mountMatchUpBars({
+    refreshBars = mountMatchUpBars({
       table,
       optionsCenter,
       optionsLeft,
@@ -206,9 +205,8 @@ export function renderMatchUpTab(): void {
         strip.refresh();
       },
       data,
-      filters: { setStatus, getStatus, setProfile, getProfile, setDate, getDate },
+      filters: { setStatus, getStatus, setProfile, getProfile, statusRowFilter },
     });
-    resetBarsToCompetitiveness = bars.resetToCompetitiveness;
   }
 }
 
@@ -244,9 +242,7 @@ function getHotkeyEntryToggle(replaceTableData: () => void): any | null {
 
 const intentColors = ['is-danger', 'is-info', 'is-success', 'is-warning', 'is-link', 'is-primary'];
 
-function getPredictiveAccuracyItems(replaceTableData: () => void): any[] {
-  const presentRatings = getPresentRatings();
-
+function getPredictiveAccuracyItems(presentRatings: Set<string>, replaceTableData: () => void): any[] {
   let colorIndex = 0;
   return Array.from(presentRatings).map((scaleName) => ({
     onClick: () => {

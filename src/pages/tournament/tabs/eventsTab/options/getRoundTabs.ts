@@ -1,7 +1,7 @@
 import { defaultRoundsView, getRoundsViews } from './roundsViews';
-import { tournamentEngine } from 'services/factory/engine';
 
 // Constants
+import { t } from 'i18n';
 import {
   ROUNDS_BRACKET,
   ROUNDS_COLUMNS,
@@ -11,12 +11,9 @@ import {
   ROUNDS_SWISS_CHART,
   ROUNDS_TABLE,
 } from 'constants/tmxConstants';
-import { t } from 'i18n';
 
-export function getRoundTabs({ callback, structure, existingView, drawId }: any) {
+export function getRoundTabs({ callback, structure, existingView, drawType, isAdHoc }: any) {
   const displayUpdate = (view) => existingView !== view && callback({ refresh: true, view });
-  const isAdHoc = tournamentEngine.isAdHoc({ structure });
-  const { drawDefinition } = drawId ? tournamentEngine.getEvent({ drawId }) : ({} as any);
   const defaultView = defaultRoundsView(structure);
 
   const labels: Record<string, string> = {
@@ -29,7 +26,7 @@ export function getRoundTabs({ callback, structure, existingView, drawId }: any)
     [ROUNDS_RATINGS]: t('rtz'),
   };
 
-  const tabs = getRoundsViews({ structure, drawType: drawDefinition?.drawType }).map((view) => ({
+  const tabs = getRoundsViews({ structure, drawType, isAdHoc }).map((view) => ({
     active: existingView ? existingView === view : view === defaultView,
     onClick: () => displayUpdate(view),
     label: labels[view],
