@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.65.0](https://github.com/CourtHive/TMX/compare/v8.64.1...v8.65.0) (2026-11-30)
+
+
+### Features
+
+* **overview:** show registration insights and align tournament controls ([#2169](https://github.com/CourtHive/TMX/issues/2169)) ([159cf80](https://github.com/CourtHive/TMX/commit/159cf800f7bc38b1926029d7bf0140d9703ce3ad))
+
 ## [8.64.1](https://github.com/CourtHive/TMX/compare/v8.64.0...v8.64.1) (2026-11-28)
 
 
