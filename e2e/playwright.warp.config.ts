@@ -1,8 +1,9 @@
 import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 
-export default defineConfig(base, {
-  use: { baseURL: 'http://localhost:5181' },
+export default defineConfig({
+  ...base,
+  use: { ...base.use, baseURL: 'http://localhost:5181' },
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
     ? [
