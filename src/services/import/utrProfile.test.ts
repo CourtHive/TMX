@@ -1,12 +1,16 @@
+import { applyUtrProfile, utrProfileItems, UTR_PROFILE_RESOURCE_NAME as NAME } from './utrProfile';
 import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
 import { defined } from 'functions/testing/defined';
-import { applyUtrProfile, utrProfileItems, UTR_PROFILE_RESOURCE_NAME as NAME } from './utrProfile';
 import { describe, expect, it } from 'vitest';
 
 // constants
 import { ADD_PARTICIPANTS, MODIFY_PARTICIPANT } from 'constants/mutationConstants';
 
-const ORGANISATION = 'UTR';
+const UTR_ID = {
+  organisationId: 'c77b47e2-f084-474f-a10d-1c7d5a6d029f',
+  uniqueOrganisationName: 'Universal Tennis',
+  personId: '123456',
+};
 const SUBTYPE = 'PROFILE';
 const PROFILE_URL = 'https://app.example.org/profiles/123456';
 
@@ -47,7 +51,7 @@ function stored(participantId: string) {
 describe('utrProfileItems', () => {
   it('a profile URL gives a CODES OnlineResource typed by resourceType, and a personOtherId', () => {
     const { otherId, onlineResource } = utrProfileItems(PROFILE_URL);
-    expect(otherId).toEqual({ uniqueOrganisationName: ORGANISATION, personId: '123456' });
+    expect(otherId).toEqual(UTR_ID);
     expect(onlineResource).toEqual({
       resourceType: 'URL',
       resourceSubType: SUBTYPE,
@@ -60,7 +64,7 @@ describe('utrProfileItems', () => {
 
   it('a bare id gives only the personOtherId', () => {
     expect(utrProfileItems('123456')).toEqual({
-      otherId: { uniqueOrganisationName: ORGANISATION, personId: '123456' },
+      otherId: UTR_ID,
     });
   });
 
@@ -80,9 +84,7 @@ describe('applyUtrProfile, through the engine', () => {
     expect(result.success).toEqual(true);
     const resources = stored(participant.participantId).onlineResources;
     expect(resources).toEqual([{ resourceType: 'URL', resourceSubType: SUBTYPE, name: NAME, identifier: PROFILE_URL }]);
-    expect(defined(stored(participant.participantId).person, 'person').personOtherIds).toEqual([
-      { uniqueOrganisationName: ORGANISATION, personId: '123456' },
-    ]);
+    expect(defined(stored(participant.participantId).person, 'person').personOtherIds).toEqual([UTR_ID]);
 
     // a re-import with "update existing" sends the participant back through modifyParticipant
     result = tournamentEngine.executionQueue([
@@ -90,6 +92,7 @@ describe('applyUtrProfile, through the engine', () => {
     ]);
     expect(result.success).toEqual(true);
     expect(stored(participant.participantId).onlineResources).toEqual(resources);
+    expect(defined(stored(participant.participantId).person, 'person').personOtherIds).toEqual([UTR_ID]);
   });
 
   it('a re-import replaces a resource stored under the old `resource` key with a resourceType one', () => {

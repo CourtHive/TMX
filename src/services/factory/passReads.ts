@@ -40,10 +40,10 @@ export function readTournamentInfo(): any {
   return readOncePerPass('competitionEngine.getTournamentInfo', () => competitionEngine.getTournamentInfo());
 }
 
-/** `getParticipants({ withScaleValues: true })`: the rating chips and the scalings histogram. */
+/** One roster read for rating chips, the scalings histogram and the registration charts. */
 export function readParticipantsWithScaleValues(): any {
-  return readOncePerPass('tournamentEngine.getParticipants:withScaleValues', () =>
-    tournamentEngine.getParticipants({ withScaleValues: true }),
+  return readOncePerPass('tournamentEngine.getParticipants:withScaleValues:withSignInStatus', () =>
+    tournamentEngine.getParticipants({ withScaleValues: true, withSignInStatus: true }),
   );
 }
 

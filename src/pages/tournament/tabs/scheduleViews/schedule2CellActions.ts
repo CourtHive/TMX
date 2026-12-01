@@ -10,9 +10,9 @@ import { activateScheduleCellTypeAhead, computeReschedulePlacements } from 'cour
 import { closeModal, confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { collectStartAllRestWarning, type StartAllRestWarning } from './startAllRestGuard';
 import { buildCellInspectorView, INSPECTOR_POPOVER_WIDTH } from './cellInspectorView';
-import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { secondsToTimeString, timeStringToSeconds } from 'functions/timeStrings';
 import { buildScheduleLockMethod, isScheduleLocked } from './scheduleLocks';
+import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { openTimeBlockModal, type TimeBlockCourt } from './timeBlockModal';
 import { cellPanelLayout, type CompletedTime } from './completedCellPanel';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
@@ -1093,24 +1093,22 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
     );
   };
 
-  // Rest guard: this is the one action that starts several matches at once with
-  // no card selected, so neither the Inspector nor the catalog badge has had a
-  // chance to warn. Ask — never block; a director overrides recovery
-  // deliberately often enough that a refusal would be worse than a prompt.
-  const startAll = () => {
-    if (!startable.length) return;
+  // Both bulk actions put players on court; offer the same recovery override for either one.
+  const confirmRestIfNeeded = (onConfirm: () => void) => {
     if (!startAllWarning) {
-      commitStartAll();
+      onConfirm();
       return;
     }
     confirmModal({
       title: t('schedule.startAllRest.title'),
       query: describeStartAllRestWarning(startAllWarning),
       okIntent: 'is-warning',
-      okAction: commitStartAll,
+      okAction: onConfirm,
     });
   };
 
+  const startAll = () => confirmRestIfNeeded(commitStartAll);
+  const markInProgress = () => confirmRestIfNeeded(() => setStatusFor(startable, IN_PROGRESS));
   const suspendAll = () => setStatusFor(suspendable, SUSPENDED);
   const resumeAll = () => setStatusFor(resumable, IN_PROGRESS);
 
@@ -1169,12 +1167,17 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
   const statusRow = document.createElement('div');
   statusRow.style.cssText = PILL_ROW_CSS;
   if (startable.length) {
-    statusRow.appendChild(
+    statusRow.append(
       makePill(startAllLabel(startable.length, startAllWarning), startAll, {
         icon: 'fa-play',
         // A solid fill carries its own ink: the accents lighten in dark palettes, so white on them fails.
         color: startAllWarning ? 'var(--tmx-container-warning)' : 'var(--tmx-fill-accent)',
         ink: startAllWarning ? 'var(--chc-on-warning)' : 'var(--chc-on-link)',
+      }),
+      makePill(t('schedule.markMatchesInProgress', { count: startable.length }), markInProgress, {
+        icon: 'fa-circle-play',
+        color: COLOR_ACCENT_BLUE,
+        outline: true,
       }),
     );
   }

@@ -14,6 +14,7 @@ import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTable } from 'pages/tournament/destroyTable';
 import { tournamentEngine } from 'services/factory/engine';
 import { findAncestor } from 'services/dom/parentAndChild';
+import { venueTimeZone } from 'functions/venueTimeFrame';
 import { getMatchUpColumns } from './getMatchUpColumns';
 import { getPresentRatings } from './getPresentRatings';
 import { displayConfig } from 'config/displayConfig';
@@ -29,9 +30,11 @@ const { ratingsParameters } = fixtures;
 export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLElement } = {}): {
   table: any;
   data: any[];
+  presentRatings: Set<string>;
   replaceTableData: () => void;
 } {
   let table: any;
+  let presentRatings = new Set<string>();
 
   const { setFocusData } = hotKeyScoring();
 
@@ -45,10 +48,16 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
 
     // Recompute which completed matchUps carry an unconfirmed delegated outcome
     // from a non-participant scorekeeper (feeds the reconciliation badge).
-    const participants = tournamentEngine.getParticipants?.({ withIndividualParticipants: true })?.participants ?? [];
+    const participants =
+      tournamentEngine.getParticipants({ withIndividualParticipants: true, withScaleValues: true }).participants ?? [];
+    presentRatings = getPresentRatings(participants);
     refreshReconciliationIndex(matchUps, participants);
 
-    return matchUps.map(mapMatchUp as any);
+    const participantNames = new Map(participants.map((p) => [p.participantId, p.participantName]));
+    // An empty zone means the Factory refused the frame. Passing undefined would resolve it again per cell.
+    const timeZone = venueTimeZone() ?? '';
+    const rowContext = { participantNames, timeZone };
+    return matchUps.map((matchUp) => mapMatchUp(matchUp, rowContext));
   };
 
   const replaceTableData = () => {
@@ -82,8 +91,6 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
     table.on('dataFiltered', (_filters: any, rows: any[]) => {
       const matchUps = rows.map((row) => row.getData().matchUp);
       title.setCount(matchUps.length);
-
-      const presentRatings = getPresentRatings();
 
       // Calculate predictive accuracy for each present rating type
       for (const scaleName of presentRatings) {
@@ -137,5 +144,5 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
   // provider's crowd-scoring setting may have become available after the tournament opened.
   void refreshTournamentCrowdActivity();
 
-  return { table, data, replaceTableData };
+  return { table, data, presentRatings, replaceTableData };
 }

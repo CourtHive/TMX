@@ -194,6 +194,10 @@ export const WITHDRAWN_PANEL = 'withdrawaPanel';
 
 export const TOURNAMENTS_CONTROL = 'tournamentsControl';
 export const PARTICIPANT_CONTROL = 'participantControl';
+export const PARTICIPANT_FILTER_BUTTON = 'participantFilterButton';
+export const TEAMS_FILTER_BUTTON = 'teamsFilterButton';
+export const MATCHUPS_FILTER_BUTTON = 'matchUpsFilterButton';
+export const CHECK_IN_FILTER_BUTTON = 'checkInFilterButton';
 export const MATCHUPS_CONTROL = 'matchUpsControl';
 export const VENUES_CONTROL = 'venuesControl';
 export const EVENTS_CONTROL = 'eventsControl';

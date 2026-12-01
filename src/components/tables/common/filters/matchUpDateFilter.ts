@@ -9,9 +9,9 @@
  *   - '__none__' — matchUps with no scheduledDate
  */
 import { whenTableBuilt } from 'components/tables/common/whenTableBuilt';
-import { venueToday } from 'functions/venueTimeFrame';
 import { competitionEngine } from 'services/factory/engine';
 import { plainDateRange } from 'functions/plainDateRange';
+import { venueToday } from 'functions/venueTimeFrame';
 import { context } from 'services/context';
 import { t } from 'i18n';
 
@@ -37,6 +37,7 @@ function formatDateLabel(iso: string): string {
 export function getMatchUpDateFilter(table: any): {
   dateOptions: any[];
   hasOptions: boolean;
+  rowFilter: (rowData: any) => boolean;
   isFiltered: () => boolean;
   activeIndex: () => number;
   setDate: (value?: string) => void;
@@ -133,6 +134,7 @@ export function getMatchUpDateFilter(table: any): {
   return {
     dateOptions,
     hasOptions: true,
+    rowFilter: dateFilter,
     isFiltered: () => !!filterValue,
     activeIndex,
     setDate: updateFilter,

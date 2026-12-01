@@ -22,7 +22,7 @@ const strip = (page: Page) => page.locator('.tmx-status-strip');
 const stripChip = (page: Page, value: string) => strip(page).locator(`.tmx-status-strip-chip[data-value="${value}"]`);
 const counts = (page: Page) =>
   strip(page)
-    .locator('.tmx-status-strip-count')
+    .locator('.tmx-status-strip-chip:not([data-value="today"]) .tmx-status-strip-count')
     .allTextContents()
     .then((values) => values.map(Number));
 
@@ -71,6 +71,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await expect(strip(page)).toBeVisible();
 
     // to be played, live, suspended, complete; no filter, so every chip at rest (none pressed, CA 2026-11-20)
+    await expect(stripChip(page, 'today').locator('.tmx-status-strip-count')).toHaveText('0');
     await expect.poll(() => counts(page)).toEqual([5, 1, 1, 8]);
     await expect(strip(page).locator('[aria-pressed="true"]')).toHaveCount(0);
     await expect.poll(() => rowCount(page)).toBe(15);
@@ -86,7 +87,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await expect(stripChip(page, 'toBePlayed')).toHaveAttribute('aria-pressed', 'true');
     await expect(stripChip(page, 'complete')).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => counts(page)).toEqual([5, 1, 1, 8]);
-    await expect(page.locator('#filterPopoverButton .filter-badge')).toBeVisible();
+    await expect(page.locator('#matchUpsFilterButton .filter-badge')).toBeVisible();
     await strip(page).screenshot({ path: test.info().outputPath('strip-to-be-played.png') });
 
     // and live with it
@@ -94,7 +95,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await expect.poll(() => rowCount(page)).toBe(6);
 
     // the popover's Status chips are the same filter
-    await page.locator('#filterPopoverButton').click();
+    await page.locator('#matchUpsFilterButton').click();
     const statusChip = (label: string) =>
       page.locator('.filter-popover-chips[aria-label="Status"] .filter-popover-chip', { hasText: label });
     await expect(statusChip('To be played')).toHaveAttribute('aria-pressed', 'true');
@@ -182,7 +183,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await page.locator('.tmx-status-strip-chip[data-value="complete"]').click();
 
     // a profile chip's fill is the competitiveness bar's segment for that profile
-    await page.locator('#filterPopoverButton').click();
+    await page.locator('#matchUpsFilterButton').click();
     for (const bucket of ['COMPETITIVE', 'ROUTINE', 'DECISIVE']) {
       const segment = page.locator(`.chc-cb__seg[data-bucket="${bucket}"]`);
       if (!(await segment.count())) continue;

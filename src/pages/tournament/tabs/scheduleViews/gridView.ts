@@ -325,10 +325,10 @@ import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from '
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
-import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
+import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
@@ -375,7 +375,7 @@ import {
 let latestStripSnapshot: { rows: any[]; courtPrefix: string; courtsData: any[] } | null = null;
 // Latest ActiveStripPanelData (visible-court filtered grid + labels). The "Now"
 // bulk popover reduces this via computeActiveStrip so it operates on exactly the
-// matchUps the strip displays — one per court, LIVE or NEXT.
+// matchUps the strip displays — one per occupied court.
 let latestStripData: ActiveStripPanelData | null = null;
 
 // Live scoring is about now: only today's schedule shows live scores and crowd badges. Any other day is
@@ -749,7 +749,7 @@ export function renderGridView(
   showInspector.style.cssText = TOGGLE_BTN_BASE_STYLE;
   showInspector.innerHTML =
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>';
-  const syncHeaderInspectorToggle = (visible: boolean) => {
+  const syncInspectorToggle = (visible: boolean) => {
     applyToggleState(showInspector, visible, t('schedule.inspector.hide'), t('schedule.inspector.show'));
     showInspector.setAttribute(ARIA_LABEL, showInspector.title);
   };
@@ -770,9 +770,7 @@ export function renderGridView(
     appendTo: () => document.body,
   });
   disposePresentationActions = () => layoutTip.destroy();
-  // Inspector and layout sit with the catalog toggle: the three arrange the workspace, and the
-  // trailing actions (strip, shift, resolve, print) act on the schedule.
-  config.titleLeadingActions = [...[config.titleLeadingActions ?? []].flat(), showInspector, layoutButton];
+  config.titleLeadingActions = [...[config.titleLeadingActions ?? []].flat(), layoutButton];
   activeControl = createSchedulePage(config, panelArea);
   activeControl.setCatalogVisible(sidebarVisible);
   let inspectorShown = activeControl.inspectorVisible;
@@ -780,9 +778,9 @@ export function renderGridView(
     if (state.inspectorVisible === inspectorShown) return;
     inspectorShown = state.inspectorVisible;
     writeInspectorVisible(inspectorShown);
-    syncHeaderInspectorToggle(inspectorShown);
+    syncInspectorToggle(inspectorShown);
   });
-  syncHeaderInspectorToggle(inspectorShown);
+  syncInspectorToggle(inspectorShown);
 
   // Action bar — always rendered; it owns the min-width stepper even when
   // there are no issues / no bulk toggle / no clear menu. The provider
@@ -925,7 +923,7 @@ export function renderGridView(
   makeSpacerInteractive(activeStrip.element);
 
   // ── Inject sidebar controls: collapse toggle + Unscheduled/Scheduled tabs ──
-  injectSidebarControls(container, refresh);
+  injectSidebarControls(container, refresh, showInspector);
 }
 
 // ============================================================================
@@ -954,12 +952,37 @@ function holdDock(): void {
 let disposePresentationActions: (() => void) | null = null;
 let disposeCatalogPopover: (() => void) | null = null;
 
-function injectSidebarControls(container: HTMLElement, refresh: () => void): void {
+function injectSidebarControls(container: HTMLElement, refresh: () => void, showInspector: HTMLButtonElement): void {
   const layout = container.querySelector('.spl-layout') as HTMLElement;
   if (!layout) return;
 
   const sidebar = activeControl?.getCatalogRegion();
   if (!sidebar) return;
+
+  const inspectorHeader = layout.querySelector('[data-panel="inspector"] > .sp-panel-header');
+  const detachInspector = document.createElement('button');
+  detachInspector.type = 'button';
+  detachInspector.className = 'tb-editor-detach tmx-docked-inspector-detach';
+  detachInspector.title = t('schedule.inspector.detach');
+  detachInspector.setAttribute(ARIA_LABEL, t('schedule.inspector.detachInspector'));
+  detachInspector.innerHTML =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h5v5M14 2L8 8"/><path d="M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>';
+  detachInspector.addEventListener('click', () => {
+    activeControl?.setInspectorPlacement('floating');
+    layout.querySelector<HTMLElement>('.spl-floating-header')?.focus();
+  });
+
+  const closeInspector = document.createElement('button');
+  closeInspector.type = 'button';
+  closeInspector.className = 'tmx-docked-inspector-close';
+  closeInspector.textContent = '×';
+  closeInspector.title = t('schedule.inspector.hide');
+  closeInspector.setAttribute(ARIA_LABEL, closeInspector.title);
+  closeInspector.addEventListener('click', () => {
+    activeControl?.setInspectorVisible(false);
+    showInspector.focus();
+  });
+  inspectorHeader?.append(detachInspector, closeInspector);
 
   // Build the Unscheduled / Scheduled tab switcher.
   const controlBar = document.createElement('div');
@@ -1360,6 +1383,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void): voi
       scheduledPanel.insertBefore(scheduledToolbar, scheduledCardsContainer);
       scheduledFilterHome.appendChild(scheduledFilterBtn);
     }
+    collapseAll.element.after(showInspector);
     const scheduled = sidebarTab === 'scheduled';
     catalogToolbar.hidden = bottom && scheduled;
     catalogFilter.hidden = bottom && scheduled;
@@ -3363,14 +3387,14 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
 /**
  * Build the context for the "Now" row bulk popover. Reduces the cached strip
  * data via computeActiveStrip so the popover operates on exactly the matchUps
- * the strip shows — one active cell per visible court (LIVE, SUSP, or NEXT). The grid
+ * the strip shows — one occupied cell per visible court. The grid
  * is already visible-court filtered, so no hidden-court handling is needed here.
  */
 function buildNowRowContext(refresh: () => void): Schedule2NowContext {
   const grid = latestStripData?.grid ?? { columns: [] };
   const courtLabels = new Map((latestStripData?.courts ?? []).map((c) => [c.courtId, c.label]));
 
-  const cells = computeActiveStrip(grid)
+  const cells = computeActiveStrip(grid, { dueMatchUpIds: new Set(latestStripData?.dueMatchUpIds) })
     .filter((cell: ActiveStripCell) => cell.state !== 'free' && !!cell.matchUp)
     .map((cell: ActiveStripCell) => {
       const matchUp = cell.matchUp as NonNullable<ActiveStripCell['matchUp']>;

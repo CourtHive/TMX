@@ -361,7 +361,24 @@ function buildRow(row: RestRow): HTMLElement {
   if (row.anchorUnreliable) element.dataset.anchorUnreliable = 'true';
   if (row.overrun) element.dataset.overrun = 'true';
   if (row.fromMatchUpLabel) element.title = row.fromMatchUpLabel;
-  return element;
+  if (row.pendingUpstream || !row.participantId) return element;
+
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'tmx-rest-card';
+  card.title = t('schedule.inspector.rest.openCard', { name });
+  card.ariaLabel = card.title;
+  card.innerHTML = '<i class="fa-solid fa-id-card" aria-hidden="true"></i>';
+  card.addEventListener('click', async () => {
+    const { participantProfileModal } = await import('components/modals/participantProfileModal');
+    participantProfileModal({ participantId: row.participantId });
+  });
+
+  // Sibling controls keep keyboard and pointer activation of the card independent of the search.
+  const participantRow = document.createElement('div');
+  participantRow.className = 'tmx-rest-participant';
+  participantRow.append(element, card);
+  return participantRow;
 }
 
 /** Rows that respond to activation — either gesture. See `attachActivation`. */

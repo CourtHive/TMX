@@ -3,35 +3,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { TournamentPage } from '../pages/TournamentPage';
 import { todayLocal } from '../helpers/dates';
 
-/**
- * Journey 120 — MatchUps page "Today" bar
- *
- * The Today bar shipped in TMX #1284 with unit tests only; the browser gap was
- * flagged when it merged and has been open since. It is the matchUps page's
- * day-of-play dashboard: six segments (complete / live / suspended / called /
- * readyToScore / notReady) over the matches scheduled for today, each one a
- * filter driver.
- *
- * The property worth a browser to prove is **count coherence** — the number
- * printed on a segment equals the number of rows you get when you click it.
- * That promise spans three modules that a unit test exercises separately:
- * `aggregateToday` counts with `classifyTodayBucket`, the Tabulator filter
- * re-derives the bucket per row through the same classifier, and the bar and
- * the table have to be looking at the same day. A drift between any two shows
- * up here and nowhere else.
- *
- * `called` gets its own assertions because it is the segment with a real
- * dependency on stored data rather than on status alone: it splits the
- * ready-to-score population by whether a `calledAt` stamp exists FOR THE DAY
- * the match is scheduled on.
- */
-
+/** Journey 120 — status segments and the independent Today date chip. */
 const MATCHUPS = `#${'tournamentMatchUps'}`; // S.TOURNAMENT_MATCHUPS
 const ROWS = `${MATCHUPS} .tabulator-row`;
 /** The Today bar is the second `.chc-sb` sibling; the competitiveness bar has its own class. */
 const TODAY_BAR = '.chc-sb';
 const seg = (key: string) => `${TODAY_BAR} .chc-sb__seg[data-key="${key}"]`;
-const TOGGLE = 'button:has(i.fa-arrow-right-arrow-left)';
+const TODAY_CHIP = '.tmx-status-strip-chip[data-value="today"]';
 
 interface Seed {
   tournamentId: string;
@@ -88,8 +66,7 @@ async function seedTodayBar(page: Page): Promise<Seed> {
     const roundOne = all.filter((m: any) => m.roundNumber === 1 && m.matchUpStatus !== 'BYE');
     const roundTwo = all.filter((m: any) => m.roundNumber === 2);
 
-    // Everything on the board today: the bar aggregates by scheduledDate, so an
-    // unscheduled matchUp would simply be absent rather than counted as notReady.
+    // The final stays unscheduled so the Today chip has a row to exclude.
     roundOne.forEach((matchUp: any) => schedule(matchUp.matchUpId, '09:00'));
     roundTwo.forEach((matchUp: any) => schedule(matchUp.matchUpId, '13:00'));
 
@@ -107,9 +84,9 @@ async function seedTodayBar(page: Page): Promise<Seed> {
   return { tournamentId, today };
 }
 
-/** Switch the bar from Competitiveness to Today and wait for it to paint. */
-async function showTodayBar(page: Page): Promise<void> {
-  await page.locator(TOGGLE).click();
+/** Switch the bar from competitiveness to match status and wait for it to paint. */
+async function showStatusBar(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Show match status bar' }).click();
   await expect(page.locator(seg('called'))).toBeVisible();
 }
 
@@ -136,7 +113,7 @@ test.describe('Journey 120 — matchUps Today bar', () => {
     await tournament.navigateToMatchUps();
     await page.waitForSelector(ROWS, { state: 'visible', timeout: 10_000 });
 
-    await showTodayBar(page);
+    await showStatusBar(page);
 
     // The stamped matchUp, and only that one, is called.
     expect(await segmentCount(page, 'called')).toBe(1);
@@ -155,7 +132,7 @@ test.describe('Journey 120 — matchUps Today bar', () => {
     await tournament.navigateToMatchUps();
     await page.waitForSelector(ROWS, { state: 'visible', timeout: 10_000 });
 
-    await showTodayBar(page);
+    await showStatusBar(page);
     await page.locator(seg('called')).click();
 
     await expect(page.locator(seg('called'))).toHaveClass(/is-active/);
@@ -165,9 +142,46 @@ test.describe('Journey 120 — matchUps Today bar', () => {
     // re-applying it — the deselect path that the bar repaints explicitly.
     await page.locator(seg('called')).click();
     await expect(page.locator(seg('called'))).not.toHaveClass(/is-active/);
-    // Back to every match scheduled today — the unscheduled final stays out,
-    // because entering the Today view applies the `today` date filter too.
+    await expect(page.locator(ROWS)).toHaveCount(7);
+  });
+
+  test('Today filters the table independently of the selected bar', async ({ page }) => {
+    const seed = await seedTodayBar(page);
+    const tournament = new TournamentPage(page);
+    await tournament.goto(seed.tournamentId);
+    await tournament.navigateToMatchUps();
+
+    const today = page.locator(TODAY_CHIP);
+    const count = today.locator('.tmx-status-strip-count');
+    await expect(count).toHaveText('6');
+    await expect(today).toHaveAttribute('aria-pressed', 'false');
+    await today.click();
     await expect(page.locator(ROWS)).toHaveCount(6);
+    await showStatusBar(page);
+    expect(await segmentCount(page, 'notReady')).toBe(2);
+
+    await page.locator(seg('notReady')).click();
+    await expect(count).toHaveText('2');
+    await page.getByRole('button', { name: 'Show competitiveness bar' }).click();
+    await expect(today).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(ROWS)).toHaveCount(2);
+    await today.click();
+    await expect(page.locator(ROWS)).toHaveCount(3);
+    await showStatusBar(page);
+    await expect(page.locator(seg('notReady'))).toHaveClass(/is-active/);
+
+    await page.locator('#matchUpsFilterButton').click();
+    const date = page.locator('select').filter({ has: page.getByRole('option', { name: 'Today', exact: true }) });
+    await date.selectOption({ label: 'No date' });
+    await expect(page.locator(ROWS)).toHaveCount(1);
+    await expect(count).toHaveText('2');
+    await date.selectOption({ label: 'Today' });
+    await expect(today).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(ROWS)).toHaveCount(2);
+    await page.getByRole('button', { name: 'Clear All' }).click();
+    await expect(today).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator(ROWS)).toHaveCount(7);
+    await expect(page.locator(seg('called'))).toBeVisible();
   });
 
   test('the number on every segment equals the rows clicking it produces', async ({ page }) => {
@@ -177,10 +191,10 @@ test.describe('Journey 120 — matchUps Today bar', () => {
     await tournament.navigateToMatchUps();
     await page.waitForSelector(ROWS, { state: 'visible', timeout: 10_000 });
 
-    await showTodayBar(page);
+    await showStatusBar(page);
 
     // The promise the bar makes, checked across every populated bucket rather
-    // than a representative one: the counts come from `aggregateToday` and the
+    // than a representative one: the counts come from `countMatchUpStatuses` and the
     // rows from a Tabulator filter, and only a browser puts both in the same
     // frame.
     const counts: Record<string, number> = {};
