@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const post = vi.fn();
 vi.mock('./baseApi', () => ({ baseApi: { post: (...args: any[]) => post(...args) } }));
 
-import { sendTournament } from './servicesApi';
+import { setFactoryMismatch } from 'services/version/versionStatus';
+import { removeTournament, sendTournament } from './servicesApi';
 
 // C3: sendTournament forwards the durable save fields and stamps the sync point only on success.
 const TID = 'tournament-send';
@@ -16,6 +17,18 @@ describe('sendTournament', () => {
   beforeEach(() => {
     post.mockReset();
     setServerSync(TID, W1);
+  });
+
+  it('refuses replacement and removal during a major mismatch without posting either write', async () => {
+    setFactoryMismatch({ level: 'major', client: '7.1.0', server: '8.0.0' });
+    try {
+      const refused = { status: 409, data: { errorCode: 'FACTORY_MAJOR_MISMATCH' } };
+      expect(await sendTournament({ tournamentRecord: { tournamentId: TID } })).toMatchObject(refused);
+      expect(await removeTournament({ tournamentId: TID, providerId: 'provider' })).toMatchObject(refused);
+      expect(post).not.toHaveBeenCalled();
+    } finally {
+      setFactoryMismatch();
+    }
   });
 
   it('without a commandId: the plain body and baseApi defaults, as before', async () => {

@@ -115,6 +115,7 @@ function registerValidSW(swUrl: string, config?: Config): void {
   navigator.serviceWorker
     .register(swUrl)
     .then((registration) => {
+      if (registration.waiting && navigator.serviceWorker.controller) config?.onUpdate?.(registration);
       registration.onupdatefound = () => {
         const installingWorker = registration.installing;
         if (!installingWorker) return;
