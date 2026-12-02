@@ -391,6 +391,11 @@ export function initLoginToggle(id: string): void {
 
       const items = [
         {
+          text: t('tnz'),
+          hide: !globalThis.location.hash.startsWith('#/tournament/'),
+          onClick: () => context.router?.navigate(`/${TMX_TOURNAMENTS}`),
+        },
+        {
           onClick: () => tmxToast({ message: 'TBD: Registration Modal' }),
           text: t('loginMenu.register'),
           hide: !!loggedIn,

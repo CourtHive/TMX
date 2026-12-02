@@ -27,17 +27,9 @@ import { type Plugin } from 'vite';
 import { readFileSync } from 'fs';
 import path from 'path';
 
-// Emits `dist/version.json` at build time so a long-lived TMX tab can poll for
-// newer deployments (`src/services/version/checkTmxVersion.ts`) AND so the
-// factory-mismatch check can tell whether a refresh would actually resolve a
-// client/server engine mismatch (`src/services/version/checkFactoryVersion.ts`).
-// `factoryVersion` is the `tods-competition-factory` build bundles — the same
-// version its runtime `version()` returns — so a client can compare "what a
-// refresh would load" against the server's running engine.
-//
-// The desktop build emits it too: a packaged TMX talks to a CFS it does not
-// deploy in lockstep with, so the engine-mismatch check matters MORE there,
-// not less.
+// Both renderers publish the TMX release and the factory bundled with it. The navbar's Update button
+// compares the deployed TMX release with the running tab. Its Version button compares the running factory
+// with the server, independently of the deploy manifest.
 export const emitVersionJson = (): Plugin => ({
   name: 'tmx-emit-version-json',
   apply: 'build',

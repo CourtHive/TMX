@@ -44,6 +44,7 @@ vi.mock('@courthive/provider-config', () => ({ isMutationAllowed: () => true }))
 vi.mock('services/context', () => ({ context: {} }));
 vi.mock('i18n', () => ({ t: (key: string) => key }));
 
+import { setFactoryMismatch } from 'services/version/versionStatus';
 import { mutationRequest, replayServerMutation } from './mutationRequest';
 import { onAuthoritativeRefreshRequired } from './mutationObservers';
 
@@ -151,6 +152,22 @@ describe('mutationRequest — server-first timeout and the offline queue', () =>
     h.emitTmx.mock.calls[0][0].ackCallback({ success: true, appliedMethods });
     await settle();
     expect(executionQueue).toHaveBeenCalledWith(appliedMethods, true);
+  });
+
+  it('refuses a major mismatch before changing engine state, saving locally or sending a command', async () => {
+    const callback = vi.fn();
+    const before = tournamentEngine.getState();
+    setFactoryMismatch({ level: 'major', client: '7.1.0', server: '8.0.0' });
+    try {
+      await request(callback);
+      expect(callback).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.objectContaining({ code: 'FACTORY_MAJOR_MISMATCH' }) }),
+      );
+      expect(h.emitTmx).not.toHaveBeenCalled();
+      expect(tournamentEngine.getState()).toEqual(before);
+    } finally {
+      setFactoryMismatch();
+    }
   });
 
   it('withdraws the queued message when the timeout reports the edit as failed', async () => {
