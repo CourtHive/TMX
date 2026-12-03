@@ -49,9 +49,12 @@ function eventWithExtensionFlights() {
 
 function eventWithFirstClassFlights() {
   const eventId = flightedEvent();
-  const result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 2, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 2 });
   expect(result.success).toEqual(true);
-  return { eventId, flightProfile: result.flightProfile };
+  const { flightProfile } = result;
+  result = tournamentEngine.attachFlightProfile({ eventId, flightProfile });
+  expect(result.success).toEqual(true);
+  return { eventId, flightProfile };
 }
 
 function addFirstFlightDraw(eventId: string, flightProfile: any) {

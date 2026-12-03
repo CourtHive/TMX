@@ -20,9 +20,12 @@ function flightedEvent(flightsCount = 3) {
     eventProfiles: [{ participantsProfile: { participantsCount: 24 } }],
     setState: true,
   });
-  const result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount });
   expect(result.success).toEqual(true);
-  return { eventId, flights: result.flightProfile.flights };
+  const { flightProfile } = result;
+  result = tournamentEngine.attachFlightProfile({ eventId, flightProfile });
+  expect(result.success).toEqual(true);
+  return { eventId, flights: flightProfile.flights };
 }
 
 function generateDraw(eventId: string, flight: any) {

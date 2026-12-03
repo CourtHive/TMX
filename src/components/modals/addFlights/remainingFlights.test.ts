@@ -25,7 +25,8 @@ function eventWithRemaining() {
     eventProfiles: [{ participantsProfile: { participantsCount: 24 } }],
     setState: true,
   });
-  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 3, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 3 });
+  expect(tournamentEngine.attachFlightProfile({ eventId, flightProfile: result.flightProfile }).success).toEqual(true);
   const [first, , third] = result.flightProfile.flights;
   const { drawDefinition }: any = tournamentEngine.generateDrawDefinition({
     drawEntries: first.drawEntries,
