@@ -1,5 +1,5 @@
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
-import { AvailabilityEngine } from 'tods-competition-factory';
+import { AvailabilityEngine } from 'competition-factory';
 
 export interface TournamentCapacity {
   courtCount: number; // raw sum of courts across venues

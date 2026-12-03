@@ -6,7 +6,7 @@
 import { getPublicEventUrl, getPublicDrawUrl } from 'services/publishing/publicUrl';
 import { competitionNowMs, competitionNow } from 'services/clock/competitionClock';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { publishingGovernor, tools, drawDefinitionConstants } from 'tods-competition-factory';
+import { publishingGovernor, tools, drawDefinitionConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { venueLocaleString } from 'functions/venueTimeFrame';
@@ -27,7 +27,7 @@ import {
 
 // constants and types
 import { PUBLISH_EVENT, UNPUBLISH_EVENT } from 'constants/mutationConstants';
-import type { MatchUp, Structure } from 'tods-competition-factory';
+import type { MatchUp, Structure } from 'competition-factory';
 
 const { CONTAINER } = drawDefinitionConstants;
 const TABLE_ID = 'publishingEventsTable';

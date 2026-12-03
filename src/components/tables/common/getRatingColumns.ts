@@ -5,7 +5,7 @@
 import { ratingFormatter } from './formatters/ratingFormatter';
 import { numericEditor } from './editors/numericEditor';
 import { ratingSorter } from './sorters/ratingSorter';
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const { ratingsParameters } = fixtures;
 

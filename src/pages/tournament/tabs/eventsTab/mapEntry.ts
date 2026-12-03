@@ -3,7 +3,7 @@
  * Combines entry data with participant information for display in entries tables.
  * Dynamically collects all ratings present in participant data.
  */
-import { drawDefinitionConstants, factoryConstants, fixtures } from 'tods-competition-factory';
+import { drawDefinitionConstants, factoryConstants, fixtures } from 'competition-factory';
 
 // constants
 import { entryStatusMapping } from 'constants/tmxConstants';

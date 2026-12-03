@@ -2,9 +2,9 @@ import { handleScoreClick as handleRoundScoreClick } from '../roundsTable/handle
 import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
 import { clearPermitted } from 'services/transitions/clearScorePermission';
 import { mapMatchUp } from 'pages/tournament/tabs/matchUpsTab/mapMatchUp';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scoreFormatter } from '../common/formatters/scoreFormatter';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { handleScoreClick } from './handleMatchUpScoreClick';
 
 /** The outcome the engine's setMatchUpStatus accepts. */
@@ -14,7 +14,7 @@ const toastMock = vi.fn();
 let capturedDialogParams: any;
 
 vi.mock('services/factory/engine', async () => ({
-  tournamentEngine: (await import('tods-competition-factory')).tournamentEngine,
+  tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 // Applies the methods to the local engine, as an acknowledged mutation would.
 const mutationRequestMock = vi.fn(({ methods, callback }: any) => callback(tournamentEngine.executionQueue(methods)));

@@ -6,14 +6,8 @@
  * Flow: TD selects participants → OVERLAY sets entry status (Accepted/Alternate/Clear)
  * → chips appear in table → Generate when ≥2 accepted.
  */
-import type { DrawTypeUnion } from 'tods-competition-factory';
-import {
-  drawDefinitionConstants,
-  entryStatusConstants,
-  factoryConstants,
-  fixtures,
-  tools,
-} from 'tods-competition-factory';
+import type { DrawTypeUnion } from 'competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, factoryConstants, fixtures, tools } from 'competition-factory';
 import { formatParticipant } from 'components/tables/common/formatters/participantFormatter';
 import { getMatchFormatLabels } from 'components/modals/matchFormatLabels';
 import { getMatchUpFormatModal, controlBar } from 'courthive-components';

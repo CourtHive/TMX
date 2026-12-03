@@ -2,7 +2,7 @@
  * The StatCrew export of one dual, through the real engine: which game is picked from the factory's
  * `generateStatCrew`, its home and visitor, and the file name.
  */
-import { eventConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { eventConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined } from 'functions/testing/defined';
 import { setHomeMethod } from 'components/overlays/scorecard/homeTeam';
 import { describe, expect, it } from 'vitest';

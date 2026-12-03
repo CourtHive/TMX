@@ -5,8 +5,8 @@
 import { recordExitBeforeArrival } from 'services/transitions/recordExitBeforeArrival';
 import { getAdditionalSeedContext } from 'components/popovers/additionalSeedContext';
 import { handleRoundVisibilityClick } from './options/handleRoundVisibilityClick';
-import { fixtures, participantConstants, tools } from 'tods-competition-factory';
 import { selectPositionAction } from 'components/popovers/selectPositionAction';
+import { fixtures, participantConstants, tools } from 'competition-factory';
 import { handleRoundHeaderClick } from './options/handleRoundHeaderClick';
 import { openScorecard } from 'components/overlays/scorecard/scorecard';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';

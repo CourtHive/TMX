@@ -1,5 +1,5 @@
 import { describeBulkRow, precheckBulkMatchUpStatus, type BulkStatusRow } from './bulkMatchUpStatus';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 /** The outcome the engine's setMatchUpStatus accepts. */
@@ -7,7 +7,7 @@ type MatchUpOutcome = NonNullable<Parameters<typeof tournamentEngine.setMatchUpS
 
 // The real engine: every answer below is the factory's, through the same module TMX calls.
 vi.mock('services/factory/engine', async () => ({
-  tournamentEngine: (await import('tods-competition-factory')).tournamentEngine,
+  tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 
 const completed = (winningSide: number): NonNullable<MatchUpOutcome> => ({

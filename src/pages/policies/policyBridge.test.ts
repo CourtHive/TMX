@@ -1,5 +1,5 @@
 import { policies as cataloguePolicies } from '@courthive/competition-catalogue';
-import { fixtures, policyConstants } from 'tods-competition-factory';
+import { fixtures, policyConstants } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 // the built-in list never touches IndexedDB; stub the store so importing the bridge opens nothing

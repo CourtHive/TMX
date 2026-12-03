@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { drawDefinitionConstants, entryStatusConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   selectionHasNonDrawEntries,

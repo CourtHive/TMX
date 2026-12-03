@@ -1,6 +1,6 @@
 import { buildLinkGroup } from 'pages/tournament/tabs/settingsTab/linkedTournamentsHelpers';
 import { defined } from 'functions/testing/defined';
-import { competitionEngine, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { competitionEngine, mocksEngine, tournamentEngine } from 'competition-factory';
 import { peerLinkedTournamentIds } from './peerLinkedTournamentIds';
 import { describe, expect, it } from 'vitest';
 

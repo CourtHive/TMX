@@ -2,7 +2,7 @@ import { runFormatWizard } from './runFormatWizard';
 import { expect, it, describe } from 'vitest';
 
 // constants and types
-import { WizardConstraints } from 'tods-competition-factory';
+import { WizardConstraints } from 'competition-factory';
 
 const baseConstraints: WizardConstraints = {
   courts: 4,

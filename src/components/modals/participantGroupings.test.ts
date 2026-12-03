@@ -1,5 +1,5 @@
 import { affiliationIsMembership, getGroupingMembers, getParticipantGroupings } from './participantGroupings';
-import { mocksEngine, tournamentEngine, type Participant } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine, type Participant } from 'competition-factory';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // constants

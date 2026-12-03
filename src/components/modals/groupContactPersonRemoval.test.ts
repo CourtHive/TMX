@@ -4,7 +4,7 @@
  * `{ extensionName }`, the factory reads `name` and refused it with MISSING_VALUE, and the rollback took the
  * contact change down with it. These run the batch the modal builds through the real engine.
  */
-import { mocksEngine, participantConstants, participantRoles, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, participantConstants, participantRoles, tournamentEngine } from 'competition-factory';
 import { CONTACT_PERSON_EXTENSION, removeContactPersonExtensionMethod } from './groupContactPerson';
 import { MODIFY_PARTICIPANT } from 'constants/mutationConstants';
 import { describe, expect, it } from 'vitest';

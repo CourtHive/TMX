@@ -6,7 +6,7 @@
  * stats table there, with no tab active. The factory tallies only round robin groups, ad hoc and lucky structures,
  * so on an elimination structure that table has nothing to show.
  */
-import { drawDefinitionConstants, drawsGovernor } from 'tods-competition-factory';
+import { drawDefinitionConstants, drawsGovernor } from 'competition-factory';
 
 // constants
 import {

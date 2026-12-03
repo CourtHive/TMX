@@ -2,7 +2,7 @@
  * The example tournaments TMX offers to generate: pure data handed to mocksEngine, kept apart from
  * mockTournaments.ts (which saves and displays them) so it can be imported, and checked, without a DOM.
  */
-import { factoryConstants, drawDefinitionConstants, policyConstants } from 'tods-competition-factory';
+import { factoryConstants, drawDefinitionConstants, policyConstants } from 'competition-factory';
 import { TEMPLATE_SCORING_USTA } from '@courthive/competition-catalogue';
 import { SCHEDULER_DEMO_PROFILE } from 'pages/tournaments/schedulerDemoProfile';
 import { LIVE_SCHEDULE_PROFILE } from 'pages/tournaments/liveScheduleProfile';

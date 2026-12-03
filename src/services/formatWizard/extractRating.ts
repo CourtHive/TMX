@@ -1,4 +1,4 @@
-import { fixtures, resolveScaleValueNumber } from 'tods-competition-factory';
+import { fixtures, resolveScaleValueNumber } from 'competition-factory';
 
 const { ratingsParameters } = fixtures;
 

@@ -1,7 +1,7 @@
 import { cModal, renderTeamPresentationEditor } from 'courthive-components';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { extensionConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { extensionConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 // constants and types

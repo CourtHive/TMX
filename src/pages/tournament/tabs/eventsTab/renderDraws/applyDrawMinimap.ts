@@ -6,7 +6,7 @@
  * attaches scroll + click handlers to the live DOM after morphdom mounts
  * the draw frame.
  */
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { DRAWS_VIEW } from 'constants/tmxConstants';
 import { deviceConfig } from 'config/deviceConfig';

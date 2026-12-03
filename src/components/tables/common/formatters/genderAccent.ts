@@ -1,4 +1,4 @@
-import { genderConstants } from 'tods-competition-factory';
+import { genderConstants } from 'competition-factory';
 
 const { MALE, FEMALE, MIXED } = genderConstants;
 

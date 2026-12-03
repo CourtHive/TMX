@@ -1,5 +1,5 @@
 import { applyUtrProfile, utrProfileItems, UTR_PROFILE_RESOURCE_NAME as NAME } from './utrProfile';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined } from 'functions/testing/defined';
 import { describe, expect, it } from 'vitest';
 

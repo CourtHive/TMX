@@ -11,8 +11,8 @@
  * share this module now, so the resolution cannot drift between them again.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { drawDefinitionConstants } from 'tods-competition-factory';
-import { entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 import { ATTACH_CONSOLATION_STRUCTURES, ATTACH_PLAYOFF_STRUCTURES } from 'constants/mutationConstants';

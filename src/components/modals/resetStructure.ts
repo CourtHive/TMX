@@ -8,7 +8,7 @@
  *
  * Lives in its own module so it can be tested without importing the modal, which pulls courthive-components.
  */
-import { drawDefinitionConstants, errorConditionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, errorConditionConstants } from 'competition-factory';
 import { RESET_STRUCTURE } from 'constants/mutationConstants';
 
 const { CANNOT_RESET_STRUCTURE } = errorConditionConstants;

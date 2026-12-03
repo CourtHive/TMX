@@ -11,7 +11,7 @@
  * Accepted — the query deliberately leaves `entriesLimit` out, since it need not equal the draw's places. With
  * neither there is nothing to count against: no open-places figure, and the default is 1.
  */
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { acceptedStatusSet } from 'constants/acceptedEntryStatuses';
 import { tournamentEngine } from 'services/factory/engine';
 

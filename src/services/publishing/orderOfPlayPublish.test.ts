@@ -8,7 +8,7 @@
  * the engine, which is mocked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as factory from 'tods-competition-factory';
+import * as factory from 'competition-factory';
 
 import { PUBLISH_ORDER_OF_PLAY, UNPUBLISH_ORDER_OF_PLAY } from 'constants/mutationConstants';
 

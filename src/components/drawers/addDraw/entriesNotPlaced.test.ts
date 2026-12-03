@@ -3,7 +3,7 @@ import { defined } from 'functions/testing/defined';
  * The notice a director gets when a draw generation leaves entries out because their stage was full, read from
  * the factory's ENTRIES_NOT_PLACED warnings on a real generation.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { getEntriesNotPlacedNotices } from './entriesNotPlaced';
 import { describe, expect, it } from 'vitest';
 

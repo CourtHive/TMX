@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 
 import { MODIFY_ENTRIES_STATUS } from 'constants/mutationConstants';

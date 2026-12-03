@@ -4,7 +4,7 @@
  */
 import { openModal } from 'components/modals/baseModal/baseModal';
 import { tournamentEngine } from 'services/factory/engine';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 

@@ -1,4 +1,4 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { itemStructure } from 'functions/testing/defined';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

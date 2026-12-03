@@ -2,7 +2,7 @@
  * Deleting draws and flights, through the real engine: a deleted draw keeps its flight, a never-generated flight needs
  * no reason, and all flights can be deleted only while none has a draw.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   deleteDrawsKeepFlightsMethod,

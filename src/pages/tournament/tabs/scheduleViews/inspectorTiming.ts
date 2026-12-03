@@ -25,8 +25,8 @@
 import { eventTimedFormats } from 'pages/tournament/tabs/eventsTab/eventTimingRows';
 import { makeTimingResolver } from './scheduleTimingResolver';
 import { getCachedAllMatchUps } from './schedule2DataCache';
-import { policyConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { policyConstants } from 'competition-factory';
 import { formatDuration } from './inspectorRest';
 import { t } from 'i18n';
 

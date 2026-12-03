@@ -3,8 +3,8 @@
  * extract available levels, and build policy option lists.
  */
 import { policies as cataloguePolicies } from '@courthive/competition-catalogue';
-import { fixtures } from 'tods-competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
+import { fixtures } from 'competition-factory';
 
 // the factory keeps its provider-neutral presets; the organisation presets come from the catalogue
 const rankingPolicies = { ...fixtures.policies, ...cataloguePolicies };

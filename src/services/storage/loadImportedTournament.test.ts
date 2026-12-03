@@ -1,13 +1,13 @@
 import { validateTournamentRecord } from 'services/validation/validateTournamentRecord';
 import { defined } from 'functions/testing/defined';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { loadImportedTournament } from './loadImportedTournament';
 import { describe, expect, it, vi } from 'vitest';
 
 // The factory's module namespace is not configurable under ESM, so spying on the governor fails against a real
 // install. Replace the governor with a copy whose getTournamentInconsistencies a test can override.
 const inconsistencies = vi.hoisted(() => ({ override: undefined as undefined | ((...args: any[]) => any) }));
-vi.mock('tods-competition-factory', async (importOriginal) => {
+vi.mock('competition-factory', async (importOriginal) => {
   const factory: any = await importOriginal();
   const governor = factory.tournamentGovernor;
   return {

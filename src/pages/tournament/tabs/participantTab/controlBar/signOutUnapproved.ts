@@ -1,4 +1,4 @@
-import { participantConstants, participantRoles } from 'tods-competition-factory';
+import { participantConstants, participantRoles } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 

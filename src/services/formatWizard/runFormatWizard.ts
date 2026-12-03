@@ -8,7 +8,7 @@ import {
   WizardConstraints,
   WizardGovernance,
   WizardParticipant,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 export interface RunFormatWizardArgs {
   constraints: WizardConstraints;

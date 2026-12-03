@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Tournament } from 'tods-competition-factory';
-import { tournamentEngine } from 'tods-competition-factory';
+import type { Tournament } from 'competition-factory';
+import { tournamentEngine } from 'competition-factory';
 
 /**
  * Server-first mutations and the offline queue (D1, 2026-10-08). A mutation made

@@ -24,7 +24,7 @@ import {
   type TournamentCategory,
 } from './categoryDefinition';
 import { getCategoryModal } from 'courthive-components';
-import { eventGovernor } from 'tods-competition-factory';
+import { eventGovernor } from 'competition-factory';
 import { t } from 'i18n';
 
 import { SET_TOURNAMENT_CATEGORIES } from 'constants/mutationConstants';

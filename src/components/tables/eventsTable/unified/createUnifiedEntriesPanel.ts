@@ -5,7 +5,7 @@
  */
 import type { PairingContext, PairingMode, RotatingPartnersMode } from './segmentOverlay';
 import { withSegmentRanks, SEGMENT_LABELS, handleHeaderClick } from './segmentSorter';
-import { entryStatusConstants, eventConstants, drawDefinitionConstants } from 'tods-competition-factory';
+import { entryStatusConstants, eventConstants, drawDefinitionConstants } from 'competition-factory';
 import { editAvoidances } from 'components/drawers/avoidances/editAvoidances';
 import { headerSortElement } from '../../common/sorters/headerSortElement';
 import { addFlights } from 'components/modals/addFlights/addFlights';

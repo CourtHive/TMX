@@ -1,6 +1,6 @@
-import type { Participant } from 'tods-competition-factory';
 import type { APIRequestContext } from '@playwright/test';
-import { mocksEngine } from 'tods-competition-factory';
+import type { Participant } from 'competition-factory';
+import { mocksEngine } from 'competition-factory';
 
 import { SERVER, deleteProvider, ensureProvider, uniqueAbbr, uniqueSuffix } from './role-fixtures';
 

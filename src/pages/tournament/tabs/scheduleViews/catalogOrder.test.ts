@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   compareStructure,
@@ -15,7 +15,7 @@ import {
 } from './catalogOrder';
 
 // constants and types
-import type { RestResult, RestRow } from 'tods-competition-factory';
+import type { RestResult, RestRow } from 'competition-factory';
 import type { OrderableMatchUp } from './catalogOrder';
 
 const MEASURED = { asOf: '2026-10-31T14:00:00.000Z', scheduledDate: '2026-10-31' };

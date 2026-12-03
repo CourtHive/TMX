@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { tournamentEngine, mocksEngine } from 'tods-competition-factory';
+import { tournamentEngine, mocksEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 import { signedInOnDate, stillSignedInOnDate } from './signInPresence';

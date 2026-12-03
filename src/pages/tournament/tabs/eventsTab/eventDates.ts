@@ -2,7 +2,7 @@
 // through the real engine. The validation mirrors the factory's setEventDates so a save the factory
 // would refuse is refused here, before anything is sent.
 import { SET_EVENT_DATES } from 'constants/mutationConstants';
-import { weekdayConstants } from 'tods-competition-factory';
+import { weekdayConstants } from 'competition-factory';
 
 /** Factory weekday codes in calendar order, Monday first. */
 export const EVENT_WEEKDAYS: string[] = Object.keys(weekdayConstants);

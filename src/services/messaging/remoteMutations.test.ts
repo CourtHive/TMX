@@ -13,7 +13,7 @@ const eeEmitMock: any = vi.fn((..._a: any[]) => {});
 
 let registeredListener: ((data: any) => void) | null = null;
 
-vi.mock('tods-competition-factory', async (importOriginal) => {
+vi.mock('competition-factory', async (importOriginal) => {
   const actual = (await importOriginal()) as any;
   return {
     ...actual,

@@ -1,5 +1,5 @@
 import { cellPanelLayout, completedMatchUpTimes, isCompletedMatchUp } from './completedCellPanel';
-import { factoryConstants, matchUpStatusConstants } from 'tods-competition-factory';
+import { factoryConstants, matchUpStatusConstants } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const { COMPLETED, RETIRED, WALKOVER, DOUBLE_WALKOVER, TO_BE_PLAYED, IN_PROGRESS, SUSPENDED, BYE } =

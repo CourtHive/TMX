@@ -8,8 +8,8 @@ import {
   seedLineValues,
 } from './tieFormatRows';
 import { COLLECTION_VALUE, LINE_VALUES, MATCH_VALUE } from 'constants/tmxConstants';
-import { tools } from 'tods-competition-factory';
 import { describe, expect, it } from 'vitest';
+import { tools } from 'competition-factory';
 
 const mintId = () => 'minted';
 

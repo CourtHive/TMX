@@ -2,7 +2,7 @@
  * A dual's home team through the real engine: who the factory resolves as home, and the methods the scorecard and
  * the dual's ⋮ menu send, run as the executionQueue runs them.
  */
-import { eventConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { eventConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined } from 'functions/testing/defined';
 import { clearHomeMethod, dualHome, homeTeamMenu, inferredHome, saveHomeTeam, setHomeMethod } from './homeTeam';
 import { describe, expect, it } from 'vitest';

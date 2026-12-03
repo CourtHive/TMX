@@ -11,7 +11,7 @@
  */
 import { getCachedCompetitionDateRange, getCachedTournamentInfo, invalidateMatchUpCaches } from './schedule2DataCache';
 import { planGuardRefusalCount, profileRepairOffer, schedulerResultOf } from 'services/scheduling/schedulingRefusals';
-import { AvailabilityEngine, availability, unwrapOr } from 'tods-competition-factory';
+import { AvailabilityEngine, availability, unwrapOr } from 'competition-factory';
 import { openModal, closeModal } from 'components/modals/baseModal/baseModal';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
 import { collectEventDateSkips, eventDateExtensions } from './eventDateScheduling';
@@ -48,7 +48,7 @@ import {
 
 import { COMPETITION_ENGINE, SCHEDULING_TAB } from 'constants/tmxConstants';
 import { SET_EVENT_DATES } from 'constants/mutationConstants';
-import type { ScheduleProfileRound } from 'tods-competition-factory';
+import type { ScheduleProfileRound } from 'competition-factory';
 import { t } from 'i18n';
 
 const { calculateCapacityStats } = availability;

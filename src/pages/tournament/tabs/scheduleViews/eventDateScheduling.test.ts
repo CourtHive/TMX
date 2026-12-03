@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { competitionEngine, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { competitionEngine, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   EVENT_DATE_INACTIVE,

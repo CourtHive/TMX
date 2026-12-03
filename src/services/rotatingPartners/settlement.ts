@@ -1,13 +1,13 @@
 import { getUserContext } from 'services/authentication/getUserContext';
 import { getLoginState } from 'services/authentication/loginState';
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
 import { previewRefusal, previewStandings } from './previewResults';
 import { tournamentEngine } from 'services/factory/engine';
 
 // constants and types
 import { GET_ROTATING_PARTNER_STANDINGS, SETTLE_ROTATING_PARTNER_RESULT } from 'constants/mutationConstants';
 import { SUPER_ADMIN, PROVIDER_ADMIN } from 'constants/tmxConstants';
-import type { MatchUp, Score } from 'tods-competition-factory';
+import type { MatchUp, Score } from 'competition-factory';
 import type { LoginState, UserContext } from 'types/tmx';
 import type { MutationMethod } from 'types/services';
 

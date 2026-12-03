@@ -11,7 +11,7 @@
  * Lives in its own module so it can be tested without importing the overlay, which pulls courthive-components.
  */
 import { ENABLE_TIE_AUTO_CALC, SET_MATCHUP_STATUS } from 'constants/mutationConstants';
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { COMPLETED, DEAD_RUBBER } = matchUpStatusConstants;

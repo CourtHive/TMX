@@ -2,7 +2,7 @@
  * Correcting and withdrawing an issued penalty, through the real engine.
  */
 import { modifyPenaltyMethod, penaltyRows, removePenaltyMethod } from './penaltyMethods';
-import { mocksEngine, penaltyConstants, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, penaltyConstants, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 // typed loosely: the engine's penaltyType is a closed union, and these come from its own constants

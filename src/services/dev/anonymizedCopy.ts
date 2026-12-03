@@ -12,7 +12,7 @@
  * venue and event attributes. Without a tournamentId, name or parentOrganisation it generates a fresh id, an
  * "Anonymized: <date>" name, and drops the parentOrganisation.
  */
-import { mocksGovernor } from 'tods-competition-factory';
+import { mocksGovernor } from 'competition-factory';
 
 export type AnonymizedCopyResult = { tournamentRecord?: any; error?: any };
 

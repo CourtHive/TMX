@@ -5,7 +5,7 @@
  * in the schedule2 CSS grid. Uses tippy.js directly with custom DOM for a modern
  * pill/icon layout rather than the legacy flat menu list.
  */
-import { BookingTypeEnum, matchUpStatusConstants, timeItemConstants, tools } from 'tods-competition-factory';
+import { BookingTypeEnum, matchUpStatusConstants, timeItemConstants, tools } from 'competition-factory';
 import { activateScheduleCellTypeAhead, computeReschedulePlacements } from 'courthive-components';
 import { closeModal, confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { collectStartAllRestWarning, type StartAllRestWarning } from './startAllRestGuard';

@@ -1,10 +1,10 @@
 import { describeDiscarded, describeRest, restAsOf, restDateFor } from './inspectorRest';
-import { scheduleGovernor } from 'tods-competition-factory';
+import { scheduleGovernor } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 // constants and types
 import type { ReadinessMatchUp } from './matchUpReadiness';
-import type { RestRow } from 'tods-competition-factory';
+import type { RestRow } from 'competition-factory';
 
 const DATE = '2026-08-22';
 const ZONE = 'America/New_York';

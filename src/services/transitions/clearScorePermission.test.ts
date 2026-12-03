@@ -1,10 +1,10 @@
-import { mocksEngine, tournamentEngine as factoryEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine as factoryEngine } from 'competition-factory';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The REAL engine, not a stand-in: the point of these helpers is to read the factory's own answer
 // (`CLEAR_SCORE`), so a mock would only test that the mock agrees with itself.
 vi.mock('services/factory/engine', async () => {
-  const { tournamentEngine } = await import('tods-competition-factory');
+  const { tournamentEngine } = await import('competition-factory');
   return { tournamentEngine };
 });
 

@@ -3,7 +3,7 @@ import { buildAttester, describeAttester } from 'services/checkIn/checkInAttribu
 import { buildAttesterChooser } from 'components/popovers/checkInAttesterChooser';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { checkOutLocked } from 'services/checkIn/checkInEligibility';
-import { matchUpActionConstants } from 'tods-competition-factory';
+import { matchUpActionConstants } from 'competition-factory';
 import { requestCheckInState } from 'services/checkIn/requestCheckInState';
 import { logMutationError } from 'functions/logMutationError';
 import { tournamentEngine } from 'services/factory/engine';

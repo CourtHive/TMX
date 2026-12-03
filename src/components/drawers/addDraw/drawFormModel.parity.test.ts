@@ -31,8 +31,8 @@
 import { describe, expect, it } from 'vitest';
 
 // constants and types
-import { entryStatusConstants } from 'tods-competition-factory';
 import { drawFormModel, DrawFormMode } from './drawFormModel';
+import { entryStatusConstants } from 'competition-factory';
 
 const { STRUCTURE_SELECTED_STATUSES, ALTERNATE, REGISTERED, WITHDRAWN } = entryStatusConstants;
 const SELECTED_STATUS_SET: Set<string> = new Set<string>(STRUCTURE_SELECTED_STATUSES);

@@ -129,7 +129,7 @@ No state library. State lives in three places:
 
 1. **`context`** (`src/services/context.ts`) — mutable singleton for router, drawer, modal, tables, EventEmitter
 2. **`env`** (`src/settings/env.ts`) — runtime config typed as `any` **intentionally**. Do NOT add TypeScript type constraints to this object.
-3. **`tods-competition-factory`** — `tournamentEngine` holds authoritative tournament data in memory
+3. **`competition-factory`** — `tournamentEngine` holds authoritative tournament data in memory
 
 Persistence: IndexedDB via Dexie (`src/services/storage/tmx2db.ts`), user prefs in localStorage (`tmx_settings`).
 
@@ -172,14 +172,14 @@ Regression coverage lives in `src/services/schedulingWorkspace/queueService.test
 
 ### Key Dependencies
 
-| Package                    | Purpose                                                              |
-| -------------------------- | -------------------------------------------------------------------- |
-| `tods-competition-factory` | Core business logic — tournament engine, draw generation, scheduling |
-| `courthive-components`     | Shared UI component library                                          |
-| `navigo`                   | Hash-based SPA router                                                |
-| `dexie`                    | IndexedDB wrapper                                                    |
-| `tabulator-tables`         | Data grid/table component                                            |
-| `socket.io-client`         | Real-time server communication                                       |
+| Package                | Purpose                                                              |
+| ---------------------- | -------------------------------------------------------------------- |
+| `competition-factory`  | Core business logic — tournament engine, draw generation, scheduling |
+| `courthive-components` | Shared UI component library                                          |
+| `navigo`               | Hash-based SPA router                                                |
+| `dexie`                | IndexedDB wrapper                                                    |
+| `tabulator-tables`     | Data grid/table component                                            |
+| `socket.io-client`     | Real-time server communication                                       |
 
 ### Code Style Notes
 

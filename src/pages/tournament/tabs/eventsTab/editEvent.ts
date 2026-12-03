@@ -23,7 +23,7 @@ import {
   eventConstants,
   fixtures,
   tools,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 import { competitionFormats as catalogueCompetitionFormats } from '@courthive/competition-catalogue';
 import {
   EVENT_WEEKDAYS,

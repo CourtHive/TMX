@@ -1,4 +1,4 @@
-import { competitionEngine, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { competitionEngine, mocksEngine, tournamentEngine } from 'competition-factory';
 import { profileRoundCatalog } from './profileRoundCatalog';
 import { describe, expect, it } from 'vitest';
 

@@ -5,7 +5,7 @@
  * consolation is generated and attached. It stays empty until main-draw losers opt in.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 // constants

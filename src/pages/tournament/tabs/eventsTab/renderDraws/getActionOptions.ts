@@ -2,8 +2,8 @@
  * Action options for draw structures.
  * Provides menu options for editing, removing, and resetting draw structures.
  */
-import { eventConstants, policyConstants, drawDefinitionConstants } from 'tods-competition-factory';
 import { canOfferStructureReset, structureHasResults } from 'components/modals/resetStructure';
+import { eventConstants, policyConstants, drawDefinitionConstants } from 'competition-factory';
 import { updateTieFormat } from 'components/overlays/editTieFormat.js/updateTieFormat';
 import { enterParticipantAssignmentMode } from './participantAssignmentMode';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
@@ -13,10 +13,10 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { openResolveDraft } from 'components/modals/draftResolve';
 import { removeAllChildNodes } from 'services/dom/transformers';
 import { deleteFlights } from 'components/modals/deleteFlights';
-import type { DrawDefinition } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { resetDraws } from 'components/modals/resetDraws';
+import type { DrawDefinition } from 'competition-factory';
 import { printDraw } from 'components/modals/printDraw';
 import { positionStructure } from './positionStructure';
 import { removeStructure } from './removeStructure';

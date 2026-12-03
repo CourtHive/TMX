@@ -20,8 +20,8 @@ import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { isOwnMutation } from 'services/messaging/clientIdentity';
 import { requestTournament } from 'services/apis/servicesApi';
 import { tmxToast } from 'services/notifications/tmxToast';
-import * as factory from 'tods-competition-factory';
 import { debugConfig } from 'config/debugConfig';
+import * as factory from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 import {

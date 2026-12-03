@@ -5,7 +5,7 @@
  * (entryStatus, entryStage) pair. Kept in its own leaf module so the rules are unit-testable
  * without dragging in the DOM-bound table code that consumes them.
  */
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 
 import { ACCEPTED } from 'constants/tmxConstants';
 

@@ -1,9 +1,9 @@
-import { drawsGovernor, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { drawsGovernor, mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined, itemStructure } from 'functions/testing/defined';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('services/factory/engine', async () => {
-  const factory = await import('tods-competition-factory');
+  const factory = await import('competition-factory');
   return { tournamentEngine: factory.tournamentEngine };
 });
 

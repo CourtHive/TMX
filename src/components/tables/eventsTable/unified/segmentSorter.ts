@@ -3,7 +3,7 @@
  * Entries are sorted first by segment rank (entryStage + entryStatus),
  * then by a user-selected secondary column within each segment.
  */
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { compareEntryIndex, defaultSegmentCompare } from './entryPosition';
 import { acceptedStatusSet } from 'constants/acceptedEntryStatuses';
 

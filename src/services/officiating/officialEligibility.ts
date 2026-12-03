@@ -33,7 +33,7 @@
  * to not-checked.
  */
 
-import { tournamentEngine } from 'tods-competition-factory';
+import { tournamentEngine } from 'competition-factory';
 
 // constants and types
 import type { ConflictLevel, CandidateConflicts } from './officialConflicts';

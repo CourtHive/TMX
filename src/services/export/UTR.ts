@@ -3,7 +3,7 @@
  * Formats completed matches for UTR (Universal Tennis Rating) submission.
  */
 import { tournamentEngine } from 'services/factory/engine';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { downloadText } from './download';
 
 import { DRAW_NAME, DRAW_TYPE, UTR } from 'constants/tmxConstants';

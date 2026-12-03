@@ -2,7 +2,7 @@ import { buildApplyMethods, structureKindToDrawSpec } from './buildApplyMethods'
 import { expect, it, describe } from 'vitest';
 
 // constants and types
-import { FlightStructure, RankedPlan, StructureKind } from 'tods-competition-factory';
+import { FlightStructure, RankedPlan, StructureKind } from 'competition-factory';
 import { ADD_EVENT, ADD_EVENT_ENTRIES } from 'constants/mutationConstants';
 
 const TIER_1_LABEL = 'Tier 1 of 2';

@@ -1,4 +1,4 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { previewRotatingRound } from './roundControls';
 import { prepareRotatingDraw } from './creation';
@@ -6,10 +6,10 @@ import { prepareRotatingDraw } from './creation';
 const modal = vi.hoisted(() => ({ open: vi.fn(), close: vi.fn() }));
 vi.mock('courthive-components', () => ({ cModal: modal }));
 vi.mock('services/factory/engine', async () => ({
-  tournamentEngine: (await import('tods-competition-factory')).tournamentEngine,
+  tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 vi.mock('services/mutation/mutationRequest', async () => {
-  const { tournamentEngine } = await import('tods-competition-factory');
+  const { tournamentEngine } = await import('competition-factory');
   return { mutationRequest: ({ methods, callback }: any) => callback(tournamentEngine.executionQueue(methods)) };
 });
 vi.mock('services/notifications/tmxToast', () => ({ tmxToast: vi.fn() }));

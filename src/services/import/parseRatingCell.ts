@@ -17,7 +17,7 @@
  */
 
 // constants and types
-import { ratingConstants } from 'tods-competition-factory';
+import { ratingConstants } from 'competition-factory';
 
 const KNOWN_SCALES: string[] = Object.values(ratingConstants);
 

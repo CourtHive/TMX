@@ -14,7 +14,7 @@
  * to a side. This wrapper only reshapes a refusal into an empty state and adds `hasParticipants`.
  */
 
-import { matchUpGovernor } from 'tods-competition-factory';
+import { matchUpGovernor } from 'competition-factory';
 
 export interface CheckInParticipant {
   participantName: string;

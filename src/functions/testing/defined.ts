@@ -1,7 +1,7 @@
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 
 // constants and types
-import type { ItemStructure, Structure } from 'tods-competition-factory';
+import type { ItemStructure, Structure } from 'competition-factory';
 
 /** The value, or a thrown Error naming what was missing: narrows a test's lookup without a cast. */
 export function defined<T>(value: T | null | undefined, what = 'value'): T {

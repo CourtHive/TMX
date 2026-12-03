@@ -6,7 +6,7 @@ import {
   tournamentEngine,
   type EntryStatusUnion,
   type Participant,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 import { compareSegmentRows, withSegmentRanks, type SortState } from './segmentSorter';
 import { describe, expect, it } from 'vitest';
 import {

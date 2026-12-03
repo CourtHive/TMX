@@ -1,4 +1,4 @@
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
 
 const { COMPLETED } = matchUpStatusConstants;
 

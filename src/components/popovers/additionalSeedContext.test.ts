@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { factoryConstants, mocksEngine, policyConstants } from 'tods-competition-factory';
+import { factoryConstants, mocksEngine, policyConstants } from 'competition-factory';
 import { TEMPLATE_SEEDING_ITF } from '@courthive/competition-catalogue';
 import { tournamentEngine } from 'services/factory/engine';
 import { describe, expect, it } from 'vitest';

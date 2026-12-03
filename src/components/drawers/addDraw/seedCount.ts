@@ -22,7 +22,7 @@
  *    are multiples of the group count — routinely NOT a power of two. A 15-player draw in groups of
  *    three wants five seeds, and the factory grants it.
  */
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 
 import { DRAW_MATIC } from 'constants/tmxConstants';
 import { t } from 'i18n';

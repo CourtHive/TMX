@@ -2,7 +2,7 @@
  * Submit draw parameters and generate draw structure.
  * Handles draw creation, qualifying structures, and tie format configuration.
  */
-import { drawDefinitionConstants, entryStatusConstants, eventConstants, tools } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, eventConstants, tools } from 'competition-factory';
 import { resolveTieFormat } from '@courthive/competition-catalogue';
 import { getSeedingAllowance, getSeedingPolicyDefinition, INHERIT } from './seedingPolicies';
 import { editTieFormat } from 'components/overlays/editTieFormat.js/editTieFormat';

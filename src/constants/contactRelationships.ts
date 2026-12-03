@@ -1,4 +1,4 @@
-import { ContactRelationshipEnum } from 'tods-competition-factory';
+import { ContactRelationshipEnum } from 'competition-factory';
 
 /**
  * Whose number a contact is — `Contact.relationship`, added to CODES by factory #4683.

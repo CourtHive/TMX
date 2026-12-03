@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, policyConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, policyConstants } from 'competition-factory';
 
 const { POLICY_TYPE_SCORING } = policyConstants;
 const { MAIN } = drawDefinitionConstants;

@@ -1,4 +1,4 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined } from 'functions/testing/defined';
 import { placementsHoldCourts, timesOnlyPlacements } from './timesOnly';
 import { describe, expect, it } from 'vitest';

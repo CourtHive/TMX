@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, eventConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, eventConstants } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 
 const { SINGLES } = eventConstants;

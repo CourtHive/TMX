@@ -25,7 +25,7 @@
 // constants and types
 import { selectTarget, targetsWithCapacity, type QualifyingTarget } from './qualifyingTargets';
 import { finishingPositionQualifiers } from 'functions/finishingPositionQualifiers';
-import { entryStatusConstants } from 'tods-competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 import { isSeedableDrawType } from './seedCount';
 import { t } from 'i18n';
 import {

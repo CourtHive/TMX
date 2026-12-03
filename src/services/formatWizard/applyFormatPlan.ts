@@ -2,7 +2,7 @@ import { buildApplyMethods, DrawSpec, UnsupportedFlight } from './buildApplyMeth
 import { mutationRequest } from 'services/mutation/mutationRequest';
 
 // constants and types
-import { RankedPlan } from 'tods-competition-factory';
+import { RankedPlan } from 'competition-factory';
 
 export interface ApplyFormatPlanArgs {
   plan: RankedPlan;

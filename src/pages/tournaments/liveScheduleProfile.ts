@@ -11,7 +11,7 @@
  * there is unreachable from a test — and an unverified demo fixture is how "it should schedule"
  * became "it schedules nothing" in the first place.
  */
-import { policyConstants, drawDefinitionConstants, fixtures } from 'tods-competition-factory';
+import { policyConstants, drawDefinitionConstants, fixtures } from 'competition-factory';
 import { competitionNow } from 'services/clock/competitionClock';
 
 const { SINGLE_ELIMINATION } = drawDefinitionConstants;

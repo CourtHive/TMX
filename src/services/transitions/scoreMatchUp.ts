@@ -11,7 +11,7 @@ import { preferencesConfig } from 'config/preferencesConfig';
 import { openScoreEntryDialog } from 'courthive-components';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 import { t } from 'i18n';
 import {

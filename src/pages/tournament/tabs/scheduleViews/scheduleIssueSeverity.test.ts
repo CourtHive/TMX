@@ -12,7 +12,7 @@
  * unconditionally — i.e. the bug — would pass it.
  */
 import { badgeSeverity, decoratesCell, severityOf } from './scheduleIssueSeverity';
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 // constants and types

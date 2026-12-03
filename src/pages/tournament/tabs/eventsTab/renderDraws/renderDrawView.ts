@@ -3,8 +3,8 @@
  * Handles draw display, participant filtering, and morphdom-based updates.
  */
 import { applySwissScoreGroupShading, sortSwissRoundMatchUpsByScoreGroup } from './applySwissScoreGroupShading';
-import { eventConstants, drawDefinitionConstants, tools, publishingGovernor } from 'tods-competition-factory';
 import { createSwissStandingsTable } from 'components/tables/swissStandingsTable/createSwissStandingsTable';
+import { eventConstants, drawDefinitionConstants, tools, publishingGovernor } from 'competition-factory';
 import { shouldShowDrawMinimap, wireDrawMinimap, pickMinimapQuarterCount } from './applyDrawMinimap';
 import { peekPendingMatchUpFocus, consumePendingMatchUpFocus } from 'services/dom/matchUpFocus';
 import { resolveCompositionByName } from 'services/compositions/resolveCompositionByName';

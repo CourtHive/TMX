@@ -1,6 +1,6 @@
 import { acceptedEntryStatuses } from 'constants/acceptedEntryStatuses';
-import { factoryConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { factoryConstants } from 'competition-factory';
 
 const { MAIN } = factoryConstants.drawDefinitionConstants;
 

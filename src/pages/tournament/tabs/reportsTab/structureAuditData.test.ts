@@ -1,5 +1,5 @@
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { defined, itemStructure } from 'functions/testing/defined';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
 import { auditTournament, groupByStructure } from './structureAuditData';
 import { describe, expect, it } from 'vitest';
 

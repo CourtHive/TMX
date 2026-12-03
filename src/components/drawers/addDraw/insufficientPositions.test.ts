@@ -39,7 +39,7 @@ describe('insufficientPositions — what a refused generation means', () => {
   });
 
   it('the factory refuses exactly this case, with the code generateDraw reads', async () => {
-    const { mocksEngine, tournamentEngine } = await import('tods-competition-factory');
+    const { mocksEngine, tournamentEngine } = await import('competition-factory');
     const {
       eventIds: [eventId],
     } = mocksEngine.generateTournamentRecord({

@@ -1,9 +1,9 @@
-import { mocksEngine, scoreGovernor, tournamentEngine as factoryEngine } from 'tods-competition-factory';
+import { mocksEngine, scoreGovernor, tournamentEngine as factoryEngine } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 // The REAL engine: the refusal reads the factory's own answer (`CLEAR_SCORE`), so a mock would only test itself.
 vi.mock('services/factory/engine', async () => {
-  const { tournamentEngine } = await import('tods-competition-factory');
+  const { tournamentEngine } = await import('competition-factory');
   return { tournamentEngine };
 });
 

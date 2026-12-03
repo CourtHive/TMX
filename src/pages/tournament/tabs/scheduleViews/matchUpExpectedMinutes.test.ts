@@ -1,7 +1,7 @@
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
 import { expectedAverageMinutes, resolveMatchUpFormat } from './matchUpExpectedMinutes';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 
 const FORMAT = 'SET3-S:6/TB7';
 const POLICY_AVERAGE = 90;

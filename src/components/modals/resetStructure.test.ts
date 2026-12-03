@@ -9,7 +9,7 @@ import {
   structureHasResults,
   structureResetRefusalKey,
 } from './resetStructure';
-import { drawDefinitionConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { drawDefinitionConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const { CONSOLATION, FEED_IN_CHAMPIONSHIP, MAIN, QUALIFYING } = drawDefinitionConstants;

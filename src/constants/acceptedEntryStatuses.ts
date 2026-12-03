@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 
 // Aligned with the factory's STRUCTURE_SELECTED_STATUSES (8 statuses).
 // Previously only had 5 (missing CONFIRMED, LUCKY_LOSER, QUALIFIER).

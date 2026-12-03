@@ -13,9 +13,9 @@ import { LOCK_VISIBLE_CLASS, applyColumnVisibility } from '../../common/columnIs
 import { numericEditor } from '../../common/editors/numericEditor';
 import { getRatingColumns } from '../../common/getRatingColumns';
 import { cellBorder } from '../../common/formatters/cellBorder';
-import { entryStatusConstants } from 'tods-competition-factory';
 import { navigateToEvent } from '../../common/navigateToEvent';
 import { isSeedingEnabled } from '../seeding/seedingState';
+import { entryStatusConstants } from 'competition-factory';
 import { qualifyingPathLabels } from './entryPath';
 import { headerMenu } from '../../common/headerMenu';
 import { GROUPED_RANK } from './rotatingPartners';

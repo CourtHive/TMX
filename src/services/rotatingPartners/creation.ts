@@ -1,5 +1,5 @@
 import { ADD_DRAW_DEFINITION, ADD_EVENT_ENTRIES, SET_COMPETITION_PROFILE } from 'constants/mutationConstants';
-import type { CompetitionProfile, RotatingPartnerScoringVariant } from 'tods-competition-factory';
+import type { CompetitionProfile, RotatingPartnerScoringVariant } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { previewRefusal } from './previewResults';
 import type { MutationMethod } from 'types/services';

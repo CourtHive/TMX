@@ -4,14 +4,14 @@ A practical guide for developers working on the CourtHive TMX tournament managem
 
 ## Architecture at a Glance
 
-TMX is a **vanilla TypeScript** single-page application with no framework (no React, Vue, or Angular). UI is built via direct DOM manipulation. Business logic lives in the `tods-competition-factory` engine; TMX is the rendering and interaction layer on top of it.
+TMX is a **vanilla TypeScript** single-page application with no framework (no React, Vue, or Angular). UI is built via direct DOM manipulation. Business logic lives in the `competition-factory` engine; TMX is the rendering and interaction layer on top of it.
 
 ```text
 Browser
   ├── Navigo (hash router)          → pages/
   ├── Tabulator (data tables)       → components/tables/
   ├── courthive-components          → controlBar, renderForm, cModal
-  ├── tods-competition-factory      → tournamentEngine (all business logic)
+  ├── competition-factory      → tournamentEngine (all business logic)
   ├── axios + socket.io-client      → services/apis/, services/messaging/
   └── Dexie (IndexedDB)             → services/storage/
 ```
@@ -71,10 +71,10 @@ context.displayed; // Current UI state (selected date, draw event)
 
 ### 2. The Tournament Engine
 
-All tournament business logic lives in `tods-competition-factory`. TMX never implements draw generation, scoring rules, scheduling algorithms, or data validation directly. Instead:
+All tournament business logic lives in `competition-factory`. TMX never implements draw generation, scoring rules, scheduling algorithms, or data validation directly. Instead:
 
 ```typescript
-import { tournamentEngine } from 'tods-competition-factory';
+import { tournamentEngine } from 'competition-factory';
 
 // Read state
 const { tournamentRecord } = tournamentEngine.getTournament();
@@ -254,19 +254,19 @@ pnpm test           # Vitest test runner
 
 ## Architecture Decisions
 
-| Decision                 | Rationale                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| No framework             | Maximum control over DOM, no virtual DOM overhead for large draw visualizations |
-| Hash-based routing       | Works on static hosting (GitHub Pages), supports offline use                    |
-| Mutable global context   | Simple service locator for vanilla JS; avoid prop-drilling without a framework  |
-| tods-competition-factory | Separates business logic from UI; engine is reusable across front-ends          |
-| Custom CSS + CSS vars    | Lightweight utility classes without build-time CSS processing                   |
-| Dexie/IndexedDB          | Enables offline tournament editing and local caching                            |
-| Socket.IO + REST         | REST for CRUD operations, WebSocket for real-time collaboration                 |
+| Decision               | Rationale                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| No framework           | Maximum control over DOM, no virtual DOM overhead for large draw visualizations |
+| Hash-based routing     | Works on static hosting (GitHub Pages), supports offline use                    |
+| Mutable global context | Simple service locator for vanilla JS; avoid prop-drilling without a framework  |
+| competition-factory    | Separates business logic from UI; engine is reusable across front-ends          |
+| Custom CSS + CSS vars  | Lightweight utility classes without build-time CSS processing                   |
+| Dexie/IndexedDB        | Enables offline tournament editing and local caching                            |
+| Socket.IO + REST       | REST for CRUD operations, WebSocket for real-time collaboration                 |
 
 ## Pitfalls to Avoid
 
-- **Don't implement business logic in TMX.** Draw generation, scoring rules, scheduling algorithms, and validation belong in `tods-competition-factory`. TMX is the UI layer.
+- **Don't implement business logic in TMX.** Draw generation, scoring rules, scheduling algorithms, and validation belong in `competition-factory`. TMX is the UI layer.
 - **Don't forget optional chaining on `context.router`** and other optional context properties. The TypeScript types enforce this.
 - **Don't use `npm`**. The project uses pnpm workspaces.
 - **Don't skip i18n.** All user-facing strings should go through `t()`. Even if you only write English, the key must exist in `en.json`.

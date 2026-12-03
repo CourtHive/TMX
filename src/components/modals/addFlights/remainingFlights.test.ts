@@ -2,7 +2,7 @@
  * Flights for the participants not yet in a flight or draw, through the real engine: generated locally, written with
  * one addFlight each, existing flights and draws untouched.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   overlappingParticipantIds,

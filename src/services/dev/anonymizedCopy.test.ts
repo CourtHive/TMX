@@ -1,4 +1,4 @@
-import { globalState, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { globalState, mocksEngine, tournamentEngine } from 'competition-factory';
 import { anonymizedCopy } from './anonymizedCopy';
 import { describe, expect, it } from 'vitest';
 

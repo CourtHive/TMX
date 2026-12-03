@@ -14,7 +14,7 @@ import { providerConfig } from 'config/providerConfig';
 import { buildSeedCountOptions } from './seedCount';
 import { validators } from 'courthive-components';
 import { t, translate } from 'i18n';
-import { drawDefinitionConstants, eventConstants, policyConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, eventConstants, policyConstants } from 'competition-factory';
 import { tieFormatConstants } from '@courthive/competition-catalogue';
 
 import POLICY_SCORING from 'assets/policies/scoringPolicy';

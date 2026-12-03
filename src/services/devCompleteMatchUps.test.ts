@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { drawDefinitionConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { drawDefinitionConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { completeMatchUps } from './devCompleteMatchUps';
 

@@ -17,7 +17,7 @@ vi.mock('services/factory/engine', () => ({
 }));
 
 import { evaluateCandidate, resolveConflictPolicy, summarizeConflicts } from './officialConflicts';
-import { fixtures, policyConstants } from 'tods-competition-factory';
+import { fixtures, policyConstants } from 'competition-factory';
 
 const { POLICY_TYPE_OFFICIATING_CONFLICT } = policyConstants;
 const COACH_GROUPING = 'COACH grouping';

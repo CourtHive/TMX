@@ -4,7 +4,7 @@
  * adding a flight's draw), so on those events the extension write reported success and changed nothing.
  * These run both writes through the real engine.
  */
-import { factoryConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { factoryConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { ADD_EVENT_EXTENSION } from 'constants/mutationConstants';
 import { describe, expect, it } from 'vitest';
 

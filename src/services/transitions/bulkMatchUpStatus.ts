@@ -25,7 +25,7 @@
  *      asked again, so the director hears about every refused row at once, not the first one only.
  */
 import { BULK_MATCHUP_STATUS_UPDATE } from 'constants/mutationConstants';
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { ABANDONED, CANCELLED, DOUBLE_WALKOVER } = matchUpStatusConstants;

@@ -19,7 +19,7 @@ import {
   drawDefinitionConstants,
   fixtures,
   factoryConstants,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 import { ADD_ADHOC_MATCHUPS, ADD_DRAW_ENTRIES, ADD_DYNAMIC_RATINGS } from 'constants/mutationConstants';
 import { AUTOMATED, MANUAL } from 'constants/tmxConstants';

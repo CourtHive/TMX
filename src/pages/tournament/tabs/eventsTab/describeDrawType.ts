@@ -12,7 +12,7 @@
  * Named composite types (ROUND_ROBIN_WITH_PLAYOFF, FIRST_MATCH_LOSER_CONSOLATION)
  * already encode their composition in `drawType`, so they need no annotation.
  */
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 
 const { QUALIFYING, WIN_RATIO, ROUND_ROBIN, ROUND_ROBIN_WITH_PLAYOFF } = drawDefinitionConstants;
 

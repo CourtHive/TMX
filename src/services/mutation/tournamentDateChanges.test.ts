@@ -1,5 +1,5 @@
 import { defined } from 'functions/testing/defined';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { tournamentDateChangeLines } from './tournamentDateChanges';
 import { describe, expect, it } from 'vitest';
 

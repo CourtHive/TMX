@@ -5,7 +5,7 @@
  */
 import { setCompetitionClock } from 'services/clock/competitionClock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { getActiveEmbargoes } from './publishingData';
 
 vi.mock('i18n', () => ({ t: (k: string) => k }));

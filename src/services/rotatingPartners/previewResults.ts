@@ -1,4 +1,4 @@
-import type { DryRunResult, RotatingPartnerContribution, RotatingPartnerStanding } from 'tods-competition-factory';
+import type { DryRunResult, RotatingPartnerContribution, RotatingPartnerStanding } from 'competition-factory';
 
 type MethodResult = { error?: unknown; info?: unknown; [key: string]: unknown };
 type StandingsResult = { contributions: RotatingPartnerContribution[]; standings: RotatingPartnerStanding[] };

@@ -2,7 +2,7 @@ import { badgeModel, badgeText, badgeTooltip, headlineRow, limitRow, shouldRende
 import { describe, expect, it } from 'vitest';
 
 // constants and types
-import type { RestResult, RestRow } from 'tods-competition-factory';
+import type { RestResult, RestRow } from 'competition-factory';
 
 /** When and on which day a hand-built rest result says it was measured. */
 const MEASURED = { asOf: '2026-08-22T14:00:00.000Z', scheduledDate: '2026-08-22' };

@@ -19,7 +19,7 @@ import { stillSignedInOnDate } from 'services/presence/signInPresence';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 import { venueToday } from 'functions/venueTimeFrame';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { t } from 'i18n';

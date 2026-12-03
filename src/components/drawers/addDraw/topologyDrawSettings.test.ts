@@ -1,7 +1,7 @@
 import { applyTopologyDrawSettings, topologyDrawSettings } from './topologyDrawSettings';
 import { defined } from 'functions/testing/defined';
 import { resolveTieFormat, tieFormatConstants } from '@courthive/competition-catalogue';
-import { drawDefinitionConstants, mocksEngine } from 'tods-competition-factory';
+import { drawDefinitionConstants, mocksEngine } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 

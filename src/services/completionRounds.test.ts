@@ -1,11 +1,6 @@
 import { defined } from 'functions/testing/defined';
 import { completionRounds, roundsToCompleteThrough, throughRoundSpan } from './completionRounds';
-import {
-  drawDefinitionConstants,
-  matchUpStatusConstants,
-  mocksEngine,
-  tournamentEngine,
-} from 'tods-competition-factory';
+import { drawDefinitionConstants, matchUpStatusConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const { ROUND_ROBIN } = drawDefinitionConstants;

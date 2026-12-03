@@ -15,7 +15,7 @@
  *    table's Jersey # column.
  */
 
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 const { participantRoles, participantConstants } = factoryConstants;
 const { COMPETITOR, COACH } = participantRoles;

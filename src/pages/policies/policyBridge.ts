@@ -1,4 +1,3 @@
-import { fixtures, policyConstants } from 'tods-competition-factory';
 import {
   TEMPLATE_RANKING_POINTS_ATP,
   TEMPLATE_RANKING_POINTS_ITF_JUNIOR,
@@ -6,6 +5,7 @@ import {
   TEMPLATE_RANKING_POINTS_WTA,
 } from '@courthive/competition-catalogue';
 import { POLICY_SCHEDULING } from 'assets/policies/schedulingPolicy';
+import { fixtures, policyConstants } from 'competition-factory';
 import { POLICY_SCORING } from 'assets/policies/scoringPolicy';
 import { POLICY_SEEDING } from 'assets/policies/seedingPolicy';
 import type { PolicyCatalogItem } from 'courthive-components';

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 // decides `scheduleLocked` for every mapped row, and a hand-written stub would
 // be free to drift from the engine's actual lock rules — exactly the mock
 // divergence the ecosystem's architectural standards call out.
-vi.mock('tods-competition-factory', async (importOriginal) => ({
+vi.mock('competition-factory', async (importOriginal) => ({
   scheduleGovernor: ((await importOriginal()) as any).scheduleGovernor,
   matchUpStatusConstants: ((await importOriginal()) as any).matchUpStatusConstants,
   eventConstants: { TEAM: 'TEAM' },

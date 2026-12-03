@@ -1,5 +1,5 @@
-import { participantConstants } from 'tods-competition-factory';
 import { preferencesConfig } from 'config/preferencesConfig';
+import { participantConstants } from 'competition-factory';
 import { renderParticipant } from 'courthive-components';
 import { isFunction, isObject } from 'functions/typeOf';
 import { scalesMap } from 'config/scalesConfig';

@@ -124,7 +124,7 @@ import {
   scoreGovernor,
   unwrapOr,
   AvailabilityEngine,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 import {
   readScheduleDisplayConfig,
   writeScheduleDisplayConfig,

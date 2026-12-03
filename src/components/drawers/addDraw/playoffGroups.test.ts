@@ -1,4 +1,4 @@
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getDrawTypeOptions } from './getDrawTypeOptions';

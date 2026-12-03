@@ -12,7 +12,7 @@
  * The target day is the day after the interrupted day (CA 2026-11-23): this module takes it as a date and names no
  * weekday.
  */
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 export type ReleasePolicy = 'ready' | 'finish';
 

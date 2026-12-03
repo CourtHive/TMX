@@ -119,7 +119,7 @@ pnpm test:e2e
 |                    |                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------- |
 | **Data standard**  | CODES — CourtHive's canonical competition record, written natively by the engine |
-| **Business logic** | [tods-competition-factory](https://github.com/CourtHive/competition-factory)     |
+| **Business logic** | [competition-factory](https://github.com/CourtHive/competition-factory)          |
 | **UI components**  | [courthive-components](https://github.com/CourtHive/courthive-components)        |
 | **Framework**      | Vanilla TypeScript — no React/Vue/Angular                                        |
 | **Build**          | Vite · Electron for the desktop build                                            |

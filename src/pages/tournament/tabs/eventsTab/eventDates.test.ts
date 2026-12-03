@@ -1,6 +1,6 @@
 import { MODIFY_EVENT, SET_EVENT_DATES } from 'constants/mutationConstants';
 import { defined } from 'functions/testing/defined';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EVENT_WEEKDAYS,

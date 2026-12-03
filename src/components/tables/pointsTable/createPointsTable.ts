@@ -14,8 +14,8 @@ import { destroyTable } from 'pages/tournament/destroyTable';
 import { tournamentEngine } from 'services/factory/engine';
 import { getPointsColumns } from './getPointsColumns';
 import { displayConfig } from 'config/displayConfig';
-import { unwrapOr } from 'tods-competition-factory';
 import { controlBar } from 'courthive-components';
+import { unwrapOr } from 'competition-factory';
 import { context } from 'services/context';
 
 import { POINTS_VIEW, RIGHT } from 'constants/tmxConstants';

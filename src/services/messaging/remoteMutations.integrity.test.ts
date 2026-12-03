@@ -1,5 +1,5 @@
 import { clearSyncIndicator, isSyncStale, markStaleNeedsRefresh, initRemoteMutationHandler } from './remoteMutations';
-import type { Tournament } from 'tods-competition-factory';
+import type { Tournament } from 'competition-factory';
 import { notifyAuthoritativeRefreshRequired } from 'services/mutation/mutationObservers';
 const request = vi.hoisted(() => vi.fn());
 const recovery = vi.hoisted(() => ({ listener: undefined as undefined | ((ids: string[]) => void) }));

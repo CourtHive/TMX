@@ -6,9 +6,9 @@ import { participantProfileModal } from 'components/modals/participantProfileMod
 import { additionalSeedAction } from 'components/popovers/additionalSeedAction';
 import { promptByeScheduling } from 'components/popovers/byeSchedulingPrompt';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { positionActionConstants, tools } from 'tods-competition-factory';
 import { isSchedulingAmbiguity } from 'functions/isSchedulingAmbiguity';
 import { selectParticipant } from 'components/modals/selectParticipant';
+import { positionActionConstants, tools } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tipster } from 'components/popovers/tipster';
 import { validators } from 'courthive-components';

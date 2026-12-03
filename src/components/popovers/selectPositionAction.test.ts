@@ -1,5 +1,5 @@
 import { defined, itemStructure } from 'functions/testing/defined';
-import { mocksEngine, positionActionConstants, policyConstants } from 'tods-competition-factory';
+import { mocksEngine, positionActionConstants, policyConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { selectPositionAction } from './selectPositionAction';
 import { tournamentEngine } from 'services/factory/engine';

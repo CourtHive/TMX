@@ -7,7 +7,7 @@ import { defined } from 'functions/testing/defined';
  * `getEventData({ usePublishState: true })`. The load-bearing cases are the qualifying-first publish and
  * that a later structure-level write never hides a structure it did not mention.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const { sent } = vi.hoisted(() => ({ sent: [] as any[] }));

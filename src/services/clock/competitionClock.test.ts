@@ -1,8 +1,8 @@
 import { competitionNow, competitionNowMs, onCompetitionClockChange, setCompetitionClock } from './competitionClock';
+import { mocksEngine, tools } from 'competition-factory';
 import { defined } from 'functions/testing/defined';
 import { venueNowClock, venueNowOnDate, venueToday } from 'functions/venueTimeFrame';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tools } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 // Slice 0-d.3: TMX's scheduling "now" goes through one seam, so a demo can move it as a whole.
