@@ -164,8 +164,12 @@ describe('structure-level publishing', () => {
  * qualifying round's schedule hid MAIN from the public. It now goes through these helpers.
  */
 describe('round-level writes keep sibling structures', () => {
-  const drawDetailOf = (eventId: string, drawId: string) =>
-    tournamentEngine.getPublishState({ eventId }).publishState.status.drawDetails[drawId];
+  const structureDetailOf = (eventId: string, drawId: string, structureId: string) => {
+    const status = defined(tournamentEngine.getPublishState({ eventId }).publishState?.status, 'publish status');
+    if (!('drawDetails' in status)) throw new Error('expected an event publish status');
+    const drawDetail = defined(status.drawDetails?.[drawId], 'draw detail');
+    return defined(drawDetail.structureDetails?.[structureId], 'structure detail');
+  };
 
   it('a qualifying round schedule embargo leaves MAIN public', () => {
     const { eventId, drawId, qualifyingId } = setup();
@@ -184,10 +188,10 @@ describe('round-level writes keep sibling structures', () => {
     });
 
     expect(publicStages(eventId).toSorted((a, b) => a.localeCompare(b))).toEqual([MAIN, QUALIFYING]);
-    expect(drawDetailOf(eventId, drawId).structureDetails[qualifyingId].scheduledRounds[1].embargo).toBe(embargo);
+    expect(defined(structureDetailOf(eventId, drawId, qualifyingId).scheduledRounds?.[1]).embargo).toBe(embargo);
 
     setRoundScheduleEmbargo({ eventId, drawId, structureId: qualifyingId, roundNumber: 1, callback: () => {} });
-    expect(drawDetailOf(eventId, drawId).structureDetails[qualifyingId].scheduledRounds[1]).toEqual({
+    expect(structureDetailOf(eventId, drawId, qualifyingId).scheduledRounds?.[1]).toEqual({
       published: true,
     });
   });
@@ -198,9 +202,9 @@ describe('round-level writes keep sibling structures', () => {
 
     setStructureRoundLimit({ eventId, drawId, structureId: qualifyingId, roundLimit: 1, callback: () => {} });
     expect(publicStages(eventId).toSorted((a, b) => a.localeCompare(b))).toEqual([MAIN, QUALIFYING]);
-    expect(drawDetailOf(eventId, drawId).structureDetails[qualifyingId].roundLimit).toBe(1);
+    expect(structureDetailOf(eventId, drawId, qualifyingId).roundLimit).toBe(1);
 
     setStructureRoundLimit({ eventId, drawId, structureId: qualifyingId, callback: () => {} });
-    expect(drawDetailOf(eventId, drawId).structureDetails[qualifyingId].roundLimit).toBeUndefined();
+    expect(structureDetailOf(eventId, drawId, qualifyingId).roundLimit).toBeUndefined();
   });
 });

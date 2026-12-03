@@ -164,7 +164,7 @@ export function getEventHandlers({ callback, composition, drawId, getEventData }
         const { matchUpId, drawId } = matchUp;
         openScorecard({ title, drawId, matchUpId, onClose });
       } else {
-        enterMatchUpScore({ matchUpId: readyToScore.payload.matchUpId, callback });
+        enterMatchUpScore({ matchUpId: matchUp.matchUpId, callback });
       }
     } else if (exitAction) {
       recordExitBeforeArrival({ action: exitAction, matchUp, callback });

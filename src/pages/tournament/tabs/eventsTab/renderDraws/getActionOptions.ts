@@ -57,8 +57,8 @@ export function getActionOptions({
   const eventId = eventData?.eventInfo?.eventId;
 
   // Get scoring policy to check if participant assignment should be blocked
-  const scoringPolicy = tournamentEngine.findPolicy({ policyType: POLICY_TYPE_SCORING, eventId });
-  const requireParticipants = scoringPolicy?.policy?.requireParticipantsForScoring;
+  const { appliedPolicies } = tournamentEngine.getAppliedPolicies({ eventId });
+  const requireParticipants = appliedPolicies?.[POLICY_TYPE_SCORING]?.requireParticipantsForScoring;
 
   const blockAssignment =
     requireParticipants &&

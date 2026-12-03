@@ -1,6 +1,7 @@
 import { ADD_DRAW_DEFINITION, ADD_EVENT_ENTRIES, SET_COMPETITION_PROFILE } from 'constants/mutationConstants';
 import type { CompetitionProfile, RotatingPartnerScoringVariant } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { previewRefusal } from './previewResults';
 import type { MutationMethod } from 'types/services';
 
 export type RotatingFormat = 'AMERICANO' | 'MEXICANO';
@@ -71,7 +72,7 @@ export function prepareRotatingDraw(eventId: string, drawName: string, config: R
   const preview = tournamentEngine.dryRun(structuredClone(methods));
   if (!preview.wouldSucceed)
     return {
-      error: preview.results.find((entry) => entry.error)?.info ?? preview.error?.message,
+      error: previewRefusal(preview),
       methods: [] as MutationMethod[],
     };
   return { methods, drawDefinition };
