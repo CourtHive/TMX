@@ -1,5 +1,5 @@
 import { drawsGovernor, mocksEngine, tournamentEngine } from 'tods-competition-factory';
-import { defined } from 'functions/testing/defined';
+import { defined, itemStructure } from 'functions/testing/defined';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('services/factory/engine', async () => {
@@ -43,7 +43,7 @@ it.each(['AMERICANO', 'MEXICANO'] as const)(
     const drawId = prepared.drawDefinition!.drawId;
     const draw = tournamentEngine.getEvent({ drawId }).drawDefinition!;
     expect(draw.entries!.map((entry) => entry.participantId).sort()).toEqual([...participantIds].sort());
-    expect(draw.structures!.flatMap((structure) => structure.matchUps ?? [])).toHaveLength(0);
+    expect(draw.structures!.flatMap((structure) => itemStructure(structure).matchUps ?? [])).toHaveLength(0);
     const preview = tournamentEngine.getRotatingPartnerRoundPreview({ drawId, roundNumber: 1 });
     expect(preview.error).toBeUndefined();
     expect(preview.round).toHaveLength(2);

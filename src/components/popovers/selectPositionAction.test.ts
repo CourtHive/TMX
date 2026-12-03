@@ -1,4 +1,4 @@
-import { defined } from 'functions/testing/defined';
+import { defined, itemStructure } from 'functions/testing/defined';
 import { mocksEngine, positionActionConstants, policyConstants } from 'tods-competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { selectPositionAction } from './selectPositionAction';
@@ -32,7 +32,7 @@ function openMenu(disabledActions: string[] = []) {
     setState: true,
   });
   const { drawDefinition } = tournamentEngine.getEvent({ drawId });
-  const structure = defined(defined(drawDefinition).structures)[0];
+  const structure = itemStructure(defined(defined(drawDefinition).structures)[0]);
   const participantId = defined(structure.seedAssignments)[0].participantId;
   const drawPosition = defined(
     defined(structure.positionAssignments).find((assignment) => assignment.participantId === participantId),
@@ -53,8 +53,10 @@ function openMenu(disabledActions: string[] = []) {
 
 it('offers seed-only removal beside withdrawal and sends its factory payload through mutationRequest', () => {
   const { actions, options, callback } = openMenu();
-  const action = actions.find(({ type }) => type === REMOVE_SEED);
-  expect(action).toBeDefined();
+  const action = defined(
+    actions.find(({ type }) => type === REMOVE_SEED),
+    'the seed removal action',
+  );
   expect(options.map(({ option }) => option)).toEqual(expect.arrayContaining([removeSeedLabel, cascadeLabel]));
   options.find(({ option }) => option === removeSeedLabel).onClick();
   expect(mutationRequest).toHaveBeenCalledTimes(1);
@@ -67,8 +69,10 @@ it('offers seed-only removal beside withdrawal and sends its factory payload thr
 
 it('keeps the cascade action separate and dispatches its own draw-position payload', () => {
   const { actions, options, callback } = openMenu();
-  const action = actions.find(({ type }) => type === SEED_CASCADE);
-  expect(action).toBeDefined();
+  const action = defined(
+    actions.find(({ type }) => type === SEED_CASCADE),
+    'the seed cascade action',
+  );
   options.find(({ option }) => option === cascadeLabel).onClick();
   const request: any = vi.mocked(mutationRequest).mock.calls[0][0];
   expect(request.methods).toEqual([{ method: action.method, params: action.payload }]);

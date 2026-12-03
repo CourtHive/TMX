@@ -1,4 +1,5 @@
 import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { itemStructure } from 'functions/testing/defined';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const harness = vi.hoisted(() => {
@@ -95,10 +96,7 @@ describe('assignment mode mutation ownership', () => {
     harness.request.callback({ error: { message: 'refused' }, notified: true });
     expect(harness.toast).not.toHaveBeenCalled();
     expect(harness.renders).toBe(renders);
-    expect(
-      tournamentEngine.q
-        .tournament()
-        ?.events?.[0].drawDefinitions?.[0].structures?.[0].positionAssignments?.every((p: any) => !p.bye),
-    ).toBe(true);
+    const structure = itemStructure(tournamentEngine.q.tournament()?.events?.[0].drawDefinitions?.[0].structures?.[0]);
+    expect(structure.positionAssignments?.every((p) => !p.bye)).toBe(true);
   });
 });

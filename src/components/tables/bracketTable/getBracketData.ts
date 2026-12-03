@@ -1,4 +1,7 @@
+import { drawDefinitionConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+
+const { CONTAINER } = drawDefinitionConstants;
 
 type GroupParticipant = {
   drawPosition: number;
@@ -217,7 +220,7 @@ export function getBracketData({
   const groupOrder: Record<string, number> = {};
   let groupIndex = 0;
   for (const s of drawDefinition?.structures ?? []) {
-    const leaves = s?.structures?.length ? s.structures : [s];
+    const leaves = s?.structureType === CONTAINER ? s.structures : [s];
     for (const g of leaves) {
       if (g?.structureId) groupOrder[g.structureId] = groupIndex++;
     }

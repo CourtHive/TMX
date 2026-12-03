@@ -5,7 +5,7 @@
  */
 import type { PairingContext, PairingMode, RotatingPartnersMode } from './segmentOverlay';
 import { withSegmentRanks, SEGMENT_LABELS, handleHeaderClick } from './segmentSorter';
-import { entryStatusConstants, eventConstants } from 'tods-competition-factory';
+import { entryStatusConstants, eventConstants, drawDefinitionConstants } from 'tods-competition-factory';
 import { editAvoidances } from 'components/drawers/avoidances/editAvoidances';
 import { headerSortElement } from '../../common/sorters/headerSortElement';
 import { addFlights } from 'components/modals/addFlights/addFlights';
@@ -46,6 +46,7 @@ import { ACCEPTED, CONTROL_BAR, ENTRIES_VIEW, EVENT_CONTROL, LEFT, RIGHT, TMX_TA
 import { t } from 'i18n';
 
 const { ALTERNATE, UNGROUPED, WITHDRAWN } = entryStatusConstants;
+const { CONTAINER } = drawDefinitionConstants;
 const { DOUBLES } = eventConstants;
 
 const UNIFIED_TABLE_KEY = 'unifiedEntries';
@@ -192,7 +193,10 @@ export function createUnifiedEntriesPanel({
     // so participants with positions in any draw are marked as non-movable
     const drawPositionMap: Record<string, number> = {};
     for (const dd of event?.drawDefinitions || []) {
-      for (const structure of dd.structures || []) {
+      // a round robin's positions are held by its groups, inside the container
+      const structures = (dd.structures || []).flatMap((s) => (s.structureType === CONTAINER ? s.structures : [s]));
+      for (const structure of structures) {
+        if (structure.structureType === CONTAINER) continue;
         for (const pa of structure.positionAssignments || []) {
           if (pa.participantId && pa.drawPosition) {
             drawPositionMap[pa.participantId] = pa.drawPosition;
