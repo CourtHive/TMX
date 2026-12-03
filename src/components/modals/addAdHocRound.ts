@@ -3,6 +3,7 @@
  * Creates new round with optional dynamic ratings and participant selection.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { drawMaticRoundParams } from './drawMaticRoundParams';
 import { closeModal, openModal } from './baseModal/baseModal';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { findAdHocFeedingLinks } from './adHocFeedingLinks';
@@ -140,18 +141,16 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
     const teamAvoidance = inputs.teamAvoidance?.checked ?? false;
     const roundsCount = Number.parseInt(inputs.roundsCount?.value) || 1;
 
-    const drawMaticParams = {
-      dynamicRatings: useDynamicRatings,
-      convertToELO: useDynamicRatings,
-      refreshRatings: true,
+    const drawMaticParams = drawMaticRoundParams({
+      useDynamicRatings,
       participantIds,
+      teamAvoidance,
       scaleAccessor,
+      structureId,
       roundsCount,
       scaleName,
-      structureId,
       drawId,
-      ...(teamAvoidance === false && { sameTeamValue: 0 }),
-    };
+    });
     const result = tournamentEngine.drawMatic(drawMaticParams);
     if (!result.matchUps?.length) return;
     addRound(result);
