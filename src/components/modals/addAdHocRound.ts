@@ -109,12 +109,13 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
         method: ADD_ADHOC_MATCHUPS,
       },
     ];
+    // each round's persistable ratings, in round order; the competition form values only pair the round
     if (roundResults?.length) {
       for (const roundResult of roundResults) {
-        const modifiedScaleValues = roundResult?.modifiedScaleValues;
-        if (modifiedScaleValues && Object.keys(modifiedScaleValues).length) {
+        const ratingChanges = roundResult?.ratingChanges;
+        if (ratingChanges && Object.keys(ratingChanges).length) {
           (methods as any).push({
-            params: { modifiedScaleValues, replacePriorValues: true },
+            params: { modifiedScaleValues: ratingChanges, removePriorValues: true },
             method: ADD_DYNAMIC_RATINGS,
           });
         }
@@ -140,7 +141,6 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
     const roundsCount = Number.parseInt(inputs.roundsCount?.value) || 1;
 
     const drawMaticParams = {
-      updateParticipantRatings: true,
       dynamicRatings: useDynamicRatings,
       convertToELO: useDynamicRatings,
       refreshRatings: true,
