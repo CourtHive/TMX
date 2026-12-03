@@ -13,7 +13,7 @@
   "scripts": {
     "build": "rimraf dist && tsc && vite build",
     "build:dev": "rimraf dist && tsc && vite build --mode development",
-    "check-types": "tsc --noEmit && tsc --noEmit --project e2e/tsconfig.json && tsc --noEmit --project electron/tsconfig.json",
+    "check-types": "tsc --noEmit && tsc --noEmit --project e2e/tsconfig.json && tsc --noEmit --project electron/tsconfig.json && tsc --noEmit --project scripts/tsconfig.json",
     "check-types:src": "tsc --noEmit",
     "check-types:e2e": "tsc --noEmit --project e2e/tsconfig.json",
     "commit": "git-cz",
@@ -44,6 +44,7 @@
     "i18n-audit": "node scripts/i18n-audit.mjs",
     "mutation-drift": "node scripts/mutation-constant-drift.mjs",
     "check-types:electron": "tsc --noEmit --project electron/tsconfig.json",
+    "check-types:scripts": "tsc --noEmit --project scripts/tsconfig.json",
     "test:electron": "pnpm electron:build && playwright test --config e2e/playwright.electron.config.ts",
     "test:electron:ui": "playwright test --config e2e/playwright.electron.config.ts --ui"
   },

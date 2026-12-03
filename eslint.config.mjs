@@ -29,7 +29,7 @@ export default [
       parserOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
-        project: ['tsconfig.json', 'electron/tsconfig.json', 'e2e/tsconfig.json'],
+        project: ['tsconfig.json', 'electron/tsconfig.json', 'e2e/tsconfig.json', 'scripts/tsconfig.json'],
       },
       globals: {
         ...globals.browser,
