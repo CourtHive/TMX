@@ -1,7 +1,6 @@
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { test, expect, type Page } from '@playwright/test';
 import { TournamentPage } from '../pages/TournamentPage';
-import { todayLocal } from '../helpers/dates';
 
 /**
  * Journey 108 — the venue-frame notice says when the clock is a guess.
@@ -32,7 +31,6 @@ import { todayLocal } from '../helpers/dates';
  * once the tournament carries one.
  */
 
-const DATE = todayLocal();
 const STRIP_SELECTOR = '.spl-active-strip';
 const NOTICE = '[data-tmx="venue-frame-notice"]';
 // `openEditDatesModal` hosts in courthive-components' modal, NOT `#tmxModal`.
@@ -44,6 +42,14 @@ const MODAL = '.chc-modal-dialog';
 // assertion cannot pass on any modal that happens to be up.
 const EDIT_DATES_MARKER = '#modalActiveDates';
 const VENUE_ZONE = 'America/Denver';
+
+// The grid draws its active strip only on the zone's own today, and these specs read the
+// page in two zones: the device's while the tournament has none, then VENUE_ZONE. Pin the
+// browser to VENUE_ZONE and seed today there, so both read the same calendar day. Seeded
+// from the runner's zone instead, the day differed from Denver's for seven hours every
+// evening (00:00Z to 07:00Z under TZ=UTC) and the strip never appeared.
+test.use({ timezoneId: VENUE_ZONE });
+const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: VENUE_ZONE }).format(new Date());
 const FRAME_ERROR = '[data-tmx="venue-frame-error"]';
 
 /**
