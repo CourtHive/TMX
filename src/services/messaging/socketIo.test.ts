@@ -94,7 +94,6 @@ vi.mock('services/messaging/transport/socketIoTransport', () => ({
 }));
 vi.mock('services/version/checkFactoryVersion', () => ({
   checkFactoryVersion: vi.fn(async () => undefined),
-  resetFactoryVersionCheck: vi.fn(),
 }));
 vi.mock('services/notifications/osNotification', () => ({ showOSNotification: vi.fn() }));
 vi.mock('services/session/sessionGuard', () => ({ handleSocketException: (d: any) => fake.authException(d) }));

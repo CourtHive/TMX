@@ -1,3 +1,4 @@
+import { factoryWriteError, pendingFactoryCheck } from 'services/version/checkFactoryVersion';
 import { setServerSyncFrom } from 'services/staleness/serverSync';
 import { authUrl, baseApi } from './baseApi';
 
@@ -133,6 +134,13 @@ export async function removeUser({ email }: { email: string }) {
   return await baseApi.post(authUrl('/auth/remove'), { email });
 }
 
+// Whole-record writes bypass mutationRequest. Return the refusal in the shape their callers already handle.
+async function factoryWriteRefusal() {
+  await pendingFactoryCheck();
+  const error = factoryWriteError();
+  return error && { status: 409, data: { error: error.message, errorCode: error.code } };
+}
+
 /**
  * Replace the server's record (`POST /factory/save`). With a `commandId` (C3, see durableSave.ts) the
  * save is durable and optionally conditional, and every answer but a 401 resolves, so the caller can
@@ -148,6 +156,8 @@ export async function sendTournament({
   commandId?: string;
   expectedServerUpdatedAt?: Record<string, string | null>;
 }) {
+  const refusal = await factoryWriteRefusal();
+  if (refusal) return refusal;
   const durable = commandId !== undefined;
   const body = {
     tournamentRecord,
@@ -170,6 +180,8 @@ export async function sendTournament({
 }
 
 export async function removeTournament({ providerId, tournamentId }: { providerId: string; tournamentId: string }) {
+  const refusal = await factoryWriteRefusal();
+  if (refusal) return refusal;
   // silenceErrors: callers inspect response.data.error themselves so they can
   // map errorCode to a localized message and decide whether to run localDelete.
   return await baseApi.post('/factory/remove', { providerId, tournamentId }, { silenceErrors: true });

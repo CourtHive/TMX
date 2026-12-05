@@ -6,6 +6,7 @@ import { recordSupportDiagnostic } from 'services/support/reportContext';
  */
 import { notifyMutationApplied, notifyAuthoritativeRefreshRequired } from 'services/mutation/mutationObservers';
 import { captureTournamentOperation, captureTournamentSelection } from 'services/tournament/operationOwnership';
+import { factoryWriteError, pendingFactoryCheck } from 'services/version/checkFactoryVersion';
 import { getUserContext, ensureUserContext } from 'services/authentication/getUserContext';
 import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusal';
 import { isSessionValid, reportSessionLost } from 'services/session/sessionGuard';
@@ -134,6 +135,13 @@ export function determineExecutionStrategy(
 }
 
 export async function mutationRequest(params: MutationParams): Promise<void> {
+  const error = factoryWriteError();
+  if (error) {
+    recordSupportDiagnostic(error.code, params.methods?.[0]?.method);
+    tmxToast({ message: error.message, intent: 'is-danger' });
+    params.callback?.({ error, notified: true });
+    return;
+  }
   if (!isTimeWarpActive() && isStale()) {
     recordSupportDiagnostic('STALE_DATA', params?.methods?.[0]?.method);
     const msg = 'Please refresh tournament data before making changes';
@@ -416,6 +424,12 @@ async function makeMutation({
   saveLocal?: boolean;
   warmCache?: boolean;
 }): Promise<void> {
+  // Permissions or a confirmation can outlive the version this edit was started under.
+  const checking = pendingFactoryCheck();
+  if (checking) await checking;
+  if (!isCurrent()) return completion({ error: { message: t('mutationPrompts.tournamentChangedBeforeApply') } });
+  const error = factoryWriteError();
+  if (error) return completion({ error });
   const initiatingIdentity = getSessionIdentity();
   const tournamentRecord = factoryEngine.getTournament().tournamentRecord;
   // Pipeline features (Settings): their per-call options ride on every setMatchUpStatus, and a mock tournament

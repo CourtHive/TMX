@@ -1,5 +1,6 @@
 import { createServerApi, isNetworkIsolationError } from 'services/network/serverNetwork';
 import { getJwtTokenStorageKey, getRefreshTokenStorageKey } from 'config/localStorage';
+import { checkFactoryVersion } from 'services/version/checkFactoryVersion';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { platform } from 'platform';
 import { t } from 'i18n';
@@ -226,6 +227,7 @@ const removeAuthorization = () => {
 
 export function setBaseURL(url: string): void {
   axiosInstance.defaults.baseURL = url;
+  void checkFactoryVersion(url);
   console.log(`[baseApi] server URL changed to: ${url}`);
 }
 

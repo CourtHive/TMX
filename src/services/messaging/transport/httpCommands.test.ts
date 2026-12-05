@@ -161,6 +161,20 @@ describe('commands over HTTP', () => {
     expect(await http.postCommand('executionQueue', command('a2'))).toHaveProperty('unreachable');
     expect(post).toHaveBeenCalledTimes(1);
   });
+  it('checks compatibility at dispatch, holds a queued write and accepts its retry after alignment', async () => {
+    const { setFactoryMismatch } = await import('services/version/versionStatus');
+    const queued = http.postCommand('executionQueue', command('a1'));
+    setFactoryMismatch({ client: '7.10.0', server: '8.0.0', level: 'major' });
+    expect(await queued).toMatchObject({
+      unreachable: 'FACTORY_MAJOR_MISMATCH',
+      deliver: { payload: { ackId: 'a1', error: { code: 'FACTORY_MAJOR_MISMATCH' } } },
+    });
+    expect(post).not.toHaveBeenCalled();
+    setFactoryMismatch();
+    post.mockResolvedValue({ status: 200, data: { success: true } });
+    expect(await http.postCommand('executionQueue', command('a1'))).toEqual(ack({ ackId: 'a1', success: true }));
+  });
+
   it('does not post a command when its queued owner has changed', async () => {
     expect(await http.postCommand('executionQueue', command('a1'), () => false)).toHaveProperty('unreachable');
     expect(post).not.toHaveBeenCalled();
