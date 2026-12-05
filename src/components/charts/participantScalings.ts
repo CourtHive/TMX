@@ -10,7 +10,7 @@
  * MAX_PARTICIPANTS_FOR_OVERVIEW so large tournaments don't pay the
  * extraction + render cost up front.
  */
-import { computeRatingDistributionStats } from 'tods-competition-factory';
+import { computeRatingDistributionStats } from 'competition-factory';
 import { buildRatingDistributionChart } from 'courthive-components';
 import { collectAvailableScales } from './collectAvailableScales';
 

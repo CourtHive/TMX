@@ -4,7 +4,7 @@
  * adding a flight's draw), so on those events the extension write reported success and changed nothing.
  * These run both writes through the real engine.
  */
-import { factoryConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { factoryConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { ADD_EVENT_EXTENSION } from 'constants/mutationConstants';
 import { describe, expect, it } from 'vitest';
 
@@ -49,9 +49,12 @@ function eventWithExtensionFlights() {
 
 function eventWithFirstClassFlights() {
   const eventId = flightedEvent();
-  const result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 2, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 2 });
   expect(result.success).toEqual(true);
-  return { eventId, flightProfile: result.flightProfile };
+  const { flightProfile } = result;
+  result = tournamentEngine.attachFlightProfile({ eventId, flightProfile });
+  expect(result.success).toEqual(true);
+  return { eventId, flightProfile };
 }
 
 function addFirstFlightDraw(eventId: string, flightProfile: any) {
@@ -86,7 +89,7 @@ describe('the raw extension write (the old Add flights write)', () => {
     const result: any = tournamentEngine.executionQueue([extensionWrite(eventId, generateFlights(eventId, 3))], true);
 
     expect(result.success).toEqual(true);
-    expect(storedExtension(eventId)?.value?.flights).toHaveLength(3);
+    expect((storedExtension(eventId)?.value as { flights?: unknown[] } | undefined)?.flights).toHaveLength(3);
     expect(flightDrawIds(eventId)).toEqual(drawIdsOf(flightProfile));
   });
 

@@ -26,7 +26,7 @@ vi.mock('courthive-components', () => ({
 }));
 
 import { editIndividualParticipant } from './editIndividualParticipant';
-import { participantRoles } from 'tods-competition-factory';
+import { participantRoles } from 'competition-factory';
 import { STAFF_ROLES } from 'constants/staffRoles';
 import { STAFF } from 'constants/tmxConstants';
 

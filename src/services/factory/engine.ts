@@ -10,13 +10,13 @@
  * Methods with remaining optional or any fields still need runtime validation.
  *
  * Always import the engines from here, never directly from
- * `tods-competition-factory`.
+ * `competition-factory`.
  */
 import {
   tournamentEngine as untypedTournamentEngine,
   competitionEngine as untypedCompetitionEngine,
   type FactoryEngineTyped,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 export const tournamentEngine = untypedTournamentEngine as FactoryEngineTyped;
 export const competitionEngine = untypedCompetitionEngine as FactoryEngineTyped;

@@ -3,7 +3,7 @@
  * Used for editing existing draws in the topology builder.
  */
 import { finishingPositionQualifiers } from 'functions/finishingPositionQualifiers';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 // constants and types
 import type { TopologyState, TopologyNode, TopologyEdge } from 'courthive-components';

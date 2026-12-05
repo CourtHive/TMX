@@ -8,8 +8,8 @@ import {
   seedLineValues,
 } from './tieFormatRows';
 import { COLLECTION_VALUE, LINE_VALUES, MATCH_VALUE } from 'constants/tmxConstants';
-import { scoreGovernor, tournamentEngine } from 'tods-competition-factory';
 import { describe, expect, it } from 'vitest';
+import { tools } from 'competition-factory';
 
 const mintId = () => 'minted';
 
@@ -103,10 +103,10 @@ describe('tieFormatRows', () => {
     const collectionDefinitions = [singles, { ...doubles, collectionGroupNumber: undefined }].map((col) =>
       collectionFromRow(rowFromCollection(col, mintId)),
     );
-    const winCriteria = tournamentEngine.calculateWinCriteria({ collectionDefinitions });
+    const winCriteria = tools.formats.calculateWinCriteria({ collectionDefinitions });
     expect(winCriteria.valueGoal).toBe(11);
 
-    const result = scoreGovernor.validateTieFormat({ tieFormat: { collectionDefinitions, winCriteria } });
+    const result = tools.formats.validateTieFormat({ tieFormat: { collectionDefinitions, winCriteria } });
     expect(result.error).toBeUndefined();
   });
 

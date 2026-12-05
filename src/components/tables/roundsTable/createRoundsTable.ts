@@ -8,7 +8,7 @@ import { drawControlBar } from 'pages/tournament/tabs/eventsTab/renderDraws/draw
 import { cleanupDrawPanel } from 'pages/tournament/tabs/eventsTab/cleanupDrawPanel';
 import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { headerSortElement } from '../common/sorters/headerSortElement';
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTable } from 'pages/tournament/destroyTable';
 import { roundGroupingHeader } from './roundGroupingHeader';

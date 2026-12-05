@@ -7,7 +7,7 @@
  * can PERMIT counts above its own threshold, the list has to be built from the policy too, and two
  * copies of "which policy is this" would be two things to drift.
  */
-import { factoryConstants, policyComposer, policyConstants, drawDefinitionConstants } from 'tods-competition-factory';
+import { factoryConstants, policyComposer, policyConstants, drawDefinitionConstants } from 'competition-factory';
 
 import { tournamentEngine } from 'services/factory/engine';
 import POLICY_SEEDING from 'assets/policies/seedingPolicy';

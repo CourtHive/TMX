@@ -4,7 +4,7 @@
  */
 import { openModal } from 'components/modals/baseModal/baseModal';
 import { tournamentEngine } from 'services/factory/engine';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 
@@ -121,7 +121,8 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
       orderSection.appendChild(orderTitle);
 
       for (const entry of order) {
-        const pos = entry.groupOrder ?? entry.provisionalOrder ?? '?';
+        // a provisional order (bracket incomplete) reports each place as groupOrder too
+        const pos = entry.groupOrder ?? '?';
         const resolved = entry.resolved;
         const row = document.createElement('div');
         row.style.cssText = `padding: 2px 0; ${resolved ? '' : 'color: var(--tmx-text-muted); font-style: italic;'}`;

@@ -12,7 +12,7 @@
 import { selectParticipant } from 'components/modals/selectParticipant';
 import { hiveIdLinkedParticipants, isApprovedScorekeeper } from 'services/crowd/classifyScorer';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { positionActionConstants, tournamentEngine } from 'tods-competition-factory';
+import { positionActionConstants, tournamentEngine } from 'competition-factory';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { t } from 'i18n';
 

@@ -5,7 +5,7 @@
  */
 import { getClub, getCountry, getEvents } from 'pages/tournament/tabs/participantTab/getters';
 import { isPublicContact, reachableContacts } from 'services/contact/contactLinks';
-import { factoryConstants, fixtures } from 'tods-competition-factory';
+import { factoryConstants, fixtures } from 'competition-factory';
 import camelcase from 'camelcase';
 
 // constants

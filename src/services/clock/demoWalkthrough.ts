@@ -3,7 +3,7 @@ import { canUseDemoClock, getDemoClock, onDemoClockChange } from './demoClock';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { tournamentEngine } from 'services/factory/engine';
 import { venueTimeZone } from 'functions/venueTimeFrame';
-import { version } from 'tods-competition-factory';
+import { version } from 'competition-factory';
 
 // constants and types
 import type { AppliedMutation } from 'services/mutation/mutationObservers';

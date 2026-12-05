@@ -1,9 +1,9 @@
 import { buildSchedulerDemoProfile } from 'pages/tournaments/schedulerDemoProfile';
 import { clearDemoOverlay, setDemoOverlay } from 'services/demoMode/demoState';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tools } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { SCHEDULER_DEMO_ID } from './schedulingDemoScript';
+import { mocksEngine, tools } from 'competition-factory';
 import { competitionNowMs } from './competitionClock';
 import { context } from 'services/context';
 import {
@@ -76,7 +76,8 @@ describe('paused local demo clock ownership', () => {
     expect(setDemoClockTime(START)).toBe(false);
     context.provider = undefined;
     const record = tournamentEngine.getTournament().tournamentRecord!;
-    const owned = { ...record, parentOrganisation: { organisationId: 'provider' } };
+    // the record carries only the provider's id, which the Organisation type does not allow on its own
+    const owned = Object.assign({ ...record }, { parentOrganisation: { organisationId: 'provider' } });
     tournamentEngine.setState(owned);
     noteLoadedTournament(owned);
     expect(setDemoClockTime(START)).toBe(false);

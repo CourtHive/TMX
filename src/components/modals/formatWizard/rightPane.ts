@@ -4,7 +4,7 @@ import { t } from 'i18n';
 
 // constants and types
 import { RunFormatWizardResult } from 'services/formatWizard';
-import { RankedPlan } from 'tods-competition-factory';
+import { RankedPlan } from 'competition-factory';
 import {
   FORMAT_WIZARD_CONSIDERATION,
   FORMAT_WIZARD_EMPTY,

@@ -95,6 +95,6 @@ test.describe('electron build contract', () => {
     // A packaged desktop client talks to a CFS it is not deployed in lockstep
     // with, so `checkFactoryVersion` matters more here than on the web.
     expect(version.version, 'missing app version').toBeTruthy();
-    expect(version.factoryVersion, 'missing tods-competition-factory version').toBeTruthy();
+    expect(version.factoryVersion, 'missing competition-factory version').toBeTruthy();
   });
 });

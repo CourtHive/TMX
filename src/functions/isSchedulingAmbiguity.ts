@@ -1,4 +1,4 @@
-import { errorConditionConstants } from 'tods-competition-factory';
+import { errorConditionConstants } from 'competition-factory';
 
 /**
  * Whether a failed mutation is the engine asking which way to go on BYE placement.

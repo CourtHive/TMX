@@ -11,7 +11,7 @@
  *
  * Pure: the participants and the scale are handed in.
  */
-import { drawDefinitionConstants, entryStatusConstants, resolveScaleValueNumber } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, resolveScaleValueNumber } from 'competition-factory';
 import { compareEntryPosition } from 'components/tables/eventsTable/unified/entryPosition';
 
 import { MODIFY_ENTRIES_STATUS, SET_ENTRY_QUALIFYING_PATH } from 'constants/mutationConstants';

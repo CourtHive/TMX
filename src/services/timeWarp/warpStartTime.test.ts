@@ -1,5 +1,5 @@
 import { lastChangeTime, warpStartChoice } from './warpStartTime';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const NOW = Date.parse('2026-11-22T15:40:00Z');

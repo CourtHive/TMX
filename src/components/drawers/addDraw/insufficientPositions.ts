@@ -6,7 +6,7 @@
  * some silently would be worse. The director was shown that engine sentence. This counts what it means: the entries
  * that take a place, the places left once qualifier slots are held back, and how many are over.
  */
-import { entryStatusConstants } from 'tods-competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 
 const { STRUCTURE_SELECTED_STATUSES } = entryStatusConstants;
 

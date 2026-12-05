@@ -1,6 +1,6 @@
 import { toggleEditVisibility } from '../../common/toggleEditVisibility';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 // constants
 import { ADD_PARTICIPANT_TIME_ITEM } from 'constants/mutationConstants';

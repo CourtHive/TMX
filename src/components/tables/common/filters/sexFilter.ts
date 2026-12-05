@@ -1,5 +1,5 @@
 import { createChoiceFilter, type ChipFilter } from 'components/tables/common/filters/chipFilter';
-import { genderConstants } from 'tods-competition-factory';
+import { genderConstants } from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 

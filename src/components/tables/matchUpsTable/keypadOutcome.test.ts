@@ -1,14 +1,17 @@
-import { mocksEngine, scoreGovernor, tournamentEngine as factoryEngine } from 'tods-competition-factory';
+import { mocksEngine, scoreGovernor, tournamentEngine as factoryEngine } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 // The REAL engine: the refusal reads the factory's own answer (`CLEAR_SCORE`), so a mock would only test itself.
 vi.mock('services/factory/engine', async () => {
-  const { tournamentEngine } = await import('tods-competition-factory');
+  const { tournamentEngine } = await import('competition-factory');
   return { tournamentEngine };
 });
 
 import { keypadClearRefused, keypadOutcome } from './keypadOutcome';
 import { takesHotkeyEntry } from './hotkeyScoreField';
+
+/** The outcome the engine's setMatchUpStatus accepts. */
+type MatchUpOutcome = NonNullable<Parameters<typeof factoryEngine.setMatchUpStatus>[0]>['outcome'];
 
 const SCORE = '6-1 6-1';
 
@@ -25,7 +28,7 @@ function doubleExitBracket(status: string, decideLater: boolean) {
   const exited: any = factoryEngine.setMatchUpStatus({
     drawId: origin.drawId,
     matchUpId: origin.matchUpId,
-    outcome: { matchUpStatus: status },
+    outcome: { matchUpStatus: status } as NonNullable<MatchUpOutcome>,
   });
   expect(exited.success).toBe(true);
   // R2 #1 now holds the exit produced from R1 #1; R3 #1 is the later match that depends on it

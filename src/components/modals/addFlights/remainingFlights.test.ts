@@ -2,7 +2,7 @@
  * Flights for the participants not yet in a flight or draw, through the real engine: generated locally, written with
  * one addFlight each, existing flights and draws untouched.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   overlappingParticipantIds,
@@ -25,7 +25,8 @@ function eventWithRemaining() {
     eventProfiles: [{ participantsProfile: { participantsCount: 24 } }],
     setState: true,
   });
-  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 3, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount: 3 });
+  expect(tournamentEngine.attachFlightProfile({ eventId, flightProfile: result.flightProfile }).success).toEqual(true);
   const [first, , third] = result.flightProfile.flights;
   const { drawDefinition }: any = tournamentEngine.generateDrawDefinition({
     drawEntries: first.drawEntries,

@@ -1,4 +1,4 @@
-import { resolveScaleValueNumber } from 'tods-competition-factory';
+import { resolveScaleValueNumber } from 'competition-factory';
 
 /**
  * The sort key for seeding a field by a rating scale.

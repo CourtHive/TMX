@@ -2,7 +2,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 
 // constants and types
-import { ConsolationAppetite, WizardConstraints } from 'tods-competition-factory';
+import { ConsolationAppetite, WizardConstraints } from 'competition-factory';
 import { ADD_TOURNAMENT_EXTENSION } from 'constants/mutationConstants';
 
 export const FORMAT_WIZARD_EXTENSION_NAME = 'formatWizard';

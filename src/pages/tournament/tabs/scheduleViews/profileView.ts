@@ -11,7 +11,7 @@
  */
 import { getCachedCompetitionDateRange, getCachedTournamentInfo, invalidateMatchUpCaches } from './schedule2DataCache';
 import { planGuardRefusalCount, profileRepairOffer, schedulerResultOf } from 'services/scheduling/schedulingRefusals';
-import { AvailabilityEngine, availability, unwrapOr } from 'tods-competition-factory';
+import { AvailabilityEngine, availability, unwrapOr } from 'competition-factory';
 import { openModal, closeModal } from 'components/modals/baseModal/baseModal';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
 import { collectEventDateSkips, eventDateExtensions } from './eventDateScheduling';
@@ -40,6 +40,7 @@ import {
   type CatalogRoundItem,
   type VenueInfo,
   type SchedulingProfile,
+  type RoundProfile,
   type AvailabilityAdapter,
   type DemandAdapter,
   type DependencyAdapter,
@@ -47,6 +48,7 @@ import {
 
 import { COMPETITION_ENGINE, SCHEDULING_TAB } from 'constants/tmxConstants';
 import { SET_EVENT_DATES } from 'constants/mutationConstants';
+import type { ScheduleProfileRound } from 'competition-factory';
 import { t } from 'i18n';
 
 const { calculateCapacityStats } = availability;
@@ -332,25 +334,44 @@ function loadExistingProfile(setup: ProfileSetup): SchedulingProfile | undefined
   const existing = result?.schedulingProfile;
   if (!existing?.length) return undefined;
 
-  // Enrich with display fields from the round catalog
-  for (const day of existing) {
-    for (const venue of day.venues || []) {
-      for (const round of venue.rounds || []) {
-        const catalogEntry = setup.roundCatalog.find(
-          (c) =>
-            c.structureId === round.structureId && c.roundNumber === round.roundNumber && c.drawId === round.drawId,
-        );
-        if (catalogEntry) {
-          round.eventName = catalogEntry.eventName;
-          round.drawName = catalogEntry.drawName;
-          round.roundName = catalogEntry.roundName;
-          round.matchCountEstimate = catalogEntry.matchCountEstimate;
-        }
-      }
-    }
-  }
+  return existing.map((day) => ({
+    scheduleDate: day.scheduleDate,
+    venues: (day.venues ?? []).map((venue) => ({
+      venueId: venue.venueId,
+      rounds: (venue.rounds ?? []).flatMap((round) => profileRound(round, setup.roundCatalog)),
+    })),
+  }));
+}
 
-  return existing;
+/**
+ * A stored round carries no display fields: enrich it from the round catalog. A round the catalog no longer holds
+ * keeps its place only while it still names the round it schedules.
+ */
+function profileRound(round: ScheduleProfileRound, roundCatalog: CatalogRoundItem[]): RoundProfile[] {
+  const catalogEntry = roundCatalog.find(
+    (c) => c.structureId === round.structureId && c.roundNumber === round.roundNumber && c.drawId === round.drawId,
+  );
+  if (catalogEntry) {
+    const { tournamentId, eventId, eventName, drawId, drawName, structureId, roundNumber, roundName } = catalogEntry;
+    const { matchCountEstimate } = catalogEntry;
+    return [
+      {
+        ...round,
+        tournamentId,
+        eventId,
+        eventName,
+        drawId,
+        drawName,
+        structureId,
+        roundNumber,
+        roundName,
+        matchCountEstimate,
+      },
+    ];
+  }
+  const { tournamentId, eventId, drawId, structureId, roundNumber } = round;
+  if (!tournamentId || !eventId || !drawId || !structureId || roundNumber === undefined) return [];
+  return [{ ...round, tournamentId, eventId, drawId, structureId, roundNumber }];
 }
 
 function saveProfile(profile: SchedulingProfile, callback?: () => void): void {

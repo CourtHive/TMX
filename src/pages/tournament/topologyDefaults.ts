@@ -18,8 +18,8 @@
  * describes instead: its name, its Main's type (one the builder lays out) and size, and its qualifiers — none, when
  * the drawer asks for none.
  */
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
 import { defaultQualifiers, eliminationQualifierCounts } from 'courthive-components';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { drawFormModel } from 'components/drawers/addDraw/drawFormModel';
 import { randomId } from 'functions/randomId';
 

@@ -1,6 +1,6 @@
-import { ParticipantRoleEnum } from 'tods-competition-factory';
+import { ParticipantRoleEnum } from 'competition-factory';
 
-import type { ParticipantRoleUnion } from 'tods-competition-factory';
+import type { ParticipantRoleUnion } from 'competition-factory';
 
 const { OFFICIAL, COMPETITOR } = ParticipantRoleEnum;
 

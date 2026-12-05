@@ -14,10 +14,10 @@ import { updateTieFormat } from '../editTieFormat.js/updateTieFormat';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { exportStatCrew } from 'services/export/exportStatCrew';
-import { extensionConstants } from 'tods-competition-factory';
 import { canExportStatCrew } from 'services/export/statCrew';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
+import { extensionConstants } from 'competition-factory';
 import { tipster } from 'components/popovers/tipster';
 import { displayConfig } from 'config/displayConfig';
 import { isFunction } from 'functions/typeOf';
@@ -43,7 +43,7 @@ function resolveComposition(matchUp: any): any {
     discover: true,
     eventId,
     drawId,
-  })?.extension?.value;
+  })?.extension?.value as Record<string, any> | undefined;
 
   const display = storedValue?.admin ?? storedValue;
   const compositionName = display?.compositionName;

@@ -1,6 +1,6 @@
 import { whenTableBuilt } from 'components/tables/common/whenTableBuilt';
 import { tournamentEngine } from 'services/factory/engine';
-import type { Event } from 'tods-competition-factory';
+import type { Event } from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 

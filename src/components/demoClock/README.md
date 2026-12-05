@@ -144,7 +144,7 @@ location on exit. Report exact counts and source refs in the validation record.
 ## Factory and service integration
 
 This feature was implemented in TMX and qualified through Guidon. It required no factory source changes, new
-engine API, factory PR or package release. Qualification used the published `tods-competition-factory` 7.44.0 and
+engine API, factory PR or package release. Qualification used the published `competition-factory` 7.44.0 and
 `courthive-components` 7.21.1 packages, without sibling source links.
 
 TMX captures one owned `tournamentEngine.getState()` snapshot, clones/rebases the selected tournament, and

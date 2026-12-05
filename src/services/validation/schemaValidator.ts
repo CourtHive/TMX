@@ -2,7 +2,7 @@
  * On-demand CODES schema validation.
  *
  * The validator is compiled at build time from the tournament schema shipped with the INSTALLED factory
- * (`tods-competition-factory/schema/tournament.schema.json`): see `precompiledSchemaValidator` in vite.shared.ts.
+ * (`competition-factory/schema/tournament.schema.json`): see `precompiledSchemaValidator` in vite.shared.ts.
  * Compiling in the browser would evaluate generated source, which the CSP forbids. The module is reached only
  * through dynamic `import()`, so the bundler splits it into its own chunk. Nothing here is loaded at startup: the
  * first call to `validateAgainstSchema` fetches the validator, later calls reuse it.

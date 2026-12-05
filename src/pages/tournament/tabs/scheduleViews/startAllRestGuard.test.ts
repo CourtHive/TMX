@@ -2,7 +2,7 @@ import { collectStartAllRestWarning, isBlocker } from './startAllRestGuard';
 import { describe, expect, it } from 'vitest';
 
 // constants and types
-import type { RestResult, RestRow } from 'tods-competition-factory';
+import type { RestResult, RestRow } from 'competition-factory';
 
 const LOAD = { singles: 1, doubles: 0, total: 1, ordinal: 2, atLimit: [] };
 

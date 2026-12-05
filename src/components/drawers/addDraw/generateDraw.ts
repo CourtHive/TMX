@@ -2,7 +2,7 @@
  * Generate draw definition with tournament engine.
  * Applies active scale configuration and adds draw to event via mutation.
  */
-import { errorConditionConstants, scoreGovernor } from 'tods-competition-factory';
+import { errorConditionConstants, scoreGovernor } from 'competition-factory';
 import { getAutoCourtImageMethod } from 'services/courtSvg/autoCourtImage';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';

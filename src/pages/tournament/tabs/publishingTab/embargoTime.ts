@@ -1,5 +1,5 @@
 import { venueParts, venueWallClockToMs } from 'functions/venueTimeFrame';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * An embargo instant → the date and time fields the modal edits, on the

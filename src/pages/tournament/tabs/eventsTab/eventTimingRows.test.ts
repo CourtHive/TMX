@@ -1,5 +1,5 @@
 import { expectedAverageMinutes } from 'pages/tournament/tabs/scheduleViews/matchUpExpectedMinutes';
-import { mocksEngine, version as factoryVersion } from 'tods-competition-factory';
+import { mocksEngine, version as factoryVersion } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {

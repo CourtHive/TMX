@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { inheritedEntryStage, segmentToEntry } from './pairSegment';
 import { describe, expect, it } from 'vitest';
 

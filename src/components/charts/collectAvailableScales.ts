@@ -8,7 +8,7 @@
  * enter the rating distribution.
  */
 
-import { factoryConstants, fixtures, resolveScaleValueNumber } from 'tods-competition-factory';
+import { factoryConstants, fixtures, resolveScaleValueNumber } from 'competition-factory';
 
 // constants and types
 

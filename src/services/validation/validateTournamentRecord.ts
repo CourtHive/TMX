@@ -7,7 +7,7 @@
  * unchecked record is never reported as identical to a clean one.
  */
 import { summarizeRecordValidation, type RecordValidationSummary } from './recordValidationSummary';
-import { tournamentGovernor, version } from 'tods-competition-factory';
+import { tournamentGovernor, version } from 'competition-factory';
 import { validateAgainstSchema } from './schemaValidator';
 
 function errorReason(error: any): string {

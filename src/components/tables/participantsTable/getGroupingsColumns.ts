@@ -7,7 +7,7 @@ import { eventsFormatter } from '../common/formatters/eventsFormatter';
 import { participantActions } from '../../popovers/participantActions';
 import { groupProfileModal } from '../../modals/groupProfileModal';
 import { teamProfileModal } from '../../modals/teamProfileModal';
-import { participantConstants, participantRoles } from 'tods-competition-factory';
+import { participantConstants, participantRoles } from 'competition-factory';
 import { navigateToEvent } from '../common/navigateToEvent';
 import { roleBadge } from '../common/formatters/roleBadge';
 import { threeDots } from '../common/formatters/threeDots';

@@ -15,7 +15,7 @@
  *   - drawDefinition has no QUALIFYING structure
  */
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { addDraw } from 'components/drawers/addDraw/addDraw';
 import { t } from 'i18n';
 

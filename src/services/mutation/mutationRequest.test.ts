@@ -9,7 +9,7 @@ vi.mock('services/authentication/loginState', () => ({ getLoginState: vi.fn(), s
 vi.mock('services/storage/saveTournamentRecord', () => ({ saveTournamentRecord: vi.fn() }));
 vi.mock('services/notifications/tmxToast', () => ({ tmxToast: vi.fn() }));
 vi.mock('services/messaging/socketIo', () => ({ emitTmx: vi.fn() }));
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tools: { unique: (a: any[]) => [...new Set(a)], makeDeepCopy: (a: any) => structuredClone(a) },
   // `services/factory/engine` wrapper imports both engines from the factory;
   // stub them so the wrapper resolves at module-load even though this test

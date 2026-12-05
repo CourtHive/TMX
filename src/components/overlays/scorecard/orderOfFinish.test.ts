@@ -4,7 +4,7 @@
  * collection card hands back replaces the collection's numbers.
  */
 import { finishingOrderCollections, finishingOrderMethod, saveFinishingOrder } from './orderOfFinish';
-import { eventConstants, matchUpStatusConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { eventConstants, matchUpStatusConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it, vi } from 'vitest';
 
 const { TEAM } = eventConstants;

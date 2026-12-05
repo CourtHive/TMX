@@ -6,7 +6,7 @@
  */
 import { readCompetitionDateRange, readTournamentInfo } from 'services/factory/passReads';
 import { venueToday } from 'functions/venueTimeFrame';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * Returns the valid set of schedule dates for the tournament.

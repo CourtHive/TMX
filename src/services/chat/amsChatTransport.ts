@@ -23,9 +23,9 @@ import { toChatOutcome } from 'services/messaging/transport/httpCommands';
 import { authHeaders, getAmsBaseUrl } from 'services/apis/facilitiesApi';
 import { relaySocketTarget } from 'services/messaging/scoreRelay';
 import { debugConfig } from 'config/debugConfig';
-import { tools } from 'tods-competition-factory';
 import type { Socket } from 'socket.io-client';
 import { createServerSocket } from 'services/network/serverNetwork';
+import { tools } from 'competition-factory';
 import {
   receiveAccepted,
   receiveHistory,

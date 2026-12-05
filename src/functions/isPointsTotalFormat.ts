@@ -1,4 +1,4 @@
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * Whether a matchUpFormat is a combined-point total (`SET1-S:P32`, Americano / Padel scoring): one segment whose

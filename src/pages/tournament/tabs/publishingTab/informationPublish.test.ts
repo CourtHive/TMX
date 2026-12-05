@@ -8,7 +8,7 @@
 
 let publishState: any = {};
 
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tournamentEngine: {
     getCompetitionDateRange: () => ({ startDate: '2025-01-01', endDate: '2025-01-07' }),
     // the data module reads through the engine's `q` query namespace, not the bare methods

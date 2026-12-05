@@ -17,7 +17,7 @@
  * Coverage is always stated. A bar drawn from four rated matchUps out of eleven
  * would otherwise imply a completeness it does not have.
  */
-import { fixtures, matchUpGovernor, factoryConstants } from 'tods-competition-factory';
+import { fixtures, matchUpGovernor, factoryConstants } from 'competition-factory';
 import { buildSegmentedBar } from 'courthive-components';
 import { t } from 'i18n';
 

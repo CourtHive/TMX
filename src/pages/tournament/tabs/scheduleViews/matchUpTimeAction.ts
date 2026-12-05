@@ -26,7 +26,7 @@
 import { executeScheduleMethods, scheduleMutationAvailable } from './scheduleMutationControl';
 import { BULK_SCHEDULE_MATCHUPS } from 'constants/mutationConstants';
 import { timePicker } from 'components/modals/timePicker';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 export interface ScheduledTimeRequest {
   matchUpId: string;

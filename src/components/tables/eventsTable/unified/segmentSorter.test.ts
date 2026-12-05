@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { createGroupedSorter, handleHeaderClick, segmentRank, SEGMENT_LABELS, type SortState } from './segmentSorter';
 import { describe, expect, it } from 'vitest';
 

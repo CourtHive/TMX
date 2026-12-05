@@ -17,7 +17,7 @@ import { exitTimeWarp } from 'services/timeWarp/timeWarp';
 import { datePicker } from 'components/modals/datePicker';
 import { timePicker } from 'components/modals/timePicker';
 import { mountDemoClock } from './demoClockDock';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 import {

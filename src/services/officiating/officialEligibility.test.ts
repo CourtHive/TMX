@@ -12,7 +12,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 // The module imports `tournamentEngine` as a binding, so spying on a separately-required copy does
 // not affect it — module-level mock is the only thing that reaches the call site.
 const getOfficialEligibility = vi.fn();
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tournamentEngine: {
     getOfficialEligibility: (...args: any[]) => getOfficialEligibility(...args),
   },

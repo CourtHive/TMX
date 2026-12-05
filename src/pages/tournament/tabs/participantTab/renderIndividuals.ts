@@ -12,9 +12,9 @@ import { saveRatings } from 'components/tables/participantsTable/editRatings/sav
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { getAddToGroupingSelection } from './controlBar/getAddToGroupingSelection';
 import { createSelectOnEnter } from 'components/tables/common/createSelectOnEnter';
-import { participantConstants, participantRoles } from 'tods-competition-factory';
 import { saveWTID } from 'components/tables/participantsTable/editWTID/saveWTID';
 import { getEventFilter } from 'components/tables/common/filters/eventFilter';
+import { participantConstants, participantRoles } from 'competition-factory';
 import { getTeamFilter } from 'components/tables/common/filters/teamFilter';
 import { updateRegisteredPlayers } from 'services/updateRegisteredPlayers';
 import { deleteSelectedParticipants } from './deleteSelectedParticipants';

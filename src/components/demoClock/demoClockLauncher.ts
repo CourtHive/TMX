@@ -4,7 +4,7 @@ import { enterTimeWarpAtChosenTime } from 'components/timeWarp/warpStartPrompt';
 import { canEnterTimeWarp, enterTimeWarp } from 'services/timeWarp/timeWarp';
 import { isTimeWarpActive } from 'services/timeWarp/warpState';
 import { buildSchedulerDemoProfile } from 'pages/tournaments/schedulerDemoProfile';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { openDemoClockPanel } from './demoClockPanel';
 import { context } from 'services/context';

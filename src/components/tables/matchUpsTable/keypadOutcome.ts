@@ -1,5 +1,5 @@
 import { clearPermitted, isClearingOutcome } from 'services/transitions/clearScorePermission';
-import { scoreGovernor } from 'tods-competition-factory';
+import { scoreGovernor } from 'competition-factory';
 
 /** The engine-ready outcome for a score typed on the keypad (hotkey entry), as Enter submits it. */
 export function keypadOutcome(typedMatchUp: any): any {

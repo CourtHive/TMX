@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, factoryConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, factoryConstants } from 'competition-factory';
 
 const { QUALIFYING } = drawDefinitionConstants;
 const { completedMatchUpStatuses } = factoryConstants;

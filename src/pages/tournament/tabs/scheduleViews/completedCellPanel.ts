@@ -17,7 +17,7 @@
  * Kept free of the DOM so the decision is unit-tested in node; the panel only renders what this returns.
  */
 import { venueClock, venueTimeZone } from 'functions/venueTimeFrame';
-import { factoryConstants, tools } from 'tods-competition-factory';
+import { factoryConstants, tools } from 'competition-factory';
 
 const COMPLETED_STATUSES = new Set<string>(factoryConstants.completedMatchUpStatuses);
 

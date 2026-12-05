@@ -1,5 +1,5 @@
 import { focusAdjacentField, focusFieldWhenRendered, hotkeyFields, isHotkeyEntryMode } from './hotkeyScoreField';
-import { keyValueConstants, scoreGovernor } from 'tods-competition-factory';
+import { keyValueConstants, scoreGovernor } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { keypadClearRefused, keypadOutcome } from './keypadOutcome';
 import { tmxToast } from 'services/notifications/tmxToast';

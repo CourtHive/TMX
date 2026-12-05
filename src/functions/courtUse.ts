@@ -10,7 +10,7 @@
  * Nothing is moved: a matchUp already on a court that stops being used keeps its placement, and the
  * confirmation names it so the director can move it deliberately.
  */
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 // constants
 import { DISABLE_COURTS, DISABLE_VENUES, ENABLE_COURTS, ENABLE_VENUES } from 'constants/mutationConstants';

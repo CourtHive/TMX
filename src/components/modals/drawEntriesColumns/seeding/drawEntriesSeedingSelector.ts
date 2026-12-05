@@ -5,7 +5,7 @@
 import { enableManualSeeding } from 'components/tables/eventsTable/seeding/enableManualSeeding';
 import { generateSeedValues } from 'components/tables/eventsTable/seeding/generateSeedValues';
 import { clearSeeding } from 'components/tables/eventsTable/seeding/removeSeeding';
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 
 import { ACCEPTED, RIGHT } from 'constants/tmxConstants';
 import { t } from 'i18n';

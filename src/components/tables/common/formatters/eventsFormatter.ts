@@ -1,4 +1,4 @@
-import { eventConstants, genderConstants } from 'tods-competition-factory';
+import { eventConstants, genderConstants } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 
 const { SINGLES, DOUBLES, TEAM } = eventConstants;

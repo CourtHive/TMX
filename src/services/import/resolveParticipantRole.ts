@@ -33,7 +33,7 @@ export interface RoleResolution {
 }
 
 /** Canonical factory `participantRole` constants. Hard-coded so the
- *  wizard stays decoupled from minor `tods-competition-factory` releases;
+ *  wizard stays decoupled from minor `competition-factory` releases;
  *  sourced from `factory/src/constants/participantRoles.ts`. */
 const VALID_PARTICIPANT_ROLES = new Set([
   'ADMINISTRATION',

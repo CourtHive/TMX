@@ -8,7 +8,7 @@
  * after round 1). Where none is written the draw has one qualifying path, the factory's default, and every QUALIFYING
  * entry shows it: `Qualifying · R1` (CA, 2026-11-19: an empty column read as missing data).
  */
-import { drawDefinitionConstants, extensionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, extensionConstants } from 'competition-factory';
 import { depthLabel } from 'courthive-components';
 
 const { QUALIFYING } = drawDefinitionConstants;

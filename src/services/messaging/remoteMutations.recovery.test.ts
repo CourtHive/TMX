@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   indicator: undefined as any,
 }));
 
-vi.mock('tods-competition-factory', async (importOriginal) => {
+vi.mock('competition-factory', async (importOriginal) => {
   const actual = (await importOriginal()) as any;
   return {
     ...actual,

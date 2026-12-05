@@ -4,7 +4,7 @@
  */
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { createSelectionTable } from 'components/tables/selection/createSelectionTable';
-import { positionActionConstants } from 'tods-competition-factory';
+import { positionActionConstants } from 'competition-factory';
 import { closeModal, openModal } from './baseModal/baseModal';
 import { controlBar } from 'courthive-components';
 import { context } from 'services/context';

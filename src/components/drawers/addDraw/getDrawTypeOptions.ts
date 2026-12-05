@@ -4,8 +4,8 @@
  * Includes saved topology templates when the topology builder is enabled.
  */
 import { getBuiltinTopologies, getUserTopologiesSync } from 'pages/templates/topologyBridge';
-import { drawDefinitionConstants } from 'tods-competition-factory';
 import { feedInQualifyingSupported } from './feedInQualifying';
+import { drawDefinitionConstants } from 'competition-factory';
 import { getTopologyTemplates } from './topologyTemplates';
 import { validateTopology } from 'courthive-components';
 import { providerConfig } from 'config/providerConfig';

@@ -1,10 +1,10 @@
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { matchUpTypes, tools } from 'tods-competition-factory';
 import { getFlightProfileModal } from 'courthive-components';
 import { activeRatingScales } from 'components/tables/matchUpsTable/getPresentRatings';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
+import { matchUpTypes, tools } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 import { t } from 'i18n';
 

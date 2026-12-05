@@ -12,7 +12,7 @@
  * `segment` is TMX's Accepted/Qualifying/Alternate vocabulary, not a raw entryStatus — it resolves
  * to an (entryStatus, entryStage) pair through the same mapping `modifyEntriesStatus` uses.
  */
-import { entryStatusConstants, errorConditionConstants, tools } from 'tods-competition-factory';
+import { entryStatusConstants, errorConditionConstants, tools } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { buildPairMethods } from './rotatingPartners';

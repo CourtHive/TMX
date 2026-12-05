@@ -2,9 +2,9 @@
  * Event control bar items configuration.
  * Provides search, event/draw/structure navigation, and action options.
  */
-import { drawDefinitionConstants, eventConstants, extensionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, eventConstants, extensionConstants } from 'competition-factory';
 import { editDisplaySettings } from 'components/modals/displaySettings/editDisplaySettings';
-import type { DrawDefinition, Event as TournamentEvent } from 'tods-competition-factory';
+import type { DrawDefinition, Event as TournamentEvent } from 'competition-factory';
 import { renderInlineTopology, destroyInlineTopology } from './inlineTopology';
 import { enterParticipantAssignmentMode } from '../participantAssignmentMode';
 import { openCompleteMatchUpsPopover } from './completeMatchUpsPopover';
@@ -128,7 +128,7 @@ export function getEventControlItems({
         discover: true,
         eventId,
         drawId,
-      })?.extension?.value;
+      })?.extension?.value as Record<string, unknown> | undefined;
 
       const newCompositionName = isInlineActive ? 'Australian' : 'InlineScoring';
       const newComposition = compositions[newCompositionName];

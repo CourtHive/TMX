@@ -4,8 +4,8 @@
  */
 import { addVoluntaryConsolation } from 'components/modals/addVoluntaryConsolation';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { tools, drawDefinitionConstants } from 'tods-competition-factory';
 import { editStructureNames } from 'components/modals/editStructureNames';
+import { tools, drawDefinitionConstants } from 'competition-factory';
 import { editGroupNames } from 'components/modals/editGroupNames';
 import { canAddVoluntaryConsolation } from 'courthive-components';
 import { addStructures } from 'components/modals/addStructures';
@@ -15,7 +15,7 @@ import { tournamentEngine } from 'services/factory/engine';
 import { renderDrawView } from './renderDrawView';
 
 // Constants
-import type { DrawDefinition } from 'tods-competition-factory';
+import type { DrawDefinition } from 'competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 

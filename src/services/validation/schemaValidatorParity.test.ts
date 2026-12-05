@@ -3,9 +3,9 @@
  * vite.shared.ts). It must report exactly what ajv's runtime compile of the same schema, with the same options,
  * reports: otherwise precompiling would have changed what the post-import check finds.
  */
-import schema from 'tods-competition-factory/schema/tournament.schema.json';
+import schema from 'competition-factory/schema/tournament.schema.json';
 import precompiled from 'virtual:tournament-schema-validator';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import addFormats from 'ajv-formats';
 import Ajv from 'ajv';

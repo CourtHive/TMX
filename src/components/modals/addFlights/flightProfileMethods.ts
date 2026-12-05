@@ -9,7 +9,7 @@
  * Lives in its own module so it can be tested without importing the modal, which pulls courthive-components.
  */
 import { ATTACH_FLIGHT_PROFILE } from 'constants/mutationConstants';
-import { errorConditionConstants } from 'tods-competition-factory';
+import { errorConditionConstants } from 'competition-factory';
 
 const { EXISTING_DRAW_DEFINITIONS, EXISTING_PROFILE } = errorConditionConstants;
 

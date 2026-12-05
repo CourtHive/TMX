@@ -13,7 +13,7 @@
  * stay in `electron.vite.config.ts`; web-specific ones (dev server, vitest)
  * stay in `vite.config.ts`.
  */
-import { version as factoryVersion } from 'tods-competition-factory';
+import { version as factoryVersion } from 'competition-factory';
 import EnvironmentPlugin from 'vite-plugin-environment';
 // Deliberately WITHOUT an `with { type: 'json' }` attribute. Vite's own config
 // loader emits an advisory warning asking for one, but this file is also loaded
@@ -31,7 +31,7 @@ import path from 'path';
 // newer deployments (`src/services/version/checkTmxVersion.ts`) AND so the
 // factory-mismatch check can tell whether a refresh would actually resolve a
 // client/server engine mismatch (`src/services/version/checkFactoryVersion.ts`).
-// `factoryVersion` is the `tods-competition-factory` build bundles — the same
+// `factoryVersion` is the `competition-factory` build bundles — the same
 // version its runtime `version()` returns — so a client can compare "what a
 // refresh would load" against the server's running engine.
 //
@@ -131,7 +131,7 @@ export function buildSchemaValidatorSource(): { source: string; schemaPath: stri
   const Ajv = require('ajv').default;
   const addFormats = require('ajv-formats').default;
   const standaloneCode = require('ajv/dist/standalone').default;
-  const schemaPath = require.resolve('tods-competition-factory/schema/tournament.schema.json');
+  const schemaPath = require.resolve('competition-factory/schema/tournament.schema.json');
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
   const ajv = new Ajv({ allowUnionTypes: true, allErrors: true, inlineRefs: false, code: { source: true, esm: true } });

@@ -3,7 +3,7 @@
  * source.roundNumber decides nothing (CA, 2026-10-23). Classic TMX conversions carry WINNER. Every shape of the same
  * link must hydrate as the same POSITION edge, with the same qualifyingPositions on its qualifying node.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { hydrateTopology } from './hydrateTopology';
 import { describe, expect, it } from 'vitest';
 

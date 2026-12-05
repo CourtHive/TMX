@@ -21,7 +21,7 @@ import { removeAllChildNodes } from 'services/dom/transformers';
 import { getTopologyControlItems } from './eventControlItems';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import {
   journeyStepsFromMatchUps,
   playoffGenerationParams,

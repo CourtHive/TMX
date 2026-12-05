@@ -1,5 +1,5 @@
 // constants and types
-import { RankedPlan } from 'tods-competition-factory';
+import { RankedPlan } from 'competition-factory';
 
 // Deterministic identity for a ranked plan — used to pin a plan
 // into the consideration lane and to detect when a previously

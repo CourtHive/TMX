@@ -1,4 +1,4 @@
-import { factoryConstants, scoreGovernor } from 'tods-competition-factory';
+import { factoryConstants, scoreGovernor } from 'competition-factory';
 
 const CHECK_OUT_LOCKED = new Set<string>([
   ...factoryConstants.activeMatchUpStatuses,
