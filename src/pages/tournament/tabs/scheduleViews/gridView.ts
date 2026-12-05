@@ -3435,8 +3435,10 @@ function resolveCatalogSend(matchUpId: string, courtId: string) {
   const grid = buildDateGrid(currentDate);
   const column = grid.columns.find((c) => c.courtId === courtId);
   if (!column) return;
+  const tournamentId = tournamentEngine.getTournamentId();
+  if (!tournamentId) return;
   const reserved = new Set(
-    getReservedCellsForDate(currentDate, tournamentEngine.getTournamentId())
+    getReservedCellsForDate(currentDate, tournamentId)
       .filter((cell) => cell.courtId === courtId)
       .map((cell) => Number(cell.courtOrder)),
   );
