@@ -182,7 +182,7 @@ describe('open places from getEventEntrySpace', () => {
     });
     expect(openSlotsMessage(plan)).toEqual({
       key: 'entries.promoteAlternates.openSlotsHeld',
-      values: { limit: 10, accepted: 6, open: 4, drawPositions: 16, qualifiers: 4, wildcards: 2 },
+      values: { limit: 10, accepted: 6, open: 4, drawPositions: 16, qualifierPositions: 4, wildcards: 2 },
     });
   });
 

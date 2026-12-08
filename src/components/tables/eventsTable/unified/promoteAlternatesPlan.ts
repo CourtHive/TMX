@@ -150,7 +150,7 @@ export function openSlotsMessage(plan: PromotionPlan): { key: string; values?: R
       values: {
         ...values,
         drawPositions: plan.drawPositions,
-        qualifiers: plan.qualifierPositions ?? 0,
+        qualifierPositions: plan.qualifierPositions ?? 0,
         wildcards: plan.wildcardPositions ?? 0,
       },
     };

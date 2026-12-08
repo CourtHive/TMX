@@ -87,6 +87,35 @@ describe('drawFormModel — ATTACH_QUALIFYING with qualifying targets', () => {
     expect(view.derivedValues.qualifiersCount).toBe(4);
   });
 
+  it('the ceiling is what the factory accepts and the room left allows: vacated positions count', () => {
+    const mode = (fed: QualifyingTarget) =>
+      resolveDrawFormMode({ qualifyingTargets: [fed], isQualifying: true, structureId: 'S1', drawId: 'D1', event });
+    // a placed main fed by 4 qualifiers, 8 entrants withdrawn: 12 open positions, 4 owed
+    const vacated = target({
+      feedingStructures: [{ structureId: 'Q', structureName: 'Qualifying', qualifiersCount: 4, placeholder: false }],
+      unfilledPositionsCount: 12,
+      availableQualifiersCount: 8,
+      promisedQualifiers: 4,
+      remainingCapacity: 8,
+    });
+    let view = drawFormModel(mode(vacated), { [QUALIFIERS_COUNT]: 40 });
+    expect(view.derivedValues.maxQualifiers).toBe(8);
+    expect(view.derivedValues.qualifiersCount).toBe(8);
+
+    // 3 direct entrants still to place keep their positions: the room left is the smaller
+    view = drawFormModel(mode({ ...vacated, remainingCapacity: 5 }), { [QUALIFIERS_COUNT]: 40 });
+    expect(view.derivedValues.maxQualifiers).toBe(5);
+
+    // the factory accepting fewer than the room left bounds it instead
+    view = drawFormModel(mode({ ...vacated, availableQualifiersCount: 2 }), { [QUALIFIERS_COUNT]: 40 });
+    expect(view.derivedValues.maxQualifiers).toBe(2);
+    expect(view.derivedValues.qualifiersCount).toBe(2);
+
+    // a closed round is not offered
+    view = drawFormModel(mode({ ...vacated, remainingCapacity: 0, availableQualifiersCount: 0 }), {});
+    expect(view.derivedValues.qualifyingTargets).toEqual([]);
+  });
+
   it('an explicit maxQualifiers on the mode still wins', () => {
     const mode = {
       ...resolveDrawFormMode({

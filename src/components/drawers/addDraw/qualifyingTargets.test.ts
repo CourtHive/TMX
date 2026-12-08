@@ -82,19 +82,38 @@ describe('qualifyingTargets', () => {
     expect(targetOptionLabel(fed, t)).toBe('targetRoundOption:total=64,open=40,round=1');
   });
 
-  it('offers no more than the factory accepts: a round its qualifying structures already fill is closed', () => {
-    // participants placed, the round's 8 qualifier positions all owed by the structures feeding it
-    const closed = target({ roundNumber: 1, remainingCapacity: 4, availableQualifiersCount: 0 });
-    // 4 qualifier positions are fed by nobody: a parallel structure may take those, whatever else is open
-    const shared = target({ roundNumber: 2, remainingCapacity: 12, availableQualifiersCount: 4 });
-    // the factory would accept more than there is room for today: a filled position is still not room
-    const filled = target({ roundNumber: 3, remainingCapacity: 2, availableQualifiersCount: 16 });
-    expect([closed, shared, filled].map(offeredQualifiers)).toEqual([0, 4, 2]);
-    expect(targetsWithCapacity([closed, shared, filled])).toEqual([shared, filled]);
-    expect(clampToTarget(8, shared)).toBe(4);
-    expect(clampToTarget(8, filled)).toBe(2);
-    expect(targetOptionLabel(shared, t)).toBe('targetRoundOption:total=32,open=4,round=2');
-    expect(targetNotice(shared, t)).toBe('noFeeders:round=2 targetCapacity:open=4,total=32,round=2');
+  it('offers no more than the factory accepts, nor than the room left today', () => {
+    // a 32 main fed by a qualifying sending 4, participants placed, 8 direct entrants withdrawn: 4 qualifier positions
+    // and 8 vacated ones are open, 4 of them owed. Vacated positions are room: 8 offered, as the attach accepts
+    const vacated = target({
+      feedingStructures: [{ structureId: 'q', structureName: 'Qualifying', qualifiersCount: 4, placeholder: false }],
+      unfilledPositionsCount: 12,
+      availableQualifiersCount: 8,
+      structuralCapacity: 28,
+      promisedQualifiers: 4,
+      remainingCapacity: 8,
+      owedQualifiers: 4,
+    });
+    expect(offeredQualifiers(vacated)).toBe(8);
+    expect(clampToTarget(40, vacated)).toBe(8);
+    expect(targetOptionLabel(vacated, t)).toBe('targetRoundOption:total=32,open=8,round=1');
+
+    // the same round with 3 direct entrants still to place: they keep their positions, so the room left is smaller
+    const unplaced = { ...vacated, unplacedDirectEntriesCount: 3, remainingCapacity: 5 };
+    expect(offeredQualifiers(unplaced)).toBe(5);
+    expect(clampToTarget(8, unplaced)).toBe(5);
+
+    // the round's qualifying structures would fill every open position: closed
+    const closed = { ...vacated, unfilledPositionsCount: 4, remainingCapacity: 0, availableQualifiersCount: 0 };
+    expect(offeredQualifiers(closed)).toBe(0);
+
+    // whichever is smaller bounds the offer
+    const accepts = target({ remainingCapacity: 6, availableQualifiersCount: 2 });
+    expect(offeredQualifiers(accepts)).toBe(2);
+    expect(clampToTarget(8, accepts)).toBe(2);
+    expect(targetNotice(accepts, t)).toBe('noFeeders:round=1 targetCapacity:open=2,total=32,round=1');
+
+    expect(targetsWithCapacity([closed, vacated, unplaced, accepts])).toEqual([vacated, unplaced, accepts]);
     // a target read before the factory reported the count is offered as it was
     expect(offeredQualifiers(target({ remainingCapacity: 8 }))).toBe(8);
   });

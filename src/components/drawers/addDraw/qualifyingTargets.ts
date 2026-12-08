@@ -14,8 +14,10 @@ import type { Translate } from 'i18n';
  * so the drawer's model and a node test can both use it.
  *
  * `availableQualifiersCount` is what the factory's attach accepts: in a round already fed, once participants are
- * placed, only the round's qualifier positions its feeding structures will not fill, and none once they all are (a
- * filled round is closed). The offer is never more than that, so the menu offers exactly what the factory takes.
+ * placed, the round's open positions (qualifier positions not yet filled, and positions vacated since) less the
+ * qualifiers its feeding structures have yet to send; none once they would fill them all (a filled round is closed).
+ * The offer is the smaller of that and `remainingCapacity`, which also keeps room for unplaced direct entries, so the
+ * menu never offers more than the factory takes.
  */
 export type QualifyingTarget = {
   roundNumber: number;
