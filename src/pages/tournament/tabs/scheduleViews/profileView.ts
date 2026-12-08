@@ -23,6 +23,7 @@ import { getAttachedSchedulingPolicy } from './schedulingPolicyChoices';
 import { getScheduleDateRange } from '../scheduleUtils';
 import { openCapacityPopover } from './capacityPopover';
 import { profileRoundCatalog } from './profileRoundCatalog';
+import { roundDependencyKey } from './roundDependencyKey';
 import { openApplyGridModal } from './applyGridModal';
 import { hiddenCourtIds } from './visibilityState';
 import { scheduleToast } from './scheduleToast';
@@ -295,13 +296,10 @@ function buildDependencyAdapter(tournamentId: string): DependencyAdapter {
   const { matchUps } = competitionEngine.allCompetitionMatchUps({ inContext: true }) || {};
   const { matchUpDependencies } = competitionEngine.getMatchUpDependencies({ matchUps }) || {};
 
-  // Build matchUpId → roundKeyString index
+  // Build matchUpId → roundKeyString index (a round robin round is keyed by its container, as the catalog is)
   const matchUpToRoundKey = new Map<string, string>();
   for (const mu of matchUps ?? []) {
-    const key = [(mu as any).tournamentId || tournamentId, mu.eventId, mu.drawId, mu.structureId, mu.roundNumber].join(
-      '|',
-    );
-    matchUpToRoundKey.set(mu.matchUpId, key);
+    matchUpToRoundKey.set(mu.matchUpId, roundDependencyKey(mu as any, tournamentId));
   }
 
   // Build round-level dependency map
