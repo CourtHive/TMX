@@ -12,6 +12,10 @@ import type { Translate } from 'i18n';
  * a position holding a participant or a BYE is not room (CA, 2026-10-09), so a main whose positions
  * are all filled offers no qualifying until one is freed. Nothing here touches the DOM or the engine,
  * so the drawer's model and a node test can both use it.
+ *
+ * `availableQualifiersCount` is what the factory's attach accepts: in a round already fed, once participants are
+ * placed, only the round's qualifier positions its feeding structures will not fill, and none once they all are (a
+ * filled round is closed). The offer is never more than that, so the menu offers exactly what the factory takes.
  */
 export type QualifyingTarget = {
   roundNumber: number;
@@ -26,11 +30,21 @@ export type QualifyingTarget = {
   reservedQualifiers: number;
   structuralCapacity: number;
   remainingCapacity: number;
+  /** The most qualifiers the factory's attach accepts into this round. */
+  availableQualifiersCount?: number;
 };
+
+/**
+ * The qualifiers a new qualifying structure may send into the round: the open positions it could take today, and no
+ * more than the factory's attach accepts. Zero when the round is closed.
+ */
+export function offeredQualifiers(target: QualifyingTarget): number {
+  return Math.max(0, Math.min(target.remainingCapacity, target.availableQualifiersCount ?? target.remainingCapacity));
+}
 
 /** Rounds with at least one open position a new qualifier could take. */
 export function targetsWithCapacity(targets?: QualifyingTarget[]): QualifyingTarget[] {
-  return (targets ?? []).filter((target) => target.remainingCapacity > 0);
+  return (targets ?? []).filter((target) => offeredQualifiers(target) > 0);
 }
 
 /** The target the operator chose, or the first round still open when nothing (valid) was chosen. */
@@ -42,11 +56,12 @@ export function selectTarget(
   return targets.find((target) => target.roundNumber === round) ?? targets[0];
 }
 
-/** Clamp a requested qualifiers count into [1, remainingCapacity]; with no target the request stands (floored at 1). */
+/** Clamp a requested qualifiers count into [1, offered]; with no target the request stands (floored at 1). */
 export function clampToTarget(requested: number, target?: QualifyingTarget): number {
   const floor = Math.max(1, Number.isFinite(requested) ? requested : 1);
-  if (!target || target.remainingCapacity <= 0) return floor;
-  return Math.min(floor, target.remainingCapacity);
+  const offered = target ? offeredQualifiers(target) : 0;
+  if (offered <= 0) return floor;
+  return Math.min(floor, offered);
 }
 
 /** Real (non-placeholder) structures already feeding the target, oldest first as the links list them. */
@@ -58,7 +73,7 @@ export function feedersOf(target: QualifyingTarget): QualifyingTarget['feedingSt
 export function targetOptionLabel(target: QualifyingTarget, t: Translate): string {
   return t('drawers.addDraw.targetRoundOption', {
     total: target.drawPositionsCount,
-    open: target.remainingCapacity,
+    open: offeredQualifiers(target),
     round: target.roundNumber,
   });
 }
@@ -67,7 +82,7 @@ export function targetOptionLabel(target: QualifyingTarget, t: Translate): strin
 export function targetNotice(target: QualifyingTarget, t: Translate): string {
   const feeders = feedersOf(target);
   const room = t('drawers.addDraw.targetCapacity', {
-    open: target.remainingCapacity,
+    open: offeredQualifiers(target),
     total: target.drawPositionsCount,
     round: target.roundNumber,
   });

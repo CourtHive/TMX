@@ -4,7 +4,9 @@ import {
   composeEntryChanges,
   entryChangeMethods,
   qualifyingPathMethods,
+  qualifyingPools,
   withEntryChanges,
+  withQualifyingPaths,
 } from './acceptanceEntries';
 import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
@@ -252,5 +254,63 @@ describe('qualifyingPathMethods (CA, 2026-11-18)', () => {
     expect(qualifyingPathMethods('e1', [])).toEqual([]);
     // one structure into a later round is routing all the same
     expect(qualifyingPathMethods('e1', [band('Qualifying', 3, 1, ['a'])])).toHaveLength(1);
+  });
+});
+
+describe('shared qualifying pools: parallel structures into one MAIN round', () => {
+  const pool = (structureNames: string[], roundTarget: number, entryStageSequence: number, ids: string[]) => ({
+    structureName: structureNames.join(' + '),
+    participantIds: ids,
+    entryStageSequence,
+    structureNames,
+    roundTarget,
+  });
+  const qualifier = (participantId: string) => entry(participantId, 'DIRECT_ACCEPTANCE', 'QUALIFYING');
+
+  it('a lone shared pool into round 1 routes nothing: its entries are left as they are', () => {
+    const shared = pool(['Q North', 'Q South'], 1, 1, ['a', 'b', 'c']);
+    expect(qualifyingPathMethods('e1', [shared])).toEqual([]);
+    const entries = ['a', 'b', 'c'].map(qualifier);
+    expect(withQualifyingPaths(entries, [shared])).toBe(entries);
+  });
+
+  it('a shared pool beside another pool: one path per pool, each entry written once', () => {
+    const assignments = [pool(['Stronger'], 3, 1, ['a']), pool(['Q North', 'Q South'], 1, 1, ['b', 'c'])];
+    expect(qualifyingPathMethods('e1', assignments)).toEqual([
+      {
+        method: 'setEntryQualifyingPath',
+        params: { eventId: 'e1', participantIds: ['a'], roundTarget: 3, entryStageSequence: 1 },
+      },
+      {
+        method: 'setEntryQualifyingPath',
+        params: { eventId: 'e1', participantIds: ['b', 'c'], roundTarget: 1, entryStageSequence: 1 },
+      },
+    ]);
+    expect(withQualifyingPaths(['a', 'b', 'c'].map(qualifier), assignments)).toEqual([
+      { ...qualifier('a'), roundTarget: 3, entryStageSequence: 1 },
+      { ...qualifier('b'), roundTarget: 1, entryStageSequence: 1 },
+      { ...qualifier('c'), roundTarget: 1, entryStageSequence: 1 },
+    ]);
+  });
+
+  it('assignments naming the same path are one pool: the names joined, no entry twice', () => {
+    const pools = qualifyingPools([
+      pool(['Q North'], 1, 1, ['a', 'b']),
+      pool(['Q South'], 1, 1, ['b', 'c']),
+      pool(['Pre'], 1, 2, ['a', 'd']),
+    ]);
+    expect(pools).toEqual([
+      pool(['Q North', 'Q South'], 1, 1, ['a', 'b', 'c']),
+      // an entry already in a pool is not given a second path
+      pool(['Pre'], 1, 2, ['d']),
+    ]);
+    // two cards of one pool into round 1 are not routing
+    expect(qualifyingPathMethods('e1', pools.slice(0, 1))).toEqual([]);
+  });
+
+  it('an assignment without structureNames is its one card', () => {
+    expect(
+      qualifyingPools([{ structureName: 'Qualifying', roundTarget: 1, entryStageSequence: 1, participantIds: ['a'] }]),
+    ).toEqual([pool(['Qualifying'], 1, 1, ['a'])]);
   });
 });

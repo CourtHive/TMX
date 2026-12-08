@@ -8,6 +8,7 @@ import { getSeedingAllowance, getSeedingPolicyDefinition, INHERIT } from './seed
 import { editTieFormat } from 'components/overlays/editTieFormat.js/editTieFormat';
 import { getPlayoffDrawProps, getPlayoffGroups } from './playoffGroups';
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { generationRefusalMessage } from './generationRefusal';
 import { getQualifyingOverfill } from './qualifyingDrawSize';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
@@ -316,7 +317,12 @@ function handleQualifyingStructure(params: {
     const postMutation = (result: any) => {
       // the factory refuses a qualifying that would overfill its round (QUALIFYING_CAPACITY_EXCEEDED)
       const failure = result?.error ?? result?.results?.find((r: any) => r?.error)?.error;
-      if (failure) tmxToast({ message: failure.message ?? t('common.error'), intent: 'is-danger' });
+      if (failure)
+        tmxToast({
+          message: generationRefusalMessage({ error: failure, info: result?.info }),
+          intent: 'is-danger',
+          pauseOnHover: true,
+        });
       if (result.success && automated && qualifyingStructureId) {
         const positionResult = tournamentEngine.automatedPositioning({
           structureId: qualifyingStructureId,
@@ -348,7 +354,7 @@ function handleQualifyingStructure(params: {
     };
     mutationRequest({ methods, callback: postMutation });
   } else {
-    tmxToast({ message: generationResult.error?.message ?? t('common.error'), intent: 'is-danger' });
+    tmxToast({ message: generationRefusalMessage(generationResult), intent: 'is-danger', pauseOnHover: true });
     if (isFunction(callback)) callback(generationResult);
   }
 }

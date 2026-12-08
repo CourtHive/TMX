@@ -10,6 +10,7 @@ import { isSchedulingAmbiguity } from 'functions/isSchedulingAmbiguity';
 import { selectParticipant } from 'components/modals/selectParticipant';
 import { positionActionConstants, tools } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { tmxToast } from 'services/notifications/tmxToast';
 import { tipster } from 'components/popovers/tipster';
 import { validators } from 'courthive-components';
 import { t } from 'i18n';
@@ -36,6 +37,20 @@ const actionLabels: Record<string, string> = {
   VIEW_PLAYER_JOURNEY: 'See participant journey',
   WITHDRAW: 'Withdraw participant',
 };
+
+/**
+ * A position action the factory refused: the director is told why, in the factory's words (a participant positioned
+ * in another qualifying structure feeding the same round, for one). `notified` marks a refusal already shown.
+ */
+function refused(result: any): void {
+  if (!result?.error || result.notified) return;
+  const info = typeof result.info === 'string' ? result.info : undefined;
+  tmxToast({
+    message: [result.error.message ?? t('common.error'), info].filter(Boolean).join(': '),
+    intent: 'is-danger',
+    pauseOnHover: true,
+  });
+}
 
 export function selectPositionAction({
   pointerEvent,
@@ -88,7 +103,7 @@ function noChoiceAction({ action, callback }: { action: any; callback: () => voi
       promptByeScheduling({ onChoice: (preserveScheduling) => dispatch({ ...action.payload, preserveScheduling }) });
       return undefined;
     }
-    return console.log({ result });
+    return refused(result);
   };
 
   dispatch(action.payload);
@@ -96,7 +111,7 @@ function noChoiceAction({ action, callback }: { action: any; callback: () => voi
 
 function seedCascadeAction({ action, callback }: { action: any; callback: () => void }) {
   const postMutation = (result: any) => {
-    if (!result.success) return console.log({ result });
+    if (!result.success) return refused(result);
 
     const vacatedDrawPosition = result.results?.[0]?.vacatedDrawPosition;
     callback();
@@ -134,7 +149,7 @@ function followToStructure({ action }: { action: any }) {
 
 function assignParticipant({ action, callback }: { action: any; callback: () => void }) {
   const onSelection = (params: any) => {
-    const postMutation = (result: any) => (result.success ? callback() : console.log({ result }));
+    const postMutation = (result: any) => (result.success ? callback() : refused(result));
     const methods = [
       {
         params: { ...action.payload, ...params },
@@ -154,7 +169,7 @@ function assignSeed({ target, action, callback }: { target: HTMLElement; action:
     if (e?.key === 'Enter') {
       const seedValue = (e.target as HTMLInputElement).value;
       if (tools.isConvertableInteger(seedValue)) {
-        const postMutation = (result: any) => (result.success ? callback() : console.log({ result }));
+        const postMutation = (result: any) => (result.success ? callback() : refused(result));
         const methods = [
           {
             params: { ...action.payload, seedValue },
@@ -188,7 +203,7 @@ function assignNickname({ target, action, callback }: { target: HTMLElement; act
   function onKeyDown(e: KeyboardEvent) {
     if (e?.key === 'Enter') {
       const participantOtherName = (e.target as HTMLInputElement).value || undefined;
-      const postMutation = (result: any) => (result.success ? callback() : console.log({ result }));
+      const postMutation = (result: any) => (result.success ? callback() : refused(result));
       const methods = [
         {
           params: { ...action.payload, participantOtherName },

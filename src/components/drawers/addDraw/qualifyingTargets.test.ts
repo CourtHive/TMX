@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clampToTarget,
   feedersOf,
+  offeredQualifiers,
   selectTarget,
   targetNotice,
   targetOptionLabel,
@@ -79,5 +80,22 @@ describe('qualifyingTargets', () => {
       'alreadyFed:round=1,feederNames=Qualifying (16),count=16 targetCapacity:open=40,total=64,round=1',
     );
     expect(targetOptionLabel(fed, t)).toBe('targetRoundOption:total=64,open=40,round=1');
+  });
+
+  it('offers no more than the factory accepts: a round its qualifying structures already fill is closed', () => {
+    // participants placed, the round's 8 qualifier positions all owed by the structures feeding it
+    const closed = target({ roundNumber: 1, remainingCapacity: 4, availableQualifiersCount: 0 });
+    // 4 qualifier positions are fed by nobody: a parallel structure may take those, whatever else is open
+    const shared = target({ roundNumber: 2, remainingCapacity: 12, availableQualifiersCount: 4 });
+    // the factory would accept more than there is room for today: a filled position is still not room
+    const filled = target({ roundNumber: 3, remainingCapacity: 2, availableQualifiersCount: 16 });
+    expect([closed, shared, filled].map(offeredQualifiers)).toEqual([0, 4, 2]);
+    expect(targetsWithCapacity([closed, shared, filled])).toEqual([shared, filled]);
+    expect(clampToTarget(8, shared)).toBe(4);
+    expect(clampToTarget(8, filled)).toBe(2);
+    expect(targetOptionLabel(shared, t)).toBe('targetRoundOption:total=32,open=4,round=2');
+    expect(targetNotice(shared, t)).toBe('noFeeders:round=2 targetCapacity:open=4,total=32,round=2');
+    // a target read before the factory reported the count is offered as it was
+    expect(offeredQualifiers(target({ remainingCapacity: 8 }))).toBe(8);
   });
 });

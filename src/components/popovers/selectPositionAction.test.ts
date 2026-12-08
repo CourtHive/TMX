@@ -1,8 +1,9 @@
 import { defined, itemStructure } from 'functions/testing/defined';
-import { mocksEngine, positionActionConstants, policyConstants } from 'competition-factory';
+import { errorConditionConstants, mocksEngine, positionActionConstants, policyConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { selectPositionAction } from './selectPositionAction';
 import { tournamentEngine } from 'services/factory/engine';
+import { tmxToast } from 'services/notifications/tmxToast';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { tipster } from './tipster';
 
@@ -12,6 +13,7 @@ vi.mock('components/popovers/byeSchedulingPrompt', () => ({ promptByeScheduling:
 vi.mock('components/tables/common/navigateToEvent', () => ({ navigateToEvent: vi.fn() }));
 vi.mock('components/modals/selectParticipant', () => ({ selectParticipant: vi.fn() }));
 vi.mock('services/mutation/mutationRequest', () => ({ mutationRequest: vi.fn() }));
+vi.mock('services/notifications/tmxToast', () => ({ tmxToast: vi.fn() }));
 vi.mock('components/popovers/tipster', () => ({ tipster: vi.fn() }));
 vi.mock('courthive-components', () => ({ validators: {} }));
 vi.mock('i18n', () => ({ t: (key: string) => key }));
@@ -85,4 +87,18 @@ it('does not offer seed removal when the factory policy disables it', () => {
   expect(actions.some(({ type }) => type === REMOVE_SEED)).toBe(false);
   expect(options.some(({ option }) => option === removeSeedLabel)).toBe(false);
   expect(mutationRequest).not.toHaveBeenCalled();
+});
+
+it('shows the factory\u2019s reason when a position action is refused, and not twice when already shown', () => {
+  const { PARTICIPANT_IN_OTHER_QUALIFYING_STRUCTURE } = errorConditionConstants;
+  const { options, callback } = openMenu();
+  options.find(({ option }) => option === removeSeedLabel).onClick();
+  const request: any = vi.mocked(mutationRequest).mock.calls[0][0];
+  request.callback({ error: PARTICIPANT_IN_OTHER_QUALIFYING_STRUCTURE });
+  expect(callback).not.toHaveBeenCalled();
+  expect(vi.mocked(tmxToast).mock.calls.map(([toast]) => toast.message)).toEqual([
+    PARTICIPANT_IN_OTHER_QUALIFYING_STRUCTURE.message,
+  ]);
+  request.callback({ error: { message: 'Please refresh' }, notified: true });
+  expect(tmxToast).toHaveBeenCalledTimes(1);
 });

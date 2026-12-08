@@ -2409,6 +2409,12 @@
       "targetRound": "Target round",
       "targetRoundOption": "Round {{round}} — {{open}} of {{total}} positions open",
       "targetCapacity": "Round {{round}} can still take {{open}} of its {{total}} positions.",
+      "qualifyingGroupMethod": "Qualifying distribution",
+      "qualifyingGroupSeeded": "Seeded",
+      "qualifyingGroupRandom": "Random",
+      "qualifyingGroupOperator": "Operator",
+      "qualifyingGroupHelp": "How the qualifying structures that feed the same round share their entries. Seeded orders them by {{scaleName}}; Operator leaves each structure for you to fill.",
+      "qualifyingGroupNoScale": "How the qualifying structures that feed the same round share their entries. Seeded is not available: no qualifying entry has a value for the active rating scale. Operator leaves each structure for you to fill.",
       "alreadyFed": "Round {{round}} is already fed by {{feederNames}}: {{count}} qualifiers promised.",
       "noFeeders": "No qualifying structure feeds round {{round}} yet.",
       "qualifying": "Qualifying"
@@ -2960,6 +2966,9 @@
       },
       "actionOptions": {
         "assignParticipants": "Assign participants",
+        "selectForStructure": "Select participants for {{structureName}} (up to {{count}})",
+        "noUnplacedParticipants": "No unplaced participants are available for this structure",
+        "noPositionAssignments": "No position assignments generated",
         "editScorecard": "Edit scorecard",
         "editScoring": "Edit {{name}} scoring",
         "removeStructure": "Remove structure",

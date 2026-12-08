@@ -148,17 +148,51 @@ export function entryChangeMethods(eventId: string, changes: EntryChange[] = [],
   }));
 }
 
-/** A band of the QUALIFYING acceptance list, as the topology builder assigns it: who plays which qualifying card. */
+/**
+ * A band of the QUALIFYING acceptance list, as the topology builder assigns it: a pool of entries and the path they
+ * take. A pool is one qualifying card's entries or, for parallel cards into the same MAIN round, the entries they
+ * share: `structureNames` then lists each card and `structureName` joins them (`Qualifying 1 + Qualifying 2`). The
+ * assignment does not say which entry plays which card; that is decided when the draw is generated.
+ */
 export type QualifyingPathAssignment = {
   participantIds: string[];
   entryStageSequence: number;
+  structureNames?: string[];
   structureName: string;
   roundTarget: number;
 };
 
-/** Whether the bands route their entries: more than one, or one into a MAIN round after the first. */
-function routesQualifying(assignments: QualifyingPathAssignment[]): boolean {
-  return assignments.length > 1 || assignments.some(({ roundTarget }) => roundTarget > 1);
+/**
+ * The assignments as pools: one per path (MAIN round and stage sequence), each entry once. The builder gives one
+ * assignment per pool; assignments that name the same path are the same pool, and are read as one.
+ */
+export function qualifyingPools(assignments: QualifyingPathAssignment[] = []): QualifyingPathAssignment[] {
+  const pools = new Map<string, QualifyingPathAssignment>();
+  const assigned = new Set<string>();
+  for (const assignment of assignments) {
+    const key = `${assignment.roundTarget}:${assignment.entryStageSequence}`;
+    const structureNames = assignment.structureNames ?? [assignment.structureName];
+    const pool = pools.get(key);
+    const names = [...new Set([...(pool?.structureNames ?? []), ...structureNames])];
+    const participantIds = assignment.participantIds.filter((participantId) => !assigned.has(participantId));
+    participantIds.forEach((participantId) => assigned.add(participantId));
+    pools.set(key, {
+      participantIds: [...(pool?.participantIds ?? []), ...participantIds],
+      entryStageSequence: assignment.entryStageSequence,
+      roundTarget: assignment.roundTarget,
+      structureName: names.join(' + '),
+      structureNames: names,
+    });
+  }
+  return [...pools.values()];
+}
+
+/**
+ * Whether the pools route their entries: more than one, or one into a MAIN round after the first. A lone pool into
+ * round 1 (one qualifying structure, or parallel ones sharing it) needs no path.
+ */
+function routesQualifying(pools: QualifyingPathAssignment[]): boolean {
+  return pools.length > 1 || pools.some(({ roundTarget }) => roundTarget > 1);
 }
 
 /**
@@ -167,9 +201,10 @@ function routesQualifying(assignments: QualifyingPathAssignment[]): boolean {
  * and a stronger field of 16 for R3 beside a weaker 32 for R1 reads as 48 entries for one structure of 32.
  */
 export function withQualifyingPaths(entries: any[], assignments: QualifyingPathAssignment[] = []): any[] {
-  if (!routesQualifying(assignments)) return entries;
+  const pools = qualifyingPools(assignments);
+  if (!routesQualifying(pools)) return entries;
   const paths = new Map(
-    assignments.flatMap(({ participantIds, roundTarget, entryStageSequence }) =>
+    pools.flatMap(({ participantIds, roundTarget, entryStageSequence }) =>
       participantIds.map((participantId) => [participantId, { roundTarget, entryStageSequence }] as const),
     ),
   );
@@ -190,8 +225,9 @@ export function qualifyingPathMethods(
   assignments: QualifyingPathAssignment[] = [],
   flightDrawId?: string | null,
 ): any[] {
-  if (!routesQualifying(assignments)) return [];
-  return assignments
+  const pools = qualifyingPools(assignments);
+  if (!routesQualifying(pools)) return [];
+  return pools
     .filter(({ participantIds }) => participantIds.length)
     .map(({ participantIds, roundTarget, entryStageSequence }) => ({
       method: SET_ENTRY_QUALIFYING_PATH,

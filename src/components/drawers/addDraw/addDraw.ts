@@ -12,7 +12,7 @@ import { getDrawFormRelationships } from './getDrawFormRelationships';
 import { informModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { mountRotatingFormatFields } from './rotatingFormatFields';
-import { parallelQualifyingRefusal } from './generationRefusal';
+import { qualifyingScaleAttributes } from './qualifyingScale';
 import { drawDefinitionConstants } from 'competition-factory';
 import { getDrawTypeInfoKey } from './drawTypeDescriptions';
 import { tournamentEngine } from 'services/factory/engine';
@@ -24,6 +24,12 @@ import { submitDrawParams } from './submitDrawParams';
 import { generateDraw } from './generateDraw';
 import { context } from 'services/context';
 import { t, translate } from 'i18n';
+import {
+  hasParallelQualifying,
+  qualifyingDistribution,
+  qualifyingGroupMethodItem,
+  type QualifyingDistribution,
+} from './qualifyingDistribution';
 
 const WARNING_INTENT = 'is-warning';
 const ROTATING_CONFIG_ERROR = 'rotatingPartners.creation.configError';
@@ -47,6 +53,7 @@ import {
   NONE,
   QUALIFIERS_COUNT,
   QUALIFYING_FIRST,
+  QUALIFYING_GROUP_METHOD,
   QUALIFYING_TARGET_ROUND,
   RIGHT,
   STRUCTURE_NAME,
@@ -108,9 +115,12 @@ export function addDraw({
   let rotatingFields: ReturnType<typeof mountRotatingFormatFields> | undefined;
   let inputs: any;
   let roundProfileEditor: RoundProfileEditorController | undefined;
+  let distributionField: ReturnType<typeof mountQualifyingDistributionField> | undefined;
   const content = (elem: HTMLElement) => {
     inputs = renderForm(elem, items, relationships);
     attachDrawTypeHelp(inputs);
+    // a template with parallel qualifying structures: how their shared pool of entries is distributed
+    distributionField = mountQualifyingDistributionField({ target: elem, event, drawTypeInput: inputs[DRAW_TYPE] });
     attachTargetRoundSync({ inputs, qualifyingTargets: openTargets });
 
     // LUCKY_DRAW: bespoke chained-input round-profile editor mounted after the
@@ -211,9 +221,11 @@ export function addDraw({
       inputs[DRAW_TYPE]?.options?.[inputs[DRAW_TYPE].selectedIndex]?.getAttribute?.('value') ||
       inputs[DRAW_TYPE]?.value;
     if (selectedDrawType?.startsWith(TOPOLOGY_TEMPLATE_PREFIX)) {
+      // read while the drawer still holds the form
+      const distribution = distributionField?.read();
       context.drawer.close();
       const templateName = selectedDrawType.slice(TOPOLOGY_TEMPLATE_PREFIX.length);
-      generateFromTopologyTemplate({ templateName, eventId, drawId, callback });
+      generateFromTopologyTemplate({ templateName, eventId, drawId, callback, distribution });
       return;
     }
     if (!isValid()) {
@@ -328,16 +340,70 @@ function openInBuilderLink({
   return link;
 }
 
+/** The draw type the select holds: a template's is its prefixed name. */
+function selectedDrawType(select?: HTMLSelectElement): string | undefined {
+  return select?.options?.[select.selectedIndex]?.getAttribute('value') || select?.value;
+}
+
+/** Whether the template chosen as the draw type has qualifying structures sharing a MAIN round. */
+function templateHasParallelQualifying(drawType?: string): boolean {
+  if (!drawType?.startsWith(TOPOLOGY_TEMPLATE_PREFIX)) return false;
+  const template = findTopologyTemplate(drawType.slice(TOPOLOGY_TEMPLATE_PREFIX.length));
+  if (!template) return false;
+  try {
+    const state = { ...template.state, selectedNodeId: null, selectedEdgeId: null };
+    return hasParallelQualifying(topologyToDrawOptions(state).drawOptions);
+  } catch {
+    // a template that does not convert is reported when it is generated
+    return false;
+  }
+}
+
+/**
+ * The distribution method's select, under the form: shown while the chosen draw type is a template whose qualifying
+ * structures share a pool of entries. `read` is the director's choice, or nothing while the field is not shown.
+ */
+function mountQualifyingDistributionField({
+  target,
+  event,
+  drawTypeInput,
+}: {
+  target: HTMLElement;
+  event: any;
+  drawTypeInput?: HTMLSelectElement;
+}): { read: () => QualifyingDistribution | undefined } {
+  const scaleAttributes = qualifyingScaleAttributes(event);
+  const host = document.createElement('div');
+  host.dataset.field = QUALIFYING_GROUP_METHOD;
+  target.appendChild(host);
+  const fieldInputs = renderForm(host, [qualifyingGroupMethodItem({ scaleAttributes, translate })]);
+  const shown = () => templateHasParallelQualifying(selectedDrawType(drawTypeInput));
+  const sync = () => {
+    host.style.display = shown() ? '' : NONE;
+  };
+  drawTypeInput?.addEventListener('change', sync);
+  sync();
+  return {
+    read: () =>
+      shown()
+        ? qualifyingDistribution({ method: fieldInputs[QUALIFYING_GROUP_METHOD]?.value, scaleAttributes })
+        : undefined,
+  };
+}
+
 function generateFromTopologyTemplate({
   templateName,
   eventId,
   drawId,
   callback,
+  distribution,
 }: {
   templateName: string;
   eventId: string;
   drawId?: string;
   callback?: (result: any) => void;
+  /** how parallel qualifying structures share their pool: the director's choice, when the template has them */
+  distribution?: QualifyingDistribution;
 }): void {
   const template = findTopologyTemplate(templateName);
   if (!template) {
@@ -351,17 +417,10 @@ function generateFromTopologyTemplate({
     selectedEdgeId: null,
   };
 
-  // two qualifying chains into one main round cannot generate: say why, in the builder's words
-  const refusal = parallelQualifyingRefusal(state);
-  if (refusal) {
-    tmxToast({ message: refusal.message ?? t('topology.drawFailed'), intent: 'is-danger', pauseOnHover: true });
-    return;
-  }
-
   let drawOptions: any;
   let postGenerationMethods: any[];
   try {
-    const result = topologyToDrawOptions(state);
+    const result = topologyToDrawOptions(state, distribution);
     drawOptions = result.drawOptions;
     postGenerationMethods = result.postGenerationMethods;
   } catch (err: any) {

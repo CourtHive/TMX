@@ -6,6 +6,7 @@ import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
 import { matchUpTypes, tools } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
+import { withEventType } from './withEventType';
 import { t } from 'i18n';
 
 import {
@@ -46,11 +47,6 @@ function eventRatingScales(event: any): string[] | undefined {
   const { participants = [] } = tournamentEngine.getParticipants({ withScaleValues: true }) ?? {};
   return activeRatingScales(participants.filter((participant: any) => entered.has(participant.participantId)));
 }
-
-const withEventType = (event: any, values: any) => ({
-  eventType: event.eventType || SINGLES, // Add eventType from event context
-  ...values.scaleAttributes,
-});
 
 export function addFlights({ eventId, callback }) {
   const event = tournamentEngine.q.event({ eventId });
