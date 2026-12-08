@@ -7,6 +7,7 @@ import { getAutoCourtImageMethod } from 'services/courtSvg/autoCourtImage';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getEntriesNotPlacedNotices } from './entriesNotPlaced';
+import { generationRefusalMessage } from './generationRefusal';
 import { insufficientPositions } from './insufficientPositions';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
@@ -111,7 +112,7 @@ export function generateDraw({
             entries: excess.entries,
             places: excess.places,
           })
-        : result.error?.message || 'Error',
+        : generationRefusalMessage(result),
       intent: IS_WARNING,
       pauseOnHover: true,
       ...(excess && { duration: 12000 }),

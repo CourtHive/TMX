@@ -12,6 +12,7 @@ import { getDrawFormRelationships } from './getDrawFormRelationships';
 import { informModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { mountRotatingFormatFields } from './rotatingFormatFields';
+import { parallelQualifyingRefusal } from './generationRefusal';
 import { drawDefinitionConstants } from 'competition-factory';
 import { getDrawTypeInfoKey } from './drawTypeDescriptions';
 import { tournamentEngine } from 'services/factory/engine';
@@ -349,6 +350,13 @@ function generateFromTopologyTemplate({
     selectedNodeId: null,
     selectedEdgeId: null,
   };
+
+  // two qualifying chains into one main round cannot generate: say why, in the builder's words
+  const refusal = parallelQualifyingRefusal(state);
+  if (refusal) {
+    tmxToast({ message: refusal.message ?? t('topology.drawFailed'), intent: 'is-danger', pauseOnHover: true });
+    return;
+  }
 
   let drawOptions: any;
   let postGenerationMethods: any[];
