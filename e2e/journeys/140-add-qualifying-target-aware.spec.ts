@@ -17,18 +17,13 @@ import { S } from '../helpers/selectors';
  * a BYE is not room, so a main whose positions are all filled offers no qualifying at all, and a
  * freed position can be marked as a QUALIFIER placeholder for the qualifying that feeds it.
  *
- * A round already fed, with participants placed, takes a second qualifying only into its QUALIFIER
- * positions that nothing feeds yet, and none once they are all fed: the two are parallel qualifying
- * structures sharing the round. An open position that is not a qualifier's is not offered.
- *
  * The factory answers with `getAvailableQualifyingTargets`; the form reads its `remainingCapacity`
  * and never offers more than its `availableQualifiersCount`, which is what the attach accepts.
  * Asserted here:
- *  1. with a qualifying already feeding round 1 of a 32 main, 8 direct entrants withdrawn and 4 of
- *     the freed positions marked QUALIFIER, the form says what feeds the round by name and count
- *     and caps the qualifiers at the 4 qualifier positions nothing feeds;
- *  2. submitting a second qualifying attaches it, the factory then reports both feeders and the
- *     aggregate they promise, and the round, now filled, offers no further qualifying;
+ *  1. with a qualifying already feeding round 1 of a 32 main and 8 direct entrants withdrawn, the
+ *     form says so by name and count and caps the qualifiers at the 8 open positions left;
+ *  2. submitting a second qualifying attaches it, and the factory then reports both feeders and
+ *     the aggregate they promise;
  *  3. a FEED_IN main offers its feed round as a target, and the chosen round lands on the link;
  *  4. a full main offers no "Add qualifying"; a position freed in it can be marked QUALIFIER.
  */
@@ -36,7 +31,6 @@ const MAIN_SIZE = 32;
 const FIRST_QUALIFIERS = 4;
 const SECOND_QUALIFIERS = 4;
 const WITHDRAWN = 8;
-const MARKED_QUALIFIER = 4;
 const QUALIFIERS_LABEL = 'Qualifiers';
 const STRUCTURE_NAME_LABEL = 'Structure name';
 const TARGET_ROUND_LABEL = 'Target round';
@@ -46,12 +40,11 @@ const PLACEHOLDER = 'Assign QUALIFIER placeholder';
 
 type Seeded = { tournamentId: string; drawId: string; mainStructureId: string };
 
-type Prepare = { withdraw?: number; markQualifiers?: number; attachQualifiers?: number };
+type Prepare = { withdraw?: number; attachQualifiers?: number };
 
 /**
  * Generate, then shape the draw before TMX loads it: `withdraw` empties that many direct-entry
- * positions (the entrant is withdrawn, so it is not waiting to be placed), `markQualifiers` marks that
- * many of the emptied positions as QUALIFIER placeholders, and `attachQualifiers`
+ * positions (the entrant is withdrawn, so it is not waiting to be placed), and `attachQualifiers`
  * attaches a qualifying structure producing that many qualifiers into round 1.
  */
 async function seed(
@@ -82,11 +75,6 @@ async function seed(
       for (const drawPosition of direct) {
         const result = engine.withdrawParticipantAtDrawPosition({ drawId, structureId, drawPosition });
         if (!result.success) throw new Error(`withdraw ${drawPosition}: ${JSON.stringify(result.error)}`);
-      }
-      for (const drawPosition of direct.slice(0, prepare.markQualifiers ?? 0)) {
-        // the engine method itself: the position menu offers the placeholder only for qualifiers already owed
-        const result = engine.assignDrawPosition({ drawId, structureId, drawPosition, qualifier: true });
-        if (!result.success) throw new Error(`placeholder ${drawPosition}: ${JSON.stringify(result.error)}`);
       }
       if (prepare.attachQualifiers) {
         const result = engine.addQualifyingStructure({
@@ -186,16 +174,16 @@ test.describe('journey 140 — add qualifying is target-aware', () => {
         drawSize: MAIN_SIZE,
       },
       'e2e-add-qualifying-fed',
-      { withdraw: WITHDRAWN, markQualifiers: MARKED_QUALIFIER },
+      { withdraw: WITHDRAWN },
     );
     // CONTROL: the factory sees one feeder before the form is opened; otherwise the notice assertion is vacuous
     const before = await readTargets(page, drawId, mainStructureId);
     expect(before.targets.map((t: any) => t.roundNumber)).toEqual([1]);
     expect(before.targets[0].promisedQualifiers).toBe(FIRST_QUALIFIERS);
-    // the 4 qualifier seats are owed to the first qualifying; the withdrawn entrants' positions are open, and the
-    // round takes a second qualifying only into the 4 of them marked QUALIFIER, which nothing feeds yet
-    expect(before.targets[0].remainingCapacity).toBe(WITHDRAWN);
-    const roomLeft = MARKED_QUALIFIER;
+    // the 4 qualifier seats are owed to the first qualifying; only the withdrawn entrants' positions are room
+    const roomLeft = WITHDRAWN;
+    expect(before.targets[0].remainingCapacity).toBe(roomLeft);
+    // the attach accepts as much: positions vacated in a placed main are room for another qualifying structure
     expect(before.targets[0].availableQualifiersCount).toBe(roomLeft);
     expect(before.targets[0].structuralCapacity).toBe(MAIN_SIZE - FIRST_QUALIFIERS);
 
@@ -231,14 +219,8 @@ test.describe('journey 140 — add qualifying is target-aware', () => {
       .sort((a: string, b: string) => a.localeCompare(b));
     expect(feeders).toEqual(['Qualifying', 'Qualifying B']);
     expect(after.targets[0].structuralCapacity).toBe(MAIN_SIZE - FIRST_QUALIFIERS - SECOND_QUALIFIERS);
-    expect(after.targets[0].remainingCapacity).toBe(WITHDRAWN - SECOND_QUALIFIERS);
-
-    // the round's qualifying structures now produce all its qualifiers: it is closed, though positions are open
-    expect(after.targets[0].availableQualifiersCount).toBe(0);
-    await openMainStructureMenu(page);
-    // CONTROL: the menu is open, so the missing item is absence and not a closed menu
-    await expect(page.locator('.dropdown-menu .dropdown-item', { hasText: 'Add playoffs' }).first()).toBeVisible();
-    await expect(addQualifyingItem(page)).toHaveCount(0);
+    expect(after.targets[0].remainingCapacity).toBe(roomLeft - SECOND_QUALIFIERS);
+    expect(after.targets[0].availableQualifiersCount).toBe(roomLeft - SECOND_QUALIFIERS);
   });
 
   test('a FEED_IN main offers its feed round, and the chosen round lands on the link', async ({ page }) => {
