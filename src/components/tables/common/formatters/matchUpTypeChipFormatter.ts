@@ -1,4 +1,4 @@
-import { eventConstants } from 'tods-competition-factory';
+import { eventConstants } from 'competition-factory';
 import { genderAccent } from './genderAccent';
 import { t } from 'i18n';
 

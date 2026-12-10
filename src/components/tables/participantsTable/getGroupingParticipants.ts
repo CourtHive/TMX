@@ -1,4 +1,4 @@
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { GROUP, TEAM } = participantConstants;

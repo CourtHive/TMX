@@ -3,7 +3,7 @@ import { readCompetitionDateRange, readTournamentInfo } from 'services/factory/p
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { competitionEngine } from 'services/factory/engine';
 import { dropPassValues } from 'functions/renderPass';
-import { unwrapOr } from 'tods-competition-factory';
+import { unwrapOr } from 'competition-factory';
 
 /**
  * Page-scoped factory-call cache for the schedule2 surface.

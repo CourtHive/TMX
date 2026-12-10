@@ -1,5 +1,5 @@
 /**
- * The Configure draw drawer the topology builder's Generate opens (CA, 2026-11-17): the Add Draw drawer's settings
+ * The Configure draw drawer the topology builder's Generate opens: the Add Draw drawer's settings
  * that the topology does not already define — score format, seeding policy, seeds, creation and (TEAM) scorecard.
  * The draw's name, type, size and structures come from the canvas, so their fields are not offered again.
  *
@@ -16,12 +16,27 @@ import { getSeedingAllowance, INHERIT } from './seedingPolicies';
 import { removeAllChildNodes } from 'services/dom/transformers';
 import { getDrawFormItems } from './getDrawFormItems';
 import { context } from 'services/context';
-import { t } from 'i18n';
+import { t, translate } from 'i18n';
+import {
+  qualifyingDistribution,
+  qualifyingGroupMethodItem,
+  type QualifyingDistribution,
+} from './qualifyingDistribution';
 
 // constants
-import { AUTOMATED, CUSTOM, MATCHUP_FORMAT, NONE, RIGHT, SEEDING_POLICY, SEEDS_COUNT } from 'constants/tmxConstants';
+import {
+  AUTOMATED,
+  CUSTOM,
+  MATCHUP_FORMAT,
+  NONE,
+  QUALIFYING_GROUP_METHOD,
+  RIGHT,
+  SEEDING_POLICY,
+  SEEDS_COUNT,
+} from 'constants/tmxConstants';
 
 const TIE_FORMAT_NAME = 'tieFormatName';
+const TEAM_EVENT = 'TEAM';
 
 function seedCountOptions({
   eventId,
@@ -48,11 +63,17 @@ function seedCountOptions({
 export function openTopologyDrawSettings({
   event,
   main,
-  onSubmit,
+  parallelQualifying,
+  onSubmit: submitSettings,
 }: {
   event: any;
   main: TopologyMain;
-  onSubmit: (settings: TopologyDrawSettings) => void;
+  /**
+   * Set when the topology's qualifying structures share a pool of entries (two or more into one MAIN round): the
+   * drawer then asks how the pool is distributed. `scaleAttributes` is the scale it can be ordered by, if any.
+   */
+  parallelQualifying?: { scaleAttributes?: any };
+  onSubmit: (settings: TopologyDrawSettings, distribution?: QualifyingDistribution) => void;
 }): void {
   const eventId = event.eventId;
   const fields = new Set([AUTOMATED, SEEDING_POLICY, SEEDS_COUNT, TIE_FORMAT_NAME]);
@@ -67,6 +88,8 @@ export function openTopologyDrawSettings({
       if (item.field === SEEDS_COUNT) return { ...item, options: seedCountOptions({ eventId, main }), visible: true };
       return item.field === AUTOMATED ? { ...item, help: undefined } : item;
     });
+  if (parallelQualifying)
+    formItems.push(qualifyingGroupMethodItem({ scaleAttributes: parallelQualifying.scaleAttributes, translate }));
 
   let inputs: any;
   const relationships = [
@@ -94,9 +117,17 @@ export function openTopologyDrawSettings({
       seedingPolicy: inputs[SEEDING_POLICY]?.value,
       seedsCount: inputs[SEEDS_COUNT]?.value,
       creation: inputs[AUTOMATED]?.value,
-      tieFormatName: inputs[TIE_FORMAT_NAME]?.value,
+      // the scorecard field is hidden, and holds its default, for an event that is not TEAM
+      tieFormatName: event.eventType === TEAM_EVENT ? inputs[TIE_FORMAT_NAME]?.value : undefined,
     };
     const settings = topologyDrawSettings({ values, eventId, main });
+    const distribution = parallelQualifying
+      ? qualifyingDistribution({
+          method: inputs[QUALIFYING_GROUP_METHOD]?.value,
+          scaleAttributes: parallelQualifying.scaleAttributes,
+        })
+      : undefined;
+    const onSubmit = (submitted: TopologyDrawSettings) => submitSettings(submitted, distribution);
     const withTieFormat = () => {
       if (values.tieFormatName !== CUSTOM) return onSubmit(settings);
       editTieFormat({

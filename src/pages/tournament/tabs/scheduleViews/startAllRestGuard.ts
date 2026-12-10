@@ -18,7 +18,7 @@
  */
 
 // constants and types
-import type { RestResult, RestRow } from 'tods-competition-factory';
+import type { RestResult, RestRow } from 'competition-factory';
 
 export interface StartAllCandidate {
   matchUpId: string;

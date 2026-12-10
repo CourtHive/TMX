@@ -1,5 +1,5 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 
 import { MODIFY_SIGN_IN_STATUS } from 'constants/mutationConstants';
 

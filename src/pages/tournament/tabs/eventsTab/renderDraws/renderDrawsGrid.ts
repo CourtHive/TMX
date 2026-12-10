@@ -21,7 +21,7 @@ import {
   pickProgressionStructure,
 } from 'courthive-components';
 import { competitionNow } from 'services/clock/competitionClock';
-import { entryStatusConstants, tools } from 'tods-competition-factory';
+import { entryStatusConstants, tools } from 'competition-factory';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { hasTopologyDraft, topologyDraftKey } from 'pages/tournament/topologyDrafts';
 import { addDraw } from 'components/drawers/addDraw/addDraw';

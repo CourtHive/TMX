@@ -23,9 +23,9 @@
  */
 
 // constants and types
-import { selectTarget, targetsWithCapacity, type QualifyingTarget } from './qualifyingTargets';
+import { offeredQualifiers, selectTarget, targetsWithCapacity, type QualifyingTarget } from './qualifyingTargets';
 import { finishingPositionQualifiers } from 'functions/finishingPositionQualifiers';
-import { entryStatusConstants } from 'tods-competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 import { isSeedableDrawType } from './seedCount';
 import { t } from 'i18n';
 import {
@@ -91,7 +91,7 @@ export type DrawFormMode =
       maxQualifiers?: number;
       /** `getAvailableQualifyingTargets().targets` for the structure: the rounds qualifiers can
        *  enter, what already feeds each and its capacity. When present, `maxQualifiers` defaults to
-       *  the chosen round's `remainingCapacity` instead of the whole structure's size. */
+       *  the chosen round's offer (`offeredQualifiers`) instead of the whole structure's size. */
       qualifyingTargets?: QualifyingTarget[];
     };
 
@@ -535,8 +535,10 @@ function computeAttachQualifying(
   const qualifyingTargets = targetsWithCapacity(mode.qualifyingTargets);
   const qualifyingTarget = selectTarget(qualifyingTargets, inputs[QUALIFYING_TARGET_ROUND]);
   // Upper bound on qualifiersCount: explicit override on the mode payload, else the chosen
-  // round's remaining capacity, else the position-assignment count of the target structure.
-  const maxQualifiers = mode.maxQualifiers ?? qualifyingTarget?.remainingCapacity ?? drawSize;
+  // round's offer (its open positions, and no more than the factory's attach accepts), else the
+  // position-assignment count of the target structure.
+  const maxQualifiers =
+    mode.maxQualifiers ?? (qualifyingTarget ? offeredQualifiers(qualifyingTarget) : undefined) ?? drawSize;
   // Existing qualifier count from the structure being attached to.
   const qualifierPositionCount = positionAssignments.filter((p: any) => p.qualifier).length;
   const qualifiersCount = clampQualifiersCount(inputs[QUALIFIERS_COUNT], qualifierPositionCount || 1, maxQualifiers);

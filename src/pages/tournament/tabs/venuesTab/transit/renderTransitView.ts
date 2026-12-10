@@ -12,7 +12,7 @@ import { REMOVE_VENUE_TRANSIT, SET_VENUE_TRANSIT } from 'constants/mutationConst
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 import type { DirectedTransit, Point, TransitEdge, TransitInputs, TransitSource } from './transitModel';

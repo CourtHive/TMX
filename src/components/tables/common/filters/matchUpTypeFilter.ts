@@ -3,7 +3,7 @@
  * any combination on (CA 2026-11-08). Every chip on is "all types".
  */
 import { createChipFilter, type ChipSection } from './chipFilter';
-import { eventConstants } from 'tods-competition-factory';
+import { eventConstants } from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 

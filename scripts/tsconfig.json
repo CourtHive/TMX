@@ -1,0 +1,11 @@
+{
+  // Type-check-only config for the TypeScript scripts under scripts/, which Node runs directly
+  // (`node scripts/<name>.ts`). They import application modules by relative path, so they take the
+  // application's compiler options; this file exists so `tsc --noEmit` and ESLint's type-aware rules
+  // see the directory, as e2e/ and electron/ have their own.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".."
+  },
+  "include": ["./**/*.ts"]
+}

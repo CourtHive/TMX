@@ -8,7 +8,7 @@ import { persistConfigToStorage } from 'services/settings/settingsStorage';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getSwissRoundOptions } from '../options/swissRoundOptions';
 import { getAdHocRoundOptions } from '../options/adHocRoundOptions';
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';

@@ -1,4 +1,4 @@
-import { fixtures, policyConstants, drawDefinitionConstants } from 'tods-competition-factory';
+import { fixtures, policyConstants, drawDefinitionConstants } from 'competition-factory';
 import { competitionNow } from 'services/clock/competitionClock';
 import {
   SCHEDULER_DEMO_ID,

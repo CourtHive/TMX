@@ -1,5 +1,5 @@
 import { tournamentEngine } from 'services/factory/engine';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 
 const { POLICY_TYPE_AVOIDANCE } = policyConstants;
 

@@ -1,5 +1,5 @@
 import { getConfidenceBand } from '../sorters/ratingSorter';
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const { ratingsParameters } = fixtures;
 

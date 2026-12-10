@@ -4,9 +4,9 @@
  * and set/clear round schedule embargo (all draw types).
  */
 import { setRoundScheduleEmbargo, setStructureRoundLimit } from '../../publishingTab/structurePublishing';
-import { publishingGovernor, tools } from 'tods-competition-factory';
 import { openEmbargoModal } from '../../publishingTab/embargoModal';
 import { competitionNow } from 'services/clock/competitionClock';
+import { publishingGovernor, tools } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tipster } from 'components/popovers/tipster';
 import { t } from 'i18n';

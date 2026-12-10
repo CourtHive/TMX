@@ -5,7 +5,7 @@
 import { MATCHUP_STATUS_DISPLAY } from 'components/tables/common/formatters/matchUpStatusDisplay';
 import { isScheduleLocked } from 'pages/tournament/tabs/scheduleViews/scheduleLocks';
 import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
-import { eventConstants, factoryConstants } from 'tods-competition-factory';
+import { eventConstants, factoryConstants } from 'competition-factory';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { normalizeDiacritics } from 'normalize-text';
 

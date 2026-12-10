@@ -1,7 +1,8 @@
 import { competitionNow, competitionNowMs, onCompetitionClockChange, setCompetitionClock } from './competitionClock';
+import { mocksEngine, tools } from 'competition-factory';
+import { defined } from 'functions/testing/defined';
 import { venueNowClock, venueNowOnDate, venueToday } from 'functions/venueTimeFrame';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tools } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 // Slice 0-d.3: TMX's scheduling "now" goes through one seam, so a demo can move it as a whole.
@@ -125,9 +126,11 @@ describe('competitionClock, bound to the factory', () => {
     // a stamp a mutation writes agrees with the clock the desk is reading
     mocksEngine.generateTournamentRecord({ setState: true });
     tournamentEngine.addTournamentTimeItem({ timeItem: { itemType: 'NOTE', itemValue: 'x' } });
-    const note = tournamentEngine
-      .getTournament()
-      .tournamentRecord.timeItems.find((item: any) => item.itemType === 'NOTE');
+    const { timeItems } = defined(tournamentEngine.getTournament().tournamentRecord, 'tournamentRecord');
+    const note = defined(
+      defined(timeItems, 'timeItems').find((item: any) => item.itemType === 'NOTE'),
+      'NOTE time item',
+    );
     expect(note.createdAt).toBe(new Date(INSTANT).toISOString());
 
     setCompetitionClock();

@@ -25,7 +25,7 @@ vi.mock('courthive-components', () => ({
   validators: { nameValidator: () => () => true },
 }));
 
-import { participantConstants, participantRoles } from 'tods-competition-factory';
+import { participantConstants, participantRoles } from 'competition-factory';
 import { editGroupingParticipant } from './editGroupingParticipant';
 
 const { COACH, COMPETITOR, OTHER } = participantRoles;

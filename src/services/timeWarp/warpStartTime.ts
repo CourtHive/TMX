@@ -7,7 +7,7 @@
  *
  * Pure: the caller hands in the record, the venue's today and the moment.
  */
-import { extensionConstants, tools } from 'tods-competition-factory';
+import { extensionConstants, tools } from 'competition-factory';
 
 export type WarpStartChoice =
   | { kind: 'start'; startAt: number; reason: 'ended' | 'notStarted' | 'noChanges' }

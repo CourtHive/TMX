@@ -16,7 +16,7 @@
  */
 import { getLoginState } from 'services/authentication/loginState';
 import { tournamentEngine } from 'services/factory/engine';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 export interface ChatMessage {
   userName: string;

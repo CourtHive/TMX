@@ -79,7 +79,10 @@ export function printRoundMatchCards({
 }): void {
   const { matchUps = [] } = tournamentEngine.allTournamentMatchUps();
   const roundMatchUps = matchUps.filter(
-    (mu: any) => mu.drawId === drawId && mu.structureId === structureId && mu.roundNumber === roundNumber,
+    (mu: any) =>
+      mu.drawId === drawId &&
+      (mu.structureId === structureId || mu.containerStructureId === structureId) &&
+      mu.roundNumber === roundNumber,
   );
 
   const matchUpIds = roundMatchUps.map((mu: any) => mu.matchUpId);

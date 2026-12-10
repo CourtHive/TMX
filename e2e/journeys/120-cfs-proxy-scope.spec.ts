@@ -83,7 +83,7 @@ test.describe('Journey 120 — CFS proxy scope', () => {
       '/src/pages/admin/renderAdminPage.ts',
       '/src/pages/participation/renderProviderSchedulePage.ts',
       '/@fs/Users/someone/Development/GitHub/CourtHive/factory/dist/esm/index.mjs',
-      '/node_modules/.vite/deps/tods-competition-factory.js',
+      '/node_modules/.vite/deps/competition-factory.js',
       '/assets/index-D4nT9v.js',
       '/',
     ]) {

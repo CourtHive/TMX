@@ -3,6 +3,7 @@ import { getSettingsLayout, isLinkedTournamentsEligible, type SettingsPanelId } 
 import { persistConfigToStorage, loadSettings, saveSettings } from 'services/settings/settingsStorage';
 import { getCachedFontCatalog, ensurePdfFontReady, PROVIDER_DEFAULT_FONT } from 'services/pdf/pdfFont';
 import { buildLinkedTournamentsPanel, LINKED_TOURNAMENTS_PANEL_ID } from './linkedTournaments';
+import { fixtures, factoryConstants } from 'competition-factory';
 import { buildSeedingPolicyPanel } from './seedingPolicyPanel';
 import { connectSocket, connected, disconnectSocket } from 'services/messaging/socketIo';
 import { removeProviderTournament } from 'services/storage/removeProviderTournament';
@@ -11,7 +12,6 @@ import { buildLanguageOptions, resolveCurrentLanguageCode } from './languageOpti
 import { resolveActiveProvider } from 'services/provider/resolveActiveProvider';
 import { ensureLocaleCurrent, fetchManifest } from 'i18n/runtime-loader';
 import { isPipelineEligible } from 'services/pipeline/pipelineFeatures';
-import { fixtures, factoryConstants } from 'tods-competition-factory';
 import { buildPipelineFeaturesPanel } from './pipelineFeaturesPanel';
 import { getLoginState } from 'services/authentication/loginState';
 import { removeTournament } from 'services/apis/servicesApi';

@@ -20,7 +20,7 @@
  * so a decision that lives here is cheaply testable while the same decision inlined into
  * a style string is not. The only import is a type, which erases.
  */
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 // constants and types
 import type { ScheduleIssue, ScheduleIssueSeverity } from 'courthive-components';

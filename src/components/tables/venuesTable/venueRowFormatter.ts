@@ -6,7 +6,7 @@ import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTipster } from 'components/popovers/tipster';
 import { tournamentEngine } from 'services/factory/engine';
 import { getCourtColumns } from './getCourtColumns';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { context } from 'services/context';
 import { t } from 'i18n';
 

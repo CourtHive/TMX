@@ -23,7 +23,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { providerConfig } from 'config/providerConfig';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 const { POLICY_TYPE_SEEDING } = policyConstants;

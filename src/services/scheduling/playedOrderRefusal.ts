@@ -3,7 +3,7 @@ import { tournamentEngine } from 'services/factory/engine';
 import { t } from 'i18n';
 
 // constants and types
-import type { ErrorCode } from 'tods-competition-factory';
+import type { ErrorCode } from 'competition-factory';
 
 const ANACHRONISM: ErrorCode = 'ANACHRONISM';
 

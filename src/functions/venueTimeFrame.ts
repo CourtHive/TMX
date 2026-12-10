@@ -103,7 +103,7 @@
  * TMX is the ecosystem's iOS PWA and Safari has no native Temporal, so TMX will
  * need `@js-temporal/polyfill` imported at app boot before anything here runs.
  */
-import { factoryConstants, globalState, tools } from 'tods-competition-factory';
+import { factoryConstants, globalState, tools } from 'competition-factory';
 import { competitionNow } from 'services/clock/competitionClock';
 import { tournamentEngine } from 'services/factory/engine';
 import { readOncePerPass } from 'functions/renderPass';

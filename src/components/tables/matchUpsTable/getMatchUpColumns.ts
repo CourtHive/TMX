@@ -28,7 +28,7 @@ import { setMatchUpSchedule } from './setMatchUpSchedule';
 import { timePicker } from 'components/modals/timePicker';
 import { getCourtTimeBounds } from './courtTimeBounds';
 import { headerMenu } from '../common/headerMenu';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { context } from 'services/context';
 import { highlightTab } from 'navigation';
 import {

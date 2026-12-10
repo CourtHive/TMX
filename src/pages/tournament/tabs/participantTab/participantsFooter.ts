@@ -36,7 +36,7 @@ import {
   type ChipOption,
   type ChipSection,
 } from 'components/tables/common/filters/chipFilter';
-import { eventGovernor, genderConstants } from 'tods-competition-factory';
+import { eventGovernor, genderConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { context } from 'services/context';
 import { t } from 'i18n';

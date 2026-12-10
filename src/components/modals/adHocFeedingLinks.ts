@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, tools } from 'tods-competition-factory';
+import { drawDefinitionConstants, tools } from 'competition-factory';
 
 const { LOSER } = drawDefinitionConstants;
 

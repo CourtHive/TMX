@@ -1,5 +1,5 @@
 import { makeAverageMinutesResolver } from '../scheduleViews/scheduleTimingResolver';
-import { AvailabilityEngine, mocksEngine } from 'tods-competition-factory';
+import { AvailabilityEngine, mocksEngine } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { gridMinutesByCourt } from './gridMinutesByCourt';
 import { describe, expect, it } from 'vitest';

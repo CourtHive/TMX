@@ -17,8 +17,8 @@
  * the deep-edit case (bulk paint across many dates / venues) — the popover
  * is the in-place quick fix, not the only editor.
  */
-import { AvailabilityEngine } from 'tods-competition-factory';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
+import { AvailabilityEngine } from 'competition-factory';
 
 import { executeMethods } from 'services/schedulingWorkspace/queueService';
 import { competitionEngine } from 'services/factory/engine';

@@ -5,8 +5,8 @@
  */
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { drawDefinitionConstants } from 'tods-competition-factory';
 import { openModal } from 'components/modals/baseModal/baseModal';
+import { drawDefinitionConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { isDev } from 'functions/isDev';
@@ -15,7 +15,7 @@ import { t } from 'i18n';
 // Constants
 import { REMOVE_STAGE_ENTRIES, REMOVE_STRUCTURE } from 'constants/mutationConstants';
 
-const { VOLUNTARY_CONSOLATION } = drawDefinitionConstants;
+const { VOLUNTARY_CONSOLATION, CONTAINER } = drawDefinitionConstants;
 
 export function removeStructure({
   drawId,
@@ -30,7 +30,7 @@ export function removeStructure({
   const structure = drawDefinition?.structures?.find((s: any) => s.structureId === structureId);
   const isVC =
     structure?.stage === VOLUNTARY_CONSOLATION ||
-    structure?.structures?.some((s: any) => s.stage === VOLUNTARY_CONSOLATION);
+    (structure?.structureType === CONTAINER && structure.structures.some((s) => s.stage === VOLUNTARY_CONSOLATION));
 
   const navigate = () => {
     // After removal, navigate explicitly to the first remaining structure (MAIN).

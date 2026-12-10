@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let uuidCounter = 0;
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tools: { UUID: () => `cid-${++uuidCounter}` },
 }));
 

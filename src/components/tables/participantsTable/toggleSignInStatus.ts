@@ -1,7 +1,7 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
 
 import { MODIFY_SIGN_IN_STATUS } from 'constants/mutationConstants';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 
 const { SIGNED_IN, SIGNED_OUT } = participantConstants;
 

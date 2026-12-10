@@ -10,9 +10,11 @@ import { confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { hydrateTopology } from './tabs/eventsTab/renderDraws/hydrateTopology';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { NONE, TMX_TOPOLOGY, TOURNAMENT } from 'constants/tmxConstants';
+import { hasParallelQualifying } from 'components/drawers/addDraw/qualifyingDistribution';
+import { qualifyingScaleAttributes } from 'components/drawers/addDraw/qualifyingScale';
 import { generateDraw } from 'components/drawers/addDraw/generateDraw';
-import { drawDefinitionConstants } from 'tods-competition-factory';
 import { removeAllChildNodes } from 'services/dom/transformers';
+import { drawDefinitionConstants } from 'competition-factory';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
@@ -310,8 +312,6 @@ function handleGenerate({ state, eventId, drawId }: { state: TopologyState; even
     return;
   }
   const { drawOptions, postGenerationMethods } = converted;
-  drawOptions.eventId = eventId;
-  if (drawId) drawOptions.drawId = drawId;
 
   const event = builderEvent(eventId);
   if (!event) return;
@@ -326,7 +326,17 @@ function handleGenerate({ state, eventId, drawId }: { state: TopologyState; even
   // from the entries with them
   const pathAssignments = currentControl?.qualifyingPathAssignments?.() ?? [];
   const entries = withQualifyingPaths(withEntryChanges(event.entries ?? [], entryChanges), pathAssignments);
-  drawOptions.drawEntries = topologyDrawEntries({ event: { ...event, entries }, state, includeAlternates: true });
+  /** The topology's options with what the page adds: the event, the draw and the entries it is made from. */
+  const withDrawEntries = (options: any) => ({
+    ...options,
+    drawEntries: topologyDrawEntries({ event: { ...event, entries }, state, includeAlternates: true }),
+    ...(drawId && { drawId }),
+    eventId,
+  });
+  // qualifying structures sharing a MAIN round share its pool of entries: the director chooses how it is distributed
+  const parallelQualifying = hasParallelQualifying(drawOptions)
+    ? { scaleAttributes: qualifyingScaleAttributes({ ...event, entries }) }
+    : undefined;
 
   // the Add Draw drawer's settings the topology does not define: score format, seeding, creation (CA, 2026-11-17)
   const mainNode = state.nodes.find((node) => node.stage === MAIN);
@@ -370,9 +380,14 @@ function handleGenerate({ state, eventId, drawId }: { state: TopologyState; even
   openTopologyDrawSettings({
     event,
     main,
-    onSubmit: (settings) =>
+    parallelQualifying,
+    onSubmit: (settings, distribution) =>
       generateDraw({
-        drawOptions: applyTopologyDrawSettings(drawOptions, settings),
+        // the director's distribution goes through the conversion, which hands it to the factory as given
+        drawOptions: applyTopologyDrawSettings(
+          withDrawEntries(distribution ? topologyToDrawOptions(state, distribution).drawOptions : drawOptions),
+          settings,
+        ),
         eventId,
         callback: postGeneration,
         // the stage moves first: a qualifying path is set only on a QUALIFYING entry

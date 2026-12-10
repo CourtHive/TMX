@@ -1,4 +1,4 @@
-import { mocksEngine, scheduleGovernor, tools, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, scheduleGovernor, tools, tournamentEngine } from 'competition-factory';
 import { buildRecoveryProfile, importedStart } from './recoveryProfile';
 import { describe, expect, it } from 'vitest';
 

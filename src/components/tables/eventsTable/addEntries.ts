@@ -7,8 +7,8 @@ import { invalidParticipantsModal } from 'components/modals/invalidParticipantsM
 import { selectParticipant } from 'components/modals/selectParticipant';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { mapEntry } from 'pages/tournament/tabs/eventsTab/mapEntry';
-import { positionActionConstants } from 'tods-competition-factory';
 import { closeModal } from 'components/modals/baseModal/baseModal';
+import { positionActionConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { isFunction } from 'functions/typeOf';
 import { context } from 'services/context';

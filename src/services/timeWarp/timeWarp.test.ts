@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tournamentEngine } from 'services/factory/engine';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { initializeTimeWarp, enterTimeWarp, exitTimeWarp, type WarpHost } from './timeWarp';
 import { registerWarpParticipant } from './warpParticipants';
 import { getWarpSession } from './warpState';

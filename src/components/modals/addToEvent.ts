@@ -13,7 +13,7 @@ import {
   entryStatusConstants,
   eventConstants,
   participantConstants,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 import { NONE } from 'constants/tmxConstants';
 

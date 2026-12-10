@@ -37,7 +37,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tmx2db } from 'services/storage/tmx2db';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { t } from 'i18n';
 
 import { COMPETITION_ENGINE } from 'constants/tmxConstants';

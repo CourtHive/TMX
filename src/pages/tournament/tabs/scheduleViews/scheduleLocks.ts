@@ -14,7 +14,7 @@
  * same reason TMX already calls `scoreGovernor.checkScoreHasValue`.
  */
 import { SET_MATCHUP_SCHEDULE_LOCK } from 'constants/mutationConstants';
-import { scheduleGovernor } from 'tods-competition-factory';
+import { scheduleGovernor } from 'competition-factory';
 
 /** The `schedule` of a matchUp, a grid cell's cached data, or a table row. */
 function scheduleOf(source: any): any {

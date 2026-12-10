@@ -10,7 +10,7 @@ packages:
 # install reads the lockfile without honoring the link override.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - 'tods-competition-factory'
+  - 'competition-factory'
   - 'courthive-*'
   - '@courthive/*'
   - 'pdf-factory'
@@ -32,11 +32,11 @@ verifyDepsBeforeRun: false
 # config (`allowBuilds:` with only positive entries, plus a
 # non-recognized `ignoredBuiltDependencies:` array) appeared to work.
 allowBuilds:
-  esbuild: true             # downloads platform-specific binary
+  esbuild: true # downloads platform-specific binary
   electron-winstaller: true # Windows installer build
-  core-js: false            # polyfills — funding banner only, skip
-  cypress: false            # large browser binary; e2e via Playwright instead
-  electron: false           # ~250MB binary; only needed for desktop mode
+  core-js: false # polyfills — funding banner only, skip
+  cypress: false # large browser binary; e2e via Playwright instead
+  electron: false # ~250MB binary; only needed for desktop mode
 
 overrides:
   typescript: 6.0.3 # block native TS7 (no classic JS API — crashes tsc/nest/sonarjs); pairs with renovate TS-major block
@@ -70,6 +70,6 @@ overrides:
   pdf-factory: link:../pdf-factory
   picomatch: ^4.0.4
   socket.io-parser: ^4.2.6
-  tods-competition-factory: link:../factory/packages/competition-factory
+  competition-factory: link:../factory/packages/competition-factory
   undici: ^8.0.0
   ws: ^8.20.1

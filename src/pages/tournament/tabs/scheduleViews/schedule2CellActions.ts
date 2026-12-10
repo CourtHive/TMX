@@ -5,7 +5,7 @@
  * in the schedule2 CSS grid. Uses tippy.js directly with custom DOM for a modern
  * pill/icon layout rather than the legacy flat menu list.
  */
-import { BookingTypeEnum, matchUpStatusConstants, timeItemConstants, tools } from 'tods-competition-factory';
+import { BookingTypeEnum, matchUpStatusConstants, timeItemConstants, tools } from 'competition-factory';
 import { activateScheduleCellTypeAhead, computeReschedulePlacements } from 'courthive-components';
 import { closeModal, confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { collectStartAllRestWarning, type StartAllRestWarning } from './startAllRestGuard';
@@ -473,7 +473,8 @@ function showMatchUpCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
   const viewDraw = () => {
     const drawId = matchUp?.drawId || cellData.drawId;
     const eventId = matchUp?.eventId || cellData.eventId;
-    const structureId = matchUp?.structureId || cellData.structureId;
+    // a round robin's matchUp (a group's, a dual or a tie line) shows in its container, not its group
+    const structureId = matchUp?.containerStructureId ?? (matchUp?.structureId || cellData.structureId);
     const focusMatchUpId = matchUp?.matchUpId || matchUpId || cellData.matchUpId;
     // Pass matchUpId (+ structureId) so navigateToEvent stashes a pending focus
     // and renderDrawView scrolls to and highlights the matchUp — mirroring the

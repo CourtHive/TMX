@@ -17,10 +17,10 @@ import { S } from '../helpers/selectors';
  *  1. after a normal round-1 result the round-2 matchUp has exactly one participant, so the state
  *     under test is real (a control: without it the dialog check below would prove nothing);
  *  2. clicking that matchUp's score cell opens the walkover-or-default dialog, not the scoring
- *     modal, and recording WALKOVER awards the EMPTY side — the present participant does not
- *     advance;
- *  3. when the other round-1 match is decided its winner arrives, takes the walkover, and stands
- *     in the semifinal. That is the exit cascade the factory runs; the UI only has to have
+ *     modal, and the recorded WALKOVER waits for the EMPTY side: no winner yet, the exit kept against
+ *     the present participant, who does not advance;
+ *  3. when the other round-1 match is decided its winner arrives on the empty side, takes the
+ *     walkover, and stands in the semifinal. That is the exit cascade the factory runs; the UI only has to have
  *     recorded the exit in the shape the cascade reads.
  */
 const DRAW_SIZE = 8;
@@ -43,6 +43,8 @@ type Seeded = {
 type MatchUpView = {
   matchUpStatus?: string;
   winningSide?: number;
+  /** the sides whose exit stands, from sideExitProvenance */
+  exitSides: number[];
   sides: { sideNumber: number; participantId?: string; participantName?: string }[];
 };
 
@@ -84,6 +86,7 @@ async function readMatchUp(page: Page, matchUpId: string): Promise<MatchUpView> 
     return {
       matchUpStatus: m?.matchUpStatus,
       winningSide: m?.winningSide,
+      exitSides: Object.keys(m?.sideExitProvenance ?? {}).map(Number),
       sides: (m?.sides ?? []).map((s: any) => ({
         sideNumber: s.sideNumber,
         participantId: s.participantId,
@@ -134,8 +137,11 @@ test.describe('journey 139 — exit before the opponent arrives', () => {
     await modal.getByRole('button', { name: EXIT_BUTTON }).click();
 
     await expect.poll(async () => (await readMatchUp(page, r2m1)).matchUpStatus, { timeout: 10_000 }).toBe(WALKOVER);
+    // an exit facing an empty side waits for the opponent: no winningSide until a participant arrives there, and
+    // the exiting side is read from sideExitProvenance (Factory 8.0 migration guide, release changes)
     const recorded = await readMatchUp(page, r2m1);
-    expect(recorded.winningSide).toBe(emptySide);
+    expect(recorded.winningSide).toBeUndefined();
+    expect(recorded.exitSides).toEqual([alone.sideNumber]);
     const semifinalBefore = await readMatchUp(page, r3m1);
     expect(present(semifinalBefore).map((s) => s.participantId)).not.toContain(alone.participantId);
 
@@ -149,6 +155,7 @@ test.describe('journey 139 — exit before the opponent arrives', () => {
       .toContain(arriving.participantId);
     const after = await readMatchUp(page, r2m1);
     expect(after.matchUpStatus).toBe(WALKOVER);
+    expect(after.winningSide).toBe(emptySide);
     expect(
       present(after)
         .map((s) => s.participantId)

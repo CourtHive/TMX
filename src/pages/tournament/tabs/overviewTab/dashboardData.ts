@@ -1,4 +1,4 @@
-import { publishingGovernor, drawDefinitionConstants, tools } from 'tods-competition-factory';
+import { publishingGovernor, drawDefinitionConstants, tools } from 'competition-factory';
 import { COURT_SVG_RESOURCE_SUB_TYPE } from 'courthive-components';
 import { competitionNow } from 'services/clock/competitionClock';
 import { tournamentEngine } from 'services/factory/engine';

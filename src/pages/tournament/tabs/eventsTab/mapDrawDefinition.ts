@@ -2,7 +2,7 @@
  * Map draw definition with publish state and scale values.
  * Returns draw metadata including entries count, ratings averages, and formats.
  */
-import { entryStatusConstants, tools } from 'tods-competition-factory';
+import { entryStatusConstants, tools } from 'competition-factory';
 import { competitionNow } from 'services/clock/competitionClock';
 import { tournamentEngine } from 'services/factory/engine';
 import { describeDrawType } from './describeDrawType';

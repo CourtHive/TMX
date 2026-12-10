@@ -26,7 +26,10 @@ const PROFILE_12: MockProfile = {
   drawProfiles: [{ eventName: 'Singles', drawSize: 16, participantsCount: 12, generate: false }],
 };
 
-async function seedAndOpenDrawForm(page: any, profile: MockProfile = PROFILE_16): Promise<{
+async function seedAndOpenDrawForm(
+  page: any,
+  profile: MockProfile = PROFILE_16,
+): Promise<{
   drawer: DrawFormDrawer;
   collector: ReturnType<typeof createMutationCollector>;
 }> {
@@ -191,7 +194,10 @@ test.describe('Journey 13 — Deep mutation and post-generation verification', (
           }
           if (label?.textContent === 'Qualifiers') {
             const input = field.querySelector('input') as HTMLInputElement;
-            if (!input) { resolve({ error: 'not found' }); return; }
+            if (!input) {
+              resolve({ error: 'not found' });
+              return;
+            }
 
             const sizeBefore = drawSizeInput?.value;
             const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -292,9 +298,9 @@ test.describe('Journey 13 — Deep mutation and post-generation verification', (
     collector.detach();
   });
 
-  /* ── AD_HOC draw has no position assignments ──────────────────────── */
+  /* ── AD_HOC draw roster ─────────────────────────────────────────────── */
 
-  test('AD_HOC draw generates without position assignments', async ({ page }) => {
+  test('AD_HOC draw lists every entrant in its roster, with no drawPositions', async ({ page }) => {
     const { drawer, collector } = await seedAndOpenDrawForm(page);
 
     await drawer.setInputValue('Draw name', 'Ad Hoc Test');
@@ -305,10 +311,13 @@ test.describe('Journey 13 — Deep mutation and post-generation verification', (
     const dd: any = entry.methods[0].params.drawDefinition;
     expect(dd.drawType).toBe('AD_HOC');
 
-    // AD_HOC draws don't use position assignments
+    // An AD_HOC structure's positionAssignments is its roster: one entry per entrant, none with a drawPosition
     const mainStructure = dd.structures?.find((s: any) => s.stage === 'MAIN');
     const positions = mainStructure?.positionAssignments || [];
-    expect(positions.length).toBe(0);
+    const entered = (dd.entries || []).filter((e: any) => !e.entryStage || e.entryStage === 'MAIN');
+    expect(positions.length).toBe(entered.length);
+    expect(positions.length).toBeGreaterThan(0);
+    expect(positions.every((p: any) => p.participantId && p.drawPosition === undefined)).toBe(true);
 
     collector.detach();
   });

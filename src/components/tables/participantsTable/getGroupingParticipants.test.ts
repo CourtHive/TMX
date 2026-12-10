@@ -18,7 +18,7 @@ const { getParticipantsMock } = vi.hoisted(() => ({ getParticipantsMock: vi.fn()
 vi.mock('services/factory/engine', () => ({ tournamentEngine: { getParticipants: getParticipantsMock } }));
 
 import { getGroupingParticipants } from './getGroupingParticipants';
-import { participantRoles } from 'tods-competition-factory';
+import { participantRoles } from 'competition-factory';
 
 const { COACH, COMPETITOR, OTHER } = participantRoles;
 

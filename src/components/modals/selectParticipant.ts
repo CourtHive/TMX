@@ -4,7 +4,7 @@
  */
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { createSelectionTable } from 'components/tables/selection/createSelectionTable';
-import { positionActionConstants } from 'tods-competition-factory';
+import { positionActionConstants } from 'competition-factory';
 import { closeModal, openModal } from './baseModal/baseModal';
 import { controlBar } from 'courthive-components';
 import { context } from 'services/context';
@@ -54,6 +54,8 @@ const getActionTypes = (): Record<string, any> => ({
 
 export function selectParticipant(params: any): void {
   const { selectedParticipantIds, selectionLimit, activeOnEnter, selectOnEnter, onSelection, update, action } = params;
+  // the selection is submitted with the Select button, not as soon as the limit is reached
+  const confirmSelection = !!params.confirmSelection;
   const actionTypes = getActionTypes();
   const actionType = actionTypes[action.type];
   if (!actionType?.targetAttribute) return;
@@ -84,7 +86,7 @@ export function selectParticipant(params: any): void {
   const anchorId = 'selectionTable';
   const buttons = [
     { label: t('common.cancel'), intent: 'none', close: true },
-    { hide: selectionLimit === 1, label: t('select'), intent: 'is-info', onClick, close: true },
+    { hide: selectionLimit === 1 && !confirmSelection, label: t('select'), intent: 'is-info', onClick, close: true },
   ];
   const onClose = () => {
     const table = context.tables['selectionTable'];
@@ -107,7 +109,7 @@ export function selectParticipant(params: any): void {
 
   const onSelected = (value: any) => {
     selected = value;
-    if (selectionLimit && selected?.length === selectionLimit) {
+    if (!confirmSelection && selectionLimit && selected?.length === selectionLimit) {
       closeModal();
       onClick();
     }

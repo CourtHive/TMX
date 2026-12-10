@@ -1,7 +1,7 @@
 import { prepareWarpSwitch, warpParticipantsReady } from './warpParticipants';
 import { pendingServerWriteCount } from 'services/network/networkPolicy';
 import { tournamentEngine } from 'services/factory/engine';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { buildWarpCopy } from './warpCopy';
 import {
   invalidatePendingTournamentLoads,

@@ -33,7 +33,7 @@ import {
 } from 'services/formatWizard';
 
 // constants and types
-import { RankedPlan } from 'tods-competition-factory';
+import { RankedPlan } from 'competition-factory';
 import {
   FORMAT_WIZARD_BACK,
   FORMAT_WIZARD_CONTENT,

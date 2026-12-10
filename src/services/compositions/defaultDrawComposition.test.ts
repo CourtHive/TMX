@@ -1,5 +1,5 @@
 import { defaultDrawComposition, participantsHaveCountryCodes } from './defaultDrawComposition';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { displayConfig } from 'config/displayConfig';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

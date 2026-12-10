@@ -1,8 +1,8 @@
 import { buildSchedulerDemoProfile } from 'pages/tournaments/schedulerDemoProfile';
 import { clearDemoOverlay, setDemoOverlay } from 'services/demoMode/demoState';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tools } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { mocksEngine, tools } from 'competition-factory';
 import { competitionNowMs } from './competitionClock';
 import {
   forgetDemoClockHistory,

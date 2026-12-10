@@ -1,6 +1,6 @@
 import { buildSchedulerDemoProfile, schedulerDemoDates } from './schedulerDemoProfile';
 import { tournamentEngine } from 'services/factory/engine';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const DAY_ONE = '2026-10-18';

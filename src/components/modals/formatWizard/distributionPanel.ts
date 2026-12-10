@@ -3,7 +3,7 @@ import { t } from 'i18n';
 
 // constants and types
 import { FORMAT_WIZARD_DISTRIBUTION, FORMAT_WIZARD_HEADER_DISTRIBUTION } from 'constants/tmxConstants';
-import { RatingDistributionStats } from 'tods-competition-factory';
+import { RatingDistributionStats } from 'competition-factory';
 
 export interface DistributionPanelHandle {
   setData: (stats: RatingDistributionStats, summary: { rated: number; total: number; scale: string }) => void;

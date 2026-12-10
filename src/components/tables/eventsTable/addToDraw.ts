@@ -11,7 +11,7 @@
  * draw entries so the factory's positioning step picks them up for the
  * correct stage.
  */
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { orderedDrawDefinitions } from 'functions/drawOrder';
 import { tmxToast } from 'services/notifications/tmxToast';
