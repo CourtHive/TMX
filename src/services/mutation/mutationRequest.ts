@@ -37,6 +37,7 @@ import {
 
 // types
 import type { MutationMethod, ExecutionResult } from 'types/services';
+import type { UserContext } from 'types/tmx';
 
 // constants
 import { SUPER_ADMIN, TOURNAMENT_ENGINE } from 'constants/tmxConstants';
@@ -301,6 +302,38 @@ function queryDateRange({
   });
 }
 
+/**
+ * Whether the signed-in user may mutate records owned by `targetProviderId`.
+ *
+ * Membership is a direct `user_providers` association OR a provider reached through
+ * the user's provisioner (`provisionerProviderIds`), matching CFS `checkTournamentAccess`.
+ * Checking only the direct associations refused provisioner admins client-side, so the
+ * mutation was never sent even though the server would have accepted it.
+ */
+export function isTargetProviderMember({
+  targetProviderId,
+  userContext,
+  state,
+}: {
+  targetProviderId: string;
+  userContext?: UserContext;
+  state: any;
+}): boolean {
+  if (!targetProviderId) return false;
+  if (userContext) {
+    return (
+      userContext.providerIds.includes(targetProviderId) ||
+      !!userContext.provisionerProviderIds?.includes(targetProviderId)
+    );
+  }
+  return !!(
+    state?.providerIds?.includes(targetProviderId) ||
+    state?.providerAssociations?.some((a: any) => a.providerId === targetProviderId) ||
+    state?.provisionerProviders?.some((p: any) => p.providerId === targetProviderId) ||
+    state?.provider?.organisationId === targetProviderId
+  );
+}
+
 async function checkPermissions({
   state,
   providerIds,
@@ -327,13 +360,7 @@ async function checkPermissions({
   // userContext cache hadn't yet populated. Falling back to JWT fields
   // covers older sessions where /auth/me is unreachable.
   const userContext = (await ensureUserContext()) ?? getUserContext();
-  const isProvider = userContext
-    ? userContext.providerIds.includes(targetProviderId)
-    : !!(
-        state?.providerIds?.includes(targetProviderId) ||
-        state?.providerAssociations?.some((a: any) => a.providerId === targetProviderId) ||
-        state?.provider?.organisationId === targetProviderId
-      );
+  const isProvider = isTargetProviderMember({ userContext, state, targetProviderId });
   const isSuperAdmin = userContext ? userContext.isSuperAdmin : state?.roles?.includes(SUPER_ADMIN);
   const impersonating = context.provider?.organisationId === targetProviderId;
 
