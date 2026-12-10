@@ -16,6 +16,7 @@ import { isNetworkIsolationError, assertServerAccess } from 'services/network/se
  * `originClientId`. With no connection to exclude, the sender recognises its own mutation
  * (remoteMutations.ts) that way.
  */
+import { factoryWriteError, pendingFactoryCheck } from 'services/version/checkFactoryVersion';
 import { baseApi } from 'services/apis/baseApi';
 
 /** An event as the socket would have delivered it to this tab. */
@@ -117,7 +118,17 @@ export function resumeCommands(): void {
 }
 
 export function postCommand(event: string, data: any, isCurrent: () => boolean = () => true): Promise<CommandOutcome> {
-  const run = chain.then(() => (isCurrent() ? send(event, data) : { unreachable: 'command owner changed' }));
+  const run = chain.then(async () => {
+    const checking = pendingFactoryCheck();
+    if (checking) await checking;
+    if (!isCurrent()) return { unreachable: 'command owner changed' };
+    const error = factoryWriteError();
+    if (error) {
+      // Ephemeral callers receive the refusal. A durable caller retains the edit for a compatible server.
+      return { unreachable: error.code, deliver: { event: 'ack', payload: { ackId: data.payload?.ackId, error } } };
+    }
+    return send(event, data);
+  });
   chain = run.catch(() => undefined);
   return run;
 }

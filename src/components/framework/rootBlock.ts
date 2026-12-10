@@ -2,6 +2,7 @@
  * Root application block structure.
  * Creates main navigation, content areas, tournament container, and drawer components.
  */
+import { mountVersionButtons } from './versionButtons';
 import { tournamentInfoBlock } from './infoiBlock';
 import { initScrollNav } from './initScrollNav';
 import { context } from 'services/context';
@@ -267,5 +268,6 @@ function newBlock(): HTMLDivElement {
   </div>
   <main id="navMain"></main>`;
 
+  mountVersionButtons(block.querySelector<HTMLElement>('#themeToggle')!);
   return block;
 }
