@@ -56,6 +56,7 @@ import { hasFinalResult } from 'functions/hasFinalResult';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
 import { tipster } from 'components/popovers/tipster';
+import { attachCatalogSend } from './catalogSend';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
 import { context } from 'services/context';
@@ -75,6 +76,7 @@ import {
   wrapSearchWithClear,
   syncClearVisibility,
   computeActiveStrip,
+  computeReschedulePlacements,
   allCatalogGroupsCollapsed,
   visibleCatalogGroups,
 } from 'courthive-components';
@@ -100,6 +102,7 @@ import {
   getCachedTournamentInfo,
   getCachedProConflicts,
   getCachedAllMatchUps,
+  getCachedMatchUpById,
 } from './schedule2DataCache';
 import {
   handleActiveStripNowClick,
@@ -1577,6 +1580,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
             renderExtra: (m) => renderCardBadges(m.matchUpId, currentDate),
           },
         );
+        if (!planContext) {
+          attachCatalogSend(card, matchUpLabel(item), catalogSendCourts, (courtId) =>
+            sendScheduledCard(item, courtId, refresh),
+          );
+        }
         card.dataset.matchUpId = item.matchUpId;
         if (!item.scheduledTime) card.classList.add('no-time');
         if (activeControl?.getStore().getState().selectedMatchUp?.matchUpId === item.matchUpId) {
@@ -3384,6 +3392,125 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
   executeMethods(methods, currentRefresh);
 }
 
+/** Offer exactly the courts in the displayed grid. A block banner covers the Now slot even on an idle court. */
+function catalogSendCourts(data = latestStripData) {
+  if (!data) return [];
+  const disabled = gridDisabledCourtIds(currentDate);
+  const states = computeActiveStrip(data.grid, { dueMatchUpIds: new Set(data.dueMatchUpIds) });
+  const venues = new Map(latestStripSnapshot?.courtsData.map((c) => [c.courtId, c.venueName]));
+  const multipleVenues = new Set(venues.values()).size > 1;
+  return states.map((cell, index) => ({
+    courtId: cell.courtId,
+    label: [multipleVenues && venues.get(cell.courtId), data.courts?.[index]?.label ?? cell.courtId]
+      .filter(Boolean)
+      .join(' · '),
+    now: cell.state === 'free' && !data.courtBlocks?.[cell.courtId],
+    disabled: disabled.has(cell.courtId),
+    activeRow: cell.rowIndex ?? -1,
+  }));
+}
+
+/** Resolve again after a confirmation: another desk may have called a match or taken the target row. */
+function resolveCatalogSend(matchUpId: string, courtId: string) {
+  const matchUp = getCachedMatchUpById().get(matchUpId);
+  const schedule = matchUp?.schedule;
+  if (
+    planContext ||
+    schedule?.scheduledDate !== currentDate ||
+    (schedule.courtId && schedule.courtOrder) ||
+    matchUp.winningSide ||
+    isCompletedStatus(matchUp.matchUpStatus) ||
+    matchUp.matchUpStatus === BYE
+  )
+    return;
+  const court = catalogSendCourts(buildActiveStripData(currentDate)).find((c) => c.courtId === courtId);
+  if (!court || court.disabled || !latestStripSnapshot) return;
+  const { rows, courtsData, courtPrefix } = latestStripSnapshot;
+  const index = courtsData.findIndex((c) => c.courtId === courtId);
+  const venueId = courtsData[index]?.venueId;
+  if (!venueId) return;
+
+  // The same round and participant constraints as re-seating a scheduled match. Keep holes above
+  // the active match, grid bookings and linked-tournament reservations out of the available rows.
+  const grid = buildDateGrid(currentDate);
+  const column = grid.columns.find((c) => c.courtId === courtId);
+  if (!column) return;
+  const tournamentId = tournamentEngine.getTournamentId();
+  if (!tournamentId) return;
+  const reserved = new Set(
+    getReservedCellsForDate(currentDate, tournamentId)
+      .filter((cell) => cell.courtId === courtId)
+      .map((cell) => Number(cell.courtOrder)),
+  );
+  const key = `${courtPrefix}${index}`;
+  const unavailable = { matchUpId: '', participantIds: [] };
+  column.cells = column.cells.map(
+    (cell, row) =>
+      cell ?? (row <= court.activeRow || rows[row]?.[key]?.isBlocked || reserved.has(row + 1) ? unavailable : null),
+  );
+  const [placement] = computeReschedulePlacements(grid, [
+    {
+      matchUpId,
+      courtId,
+      drawId: matchUp.drawId,
+      roundNumber: matchUp.roundNumber,
+      participantIds: extractParticipantIds(matchUp),
+    },
+  ]);
+  if (placement.rowIndex === undefined) return;
+  // A full column can extend past the displayed grid. Ask the grid about bookings in those
+  // additional rows too; one booking can reserve several consecutive orders.
+  let rowIndex = placement.rowIndex;
+  while (rowIndex >= rows.length) {
+    if (reserved.has(rowIndex + 1)) {
+      rowIndex++;
+      continue;
+    }
+    const extra = getCachedScheduleMatchUps(currentDate, { minCourtGridRows: rowIndex + 1 }).rows?.[rowIndex]?.[key];
+    if (!extra) return;
+    if (!extra.isBlocked) break;
+    rowIndex = Math.max(rowIndex + 1, extra.booking.courtOrder + (extra.booking.rowCount || 1) - 1);
+  }
+  return { courtId, rowIndex, venueId, now: court.now, locked: isScheduleLocked(matchUp) };
+}
+
+function sendScheduledCard(item: CatalogMatchUpItem, courtId: string, refresh: () => void) {
+  const date = currentDate;
+  const target = resolveCatalogSend(item.matchUpId, courtId);
+  const unavailable = () => scheduleToast({ message: t('schedule.sendUnavailable'), intent: INTENT_WARNING });
+  if (!target) return unavailable();
+  const valid = () => {
+    if (currentDate !== date || currentRefresh !== refresh) return false;
+    const latest = resolveCatalogSend(item.matchUpId, courtId);
+    return latest?.rowIndex === target.rowIndex && latest.now === target.now && latest.locked === target.locked;
+  };
+  const payload = { type: 'CATALOG_MATCHUP' as const, matchUp: item };
+  const place = () => {
+    if (target.now) {
+      handleActiveStripDrop(payload, target, refresh, undefined, { valid, overrideScheduleLock: target.locked });
+    } else {
+      executeMethods(
+        buildGridDropMethods({
+          payload,
+          target: { courtId, venueId: target.venueId, courtOrder: target.rowIndex + 1 },
+          occupant: null,
+          scheduledDate: date,
+          overrideScheduleLock: target.locked,
+        }),
+        refresh,
+      );
+    }
+  };
+  if (target.locked) {
+    confirmModal({
+      title: t('schedule.lockedMoveTitle'),
+      query: t('schedule.lockedMoveConfirm'),
+      okIntent: INTENT_WARNING,
+      okAction: () => (valid() ? place() : unavailable()),
+    });
+  } else place();
+}
+
 /**
  * Build the context for the "Now" row bulk popover. Reduces the cached strip
  * data via computeActiveStrip so the popover operates on exactly the matchUps
@@ -3665,11 +3792,17 @@ function attachStripDropAffordance(stripEl: HTMLElement): void {
   });
 }
 
+interface CatalogSendGuard {
+  valid: () => boolean;
+  overrideScheduleLock: boolean;
+}
+
 function handleActiveStripDrop(
   payload: { type: 'CATALOG_MATCHUP' | 'GRID_MATCHUP'; matchUp: any },
   target: { courtId: string; rowIndex: number },
   refresh: () => void,
   event?: DragEvent,
+  sendGuard?: CatalogSendGuard,
 ): void {
   if (refuseDisabledCourt(target.courtId, currentDate)) return;
   // A matchUp dragged FROM the grid may only land on an EMPTY Now-strip cell.
@@ -3722,12 +3855,18 @@ function handleActiveStripDrop(
       title,
       query,
       okIntent: INTENT_WARNING,
-      okAction: () => commitActiveStripDrop(payload, target, court, refresh),
+      okAction: () => {
+        if (sendGuard && !sendGuard.valid()) {
+          scheduleToast({ message: t('schedule.sendUnavailable'), intent: INTENT_WARNING });
+          return;
+        }
+        commitActiveStripDrop(payload, target, court, refresh, sendGuard);
+      },
     });
     return;
   }
 
-  commitActiveStripDrop(payload, target, court, refresh);
+  commitActiveStripDrop(payload, target, court, refresh, sendGuard);
 }
 
 function commitActiveStripDrop(
@@ -3735,6 +3874,7 @@ function commitActiveStripDrop(
   target: { courtId: string; rowIndex: number },
   court: any,
   refresh: () => void,
+  sendGuard?: CatalogSendGuard,
 ): void {
   const date = currentDate;
   const destination = () =>
@@ -3754,8 +3894,12 @@ function commitActiveStripDrop(
     drawId: payload.matchUp.drawId,
     scheduledDate: date,
     drop: true,
-    validate: () => date === currentDate && destination() === before && !refuseDisabledCourt(target.courtId, date),
-    onConfirmed: () => applyActiveStripDrop(payload, target, court, refresh),
+    validate: () =>
+      (!sendGuard || sendGuard.valid()) &&
+      date === currentDate &&
+      destination() === before &&
+      !refuseDisabledCourt(target.courtId, date),
+    onConfirmed: () => applyActiveStripDrop(payload, target, court, refresh, sendGuard?.overrideScheduleLock),
   });
 }
 
@@ -3764,6 +3908,7 @@ function applyActiveStripDrop(
   target: { courtId: string; rowIndex: number },
   court: any,
   refresh: () => void,
+  overrideScheduleLock?: boolean,
 ): void {
   const courtOrder = target.rowIndex + 1;
   const methods: any[] = [];
@@ -3789,6 +3934,7 @@ function applyActiveStripDrop(
     params: {
       matchUpId: payload.matchUp.matchUpId,
       drawId: payload.matchUp.drawId ?? '',
+      ...(overrideScheduleLock && { overrideScheduleLock }),
       schedule: {
         courtOrder,
         scheduledDate: currentDate,

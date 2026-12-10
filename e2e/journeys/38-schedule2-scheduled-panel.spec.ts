@@ -54,9 +54,13 @@ interface ScheduledSeed {
  * seed helper's fire-and-forget `dev.load` (same gotcha Journey 29's
  * `seedAndScheduleFirstMatchUp` documents).
  */
-async function seedScheduledMatchUps(page: import('@playwright/test').Page, count: number): Promise<ScheduledSeed> {
+async function seedScheduledMatchUps(
+  page: import('@playwright/test').Page,
+  count: number,
+  withCourtBooking = false,
+): Promise<ScheduledSeed> {
   return page.evaluate(
-    async ({ date, count }) => {
+    async ({ date, count, withCourtBooking }) => {
       try {
         await dev.tmx2db.initDB();
 
@@ -97,6 +101,20 @@ async function seedScheduledMatchUps(page: import('@playwright/test').Page, coun
           scheduledMatchUpIds.push(m.matchUpId);
         }
 
+        if (withCourtBooking) {
+          const engine = dev.factory.tournamentEngine;
+          const { courts } = engine.getVenuesAndCourts();
+          const booking = engine.addCourtGridBooking({
+            courtId: courts[0].courtId,
+            scheduledDate: date,
+            courtOrder: 2,
+            bookingType: 'PRACTICE',
+          });
+          if (booking.error) throw new Error(booking.error.message);
+          engine.addTournamentExtension({
+            extension: { name: 'scheduleDisplay', value: { startOnDropPrompted: true, startOnDrop: false } },
+          });
+        }
         const mutated = dev.factory.tournamentEngine.getTournament().tournamentRecord;
         await dev.tmx2db.addTournament(mutated);
 
@@ -107,7 +125,7 @@ async function seedScheduledMatchUps(page: import('@playwright/test').Page, coun
         );
       }
     },
-    { date: SCHEDULE_DATE, count },
+    { date: SCHEDULE_DATE, count, withCourtBooking },
   );
 }
 
@@ -141,6 +159,37 @@ test.describe('Journey 38 — Schedule2 Scheduled panel', () => {
     // Every card carries the prominent-time header — `.spl-card-time-header`
     // is the span buildMatchUpCard appends when `{ prominentTime: true }`.
     await expect(page.locator(`${SCHEDULED_PANEL} .spl-card-time-header`)).toHaveCount(4);
+  });
+
+  test('Send calls to a free court, then queues behind it and skips a booked row', async ({ page }) => {
+    const {
+      tournamentId,
+      scheduledMatchUpIds: [first, second],
+    } = await seedScheduledMatchUps(page, 2, true);
+    const tournament = new TournamentPage(page);
+    await tournament.goto(tournamentId);
+    await tournament.navigateToScheduling();
+    await openScheduledTab(page);
+    const send = (id: string) =>
+      page.locator(`${CARD_SELECTOR}[data-matchup-id="${id}"]`).getByRole('button', { name: /^Send / });
+    const schedule = (id: string) =>
+      page.evaluate((mid) => dev.factory.tournamentEngine.findMatchUp({ matchUpId: mid }).matchUp?.schedule, id);
+    const courtId = await page.evaluate(() => dev.factory.tournamentEngine.getVenuesAndCourts().courts[0].courtId);
+    const option = page.locator(`[role="menuitem"][data-court-id="${courtId}"]:visible`);
+
+    await send(first).click();
+    await expect(option).toContainText('Now');
+    await option.click();
+    await expect
+      .poll(() => schedule(first))
+      .toMatchObject({ courtId, courtOrder: 1, scheduledTime: '10:00', calledAt: expect.any(String) });
+
+    await send(second).click();
+    await expect(option).toContainText('Queue');
+    await option.click();
+    await expect.poll(() => schedule(second)).toMatchObject({ courtId, courtOrder: 3, scheduledTime: '10:30' });
+    expect((await schedule(second)).calledAt).toBeFalsy();
+    await expect(page.locator(CARD_SELECTOR)).toHaveCount(0);
   });
 
   test('typing in the Scheduled-panel search filters the cards', async ({ page }) => {
