@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.1](https://github.com/CourtHive/TMX/compare/v9.0.0...v9.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* let provisioner admins mutate providers reached through their provisioner ([#2193](https://github.com/CourtHive/TMX/issues/2193)) ([ed4ad74](https://github.com/CourtHive/TMX/commit/ed4ad74cb34802c1fdfcfbdca05edbb482cd6f9c))
+
 ## [9.0.0](https://github.com/CourtHive/TMX/compare/v8.66.0...v9.0.0) (2026-12-10)
 
 
