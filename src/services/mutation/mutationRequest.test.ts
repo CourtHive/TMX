@@ -40,10 +40,11 @@ vi.mock('services/pipeline/pipelineFeatures', () => ({
 }));
 
 import {
+  determineExecutionStrategy,
+  isTargetProviderMember,
+  recordsInDateRange,
   checkOfflineState,
   applyDevOverrides,
-  determineExecutionStrategy,
-  recordsInDateRange,
 } from './mutationRequest';
 
 describe('checkOfflineState', () => {
@@ -180,5 +181,65 @@ describe('recordsInDateRange', () => {
     const open = { tournamentId: DEMO_ID };
     expect(recordsInDateRange([open], DURING)).toBe(true);
     expect(recordsInDateRange([open], DURING, { tournamentId: DEMO_ID, date: INSIDE })).toBe(true);
+  });
+});
+
+describe('isTargetProviderMember', () => {
+  const ARENA = 'provider-arena';
+  const BEACH = 'provider-beach';
+  const OTHER = 'provider-other';
+  const userContext = (overrides: any = {}): any => ({
+    userId: 'u1',
+    email: 'u1@example.com',
+    isSuperAdmin: false,
+    globalRoles: [],
+    providerRoles: {},
+    providerIds: [],
+    ...overrides,
+  });
+
+  it('accepts a direct user_providers association', () => {
+    const ctx = userContext({ providerIds: [ARENA] });
+    expect(isTargetProviderMember({ targetProviderId: ARENA, userContext: ctx, state: {} })).toBe(true);
+  });
+
+  it('accepts a provider reached only through the provisioner', () => {
+    // A provisioner admin directly associated with one provider, acting on another the provisioner owns.
+    const ctx = userContext({ providerIds: [BEACH], provisionerProviderIds: [ARENA, BEACH] });
+    expect(isTargetProviderMember({ targetProviderId: ARENA, userContext: ctx, state: {} })).toBe(true);
+  });
+
+  it('refuses a provider that is neither associated nor provisioner-owned', () => {
+    const ctx = userContext({ providerIds: [BEACH], provisionerProviderIds: [ARENA] });
+    expect(isTargetProviderMember({ targetProviderId: OTHER, userContext: ctx, state: {} })).toBe(false);
+  });
+
+  it('refuses when provisionerProviderIds is absent', () => {
+    const ctx = userContext({ providerIds: [BEACH] });
+    expect(isTargetProviderMember({ targetProviderId: ARENA, userContext: ctx, state: {} })).toBe(false);
+  });
+
+  it('prefers userContext over login-state fields', () => {
+    // The login state can be stale; userContext reflects user_providers now.
+    const ctx = userContext({ providerIds: [BEACH] });
+    const state = { providerIds: [ARENA] };
+    expect(isTargetProviderMember({ targetProviderId: ARENA, userContext: ctx, state })).toBe(false);
+  });
+
+  it('falls back to the login state, including provisionerProviders, without a userContext', () => {
+    const state = { provisionerProviders: [{ providerId: ARENA, organisationName: 'Arena' }] };
+    expect(isTargetProviderMember({ targetProviderId: ARENA, state })).toBe(true);
+    expect(
+      isTargetProviderMember({ targetProviderId: ARENA, state: { providerAssociations: [{ providerId: ARENA }] } }),
+    ).toBe(true);
+    expect(isTargetProviderMember({ targetProviderId: ARENA, state: { provider: { organisationId: ARENA } } })).toBe(
+      true,
+    );
+    expect(isTargetProviderMember({ targetProviderId: OTHER, state })).toBe(false);
+  });
+
+  it('refuses an empty target provider id', () => {
+    const ctx = userContext({ providerIds: [ARENA], provisionerProviderIds: [ARENA] });
+    expect(isTargetProviderMember({ targetProviderId: '', userContext: ctx, state: {} })).toBe(false);
   });
 });
