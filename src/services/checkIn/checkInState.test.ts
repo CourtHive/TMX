@@ -8,7 +8,7 @@
  */
 import { awaitingCheckIn, getMatchUpCheckInState, checkInSummary } from './checkInState';
 import { doublesMatchUp, singlesMatchUp, IKE } from './checkInTestMatchUps';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 describe('who may check in', () => {

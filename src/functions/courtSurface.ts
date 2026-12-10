@@ -6,7 +6,7 @@
  * into `surfaceType` and its courts table read it from there, so a court surfaced in CODES (the facilities
  * registry, an import, the court cards) showed no surface, and one surfaced by TMX showed none on its card.
  */
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 const SURFACE_CATEGORIES = new Set<string>(Object.values(factoryConstants.surfaceConstants) as string[]);
 

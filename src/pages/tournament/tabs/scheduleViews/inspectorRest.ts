@@ -41,7 +41,7 @@ import { locateMatchUp } from './locateMatchUp';
 import { t } from 'i18n';
 
 // constants and types
-import type { RestResult, RestRow } from 'tods-competition-factory';
+import type { RestResult, RestRow } from 'competition-factory';
 import type { ReadinessMatchUp } from './matchUpReadiness';
 
 /** Rest is a minutes-granularity quantity; matches the Now strip's own cadence. */

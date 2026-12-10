@@ -6,7 +6,7 @@
  * the factory counts `roundsToComplete` from the structure's first round still to play — read differently here, the
  * control would complete past the round a director chose, or short of it.
  */
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
 
 const { BYE, DOUBLE_WALKOVER, DOUBLE_DEFAULT, DEAD_RUBBER, ABANDONED, CANCELLED } = matchUpStatusConstants;
 const SETTLED_STATUSES = new Set<string>([BYE, DOUBLE_WALKOVER, DOUBLE_DEFAULT, DEAD_RUBBER, ABANDONED, CANCELLED]);

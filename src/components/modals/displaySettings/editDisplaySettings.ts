@@ -4,8 +4,8 @@ import { resolveCompositionByName } from 'services/compositions/resolveCompositi
 import { defaultDrawComposition } from 'services/compositions/defaultDrawComposition';
 import { compositions, openDisplaySettingsDialog } from 'courthive-components';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { extensionConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { extensionConstants } from 'competition-factory';
 import { displayConfig } from 'config/displayConfig';
 
 // constants and types

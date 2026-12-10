@@ -1,4 +1,12 @@
-import { drawDefinitionConstants, entryStatusConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { defined } from 'functions/testing/defined';
+import {
+  drawDefinitionConstants,
+  entryStatusConstants,
+  mocksEngine,
+  tournamentEngine,
+  type EntryStatusUnion,
+  type Participant,
+} from 'competition-factory';
 import { compareSegmentRows, withSegmentRanks, type SortState } from './segmentSorter';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,7 +32,7 @@ const defaultSort: SortState = { secondaryField: '', secondaryDir: 'asc' };
 // The rows the unified entries table builds from an event's entries, in display order.
 function displayRows(eventId: string, sortState: SortState = defaultSort) {
   const { event } = tournamentEngine.getEvent({ eventId });
-  const rows = withEntryIndex(withSegmentRanks(event.entries.map((entry: any) => ({ ...entry }))));
+  const rows = withEntryIndex(withSegmentRanks(defined(defined(event).entries).map((entry: any) => ({ ...entry }))));
   return rows.sort((a, b) => compareSegmentRows(a, b, sortState));
 }
 
@@ -34,7 +42,7 @@ function setup() {
   const {
     tournamentRecord: { participants },
   } = mocksEngine.generateTournamentRecord({ participantsProfile: { participantsCount: 12 }, setState: true });
-  const participantIds = participants.map(({ participantId }: any) => participantId);
+  const participantIds = defined(participants).map(({ participantId }: any) => participantId);
   const eventId = 'alternatesEvent';
   const result = tournamentEngine.executionQueue([
     { method: ADD_EVENT, params: { event: { eventId, eventName: 'Alternates' } } },
@@ -45,7 +53,7 @@ function setup() {
   return eventId;
 }
 
-function modifyEntriesStatus(eventId: string, participantIds: string[], entryStatus: string) {
+function modifyEntriesStatus(eventId: string, participantIds: string[], entryStatus: EntryStatusUnion) {
   const result = tournamentEngine.executionQueue([
     { method: MODIFY_ENTRIES_STATUS, params: { eventId, participantIds, entryStatus } },
   ]);
@@ -155,11 +163,11 @@ describe('entries table "#" badge: group tint, words and no duplicated number', 
   it('classifies every entry by its group and names the group and position in words', () => {
     const eventId = setup();
     const qualifierId = 'qualifier1';
-    const qualifier = {
+    const qualifier: Participant = {
       participantId: qualifierId,
       participantType: 'INDIVIDUAL',
       participantRole: 'COMPETITOR',
-      person: { standardGivenName: 'Quinn', standardFamilyName: 'Qualifier' },
+      person: { personId: 'qualifier1-person', standardGivenName: 'Quinn', standardFamilyName: 'Qualifier' },
     };
     const result = tournamentEngine.executionQueue([
       { method: ADD_PARTICIPANTS, params: { participants: [qualifier] } },

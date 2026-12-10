@@ -1,23 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
-  "baseBranches": [
-    "dev"
-  ],
+  "extends": ["config:recommended"],
+  "baseBranches": ["dev"],
   "minimumReleaseAge": "3 days",
   "rebaseWhen": "behind-base-branch",
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
-  "postUpdateOptions": [
-    "pnpmDedupe"
-  ],
+  "postUpdateOptions": ["pnpmDedupe"],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": [
-      "before 6am on monday"
-    ]
+    "schedule": ["before 6am on monday"]
   },
   "packageRules": [
     {
@@ -38,32 +30,19 @@
       "allowedVersions": "!/^11\\.12\\.0$/"
     },
     {
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "matchDepTypes": [
-        "devDependencies"
-      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchDepTypes": ["devDependencies"],
       "groupName": "dev dependencies (non-major)",
-      "schedule": [
-        "before 6am on monday"
-      ]
+      "schedule": ["before 6am on monday"]
     },
     {
-      "matchPackageNames": [
-        "tods-competition-factory"
-      ],
+      "matchPackageNames": ["competition-factory"],
       "enabled": false
     },
     {
       "description": "Block TypeScript major bumps. TS7 ships the native (Go) compiler, whose JS API shim lacks getParsedCommandLineOfConfigFile — nest/tsc-based build toolchains crash on it. Re-enable deliberately once the toolchain supports TS7.",
-      "matchPackageNames": [
-        "typescript"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
       "enabled": false
     }
   ]

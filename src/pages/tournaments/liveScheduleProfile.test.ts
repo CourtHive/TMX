@@ -1,5 +1,5 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
 import { setCompetitionClock } from 'services/clock/competitionClock';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   buildLiveScheduleProfile,

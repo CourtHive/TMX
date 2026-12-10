@@ -5,7 +5,7 @@
  * flight's entries give it its sizes.
  */
 import { defaultQualifiers, qualifyingSlots, type TopologyNode, type TopologyState } from 'courthive-components';
-import { drawDefinitionConstants, entryStatusConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants } from 'competition-factory';
 
 const { MAIN, QUALIFYING, SINGLE_ELIMINATION, WINNER } = drawDefinitionConstants;
 const ACCEPTED = new Set<string>(entryStatusConstants.STRUCTURE_SELECTED_STATUSES);

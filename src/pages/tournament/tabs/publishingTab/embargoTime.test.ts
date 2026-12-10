@@ -3,7 +3,7 @@ import { embargoToLocalParts, venuePartsToGMT } from './embargoTime';
 import { tournamentEngine } from 'services/factory/engine';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolvePublishState } from './publishingData';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 
 // Clock plan slice 0-d.4. TZ=UTC runs this suite, so every frame below names a zone that is not UTC.
 const TOKYO = 'Asia/Tokyo';

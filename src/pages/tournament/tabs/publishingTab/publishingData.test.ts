@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tournamentEngine: {
     getEvents: () => ({ events: [] }),
     getCompetitionDateRange: () => ({ startDate: '2025-01-01', endDate: '2025-01-07' }),

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('components/modals/timePicker', () => ({ timePicker: vi.fn() }));
 vi.mock('components/forms/venue', () => ({ toDisplayTime: (v: string) => v }));
-vi.mock('tods-competition-factory', () => ({ tools: { dateTime: { convertTime: (v: string) => v } } }));
+vi.mock('competition-factory', () => ({ tools: { dateTime: { convertTime: (v: string) => v } } }));
 vi.mock('i18n', () => ({ t: (k: string) => k }));
 
 import { militaryToMinutes } from './venueTimeHelpers';

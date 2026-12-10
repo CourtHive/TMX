@@ -10,7 +10,7 @@
  * external officials registry. A registry record would add durable cross-tournament declarations; its
  * absence is not a blocker, which matters because "no registry" must not silently mean "no conflicts".
  */
-import { fixtures, policyConstants } from 'tods-competition-factory';
+import { fixtures, policyConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { POLICY_OFFICIATING_CONFLICT_OF_INTEREST } = fixtures.policies;

@@ -1,5 +1,5 @@
 import { CONTACT_RELATIONSHIPS, relationshipKey } from 'constants/contactRelationships';
-import { ContactRelationshipEnum } from 'tods-competition-factory';
+import { ContactRelationshipEnum } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 /**

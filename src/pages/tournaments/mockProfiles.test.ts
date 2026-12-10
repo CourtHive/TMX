@@ -1,5 +1,5 @@
 import { mockProfiles, withTournamentCategories } from 'pages/tournaments/mockProfiles';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 /**

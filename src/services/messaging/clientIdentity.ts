@@ -1,4 +1,4 @@
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * A stable id for this tab, for the life of the page. Sent with every

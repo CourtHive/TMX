@@ -5,11 +5,11 @@
  */
 import { participantProfileModal } from 'components/modals/participantProfileModal';
 import { formatParticipant } from '../common/formatters/participantFormatter';
-import { genderConstants, participantRoles } from 'tods-competition-factory';
 import { penaltiesModal } from 'components/modals/penalties/penaltiesModal';
 import { contactFormatter } from '../common/formatters/contactFormatter';
 import { arrayLengthFormatter } from '../common/formatters/arrayLength';
 import { participantSorter } from '../common/sorters/participantSorter';
+import { genderConstants, participantRoles } from 'competition-factory';
 import { participantActions } from '../../popovers/participantActions';
 import { eventsFormatter } from '../common/formatters/eventsFormatter';
 import { teamProfileModal } from 'components/modals/teamProfileModal';

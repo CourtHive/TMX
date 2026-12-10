@@ -21,7 +21,7 @@
  */
 
 import { signedInOnDate, venueCalendarDay } from 'services/presence/signInPresence';
-import { participantRoles } from 'tods-competition-factory';
+import { participantRoles } from 'competition-factory';
 
 // constants and types
 const { OFFICIAL } = participantRoles;

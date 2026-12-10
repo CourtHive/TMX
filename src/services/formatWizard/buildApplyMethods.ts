@@ -1,7 +1,7 @@
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 // constants and types
-import { FlightStructure, RankedPlan, StructureKind } from 'tods-competition-factory';
+import { FlightStructure, RankedPlan, StructureKind } from 'competition-factory';
 import { ADD_EVENT, ADD_EVENT_ENTRIES } from 'constants/mutationConstants';
 
 const { entryStatusConstants, drawDefinitionConstants } = factoryConstants;

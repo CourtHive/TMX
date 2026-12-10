@@ -7,7 +7,7 @@ vi.mock('i18n', () => ({ t: (key: string) => key }));
 vi.mock('courthive-components', () => ({ buildSegmentedBar: () => ({ element: {}, update: () => {} }) }));
 
 import { fingerprintData, displayBandKeys, resolveScaleName } from './participantFingerprint';
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const { POLICY_COMPETITIVE_BANDS_DEFAULT } = fixtures.policies;
 

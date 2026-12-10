@@ -4,7 +4,7 @@
  * Handles doubles pairing mode when selection is entirely within UNGROUPED.
  * Provides segment-scoped seeding controls.
  */
-import { drawDefinitionConstants, entryStatusConstants, participantConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, participantConstants } from 'competition-factory';
 import { getPairability, pairOverlapsEntries, selectionHasNonDrawEntries } from './rotatingPartners';
 import { promoteAlternatesModal } from 'components/modals/promoteAlternatesModal';
 import { acceptedEntryStatuses } from 'constants/acceptedEntryStatuses';

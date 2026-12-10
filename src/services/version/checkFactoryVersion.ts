@@ -18,7 +18,7 @@ import { serverFetch } from 'services/network/serverNetwork';
  * Re-runs on each fresh socket connection so a server upgrade mid-session is
  * caught after the next reconnect.
  */
-import { version as factoryVersion } from 'tods-competition-factory';
+import { version as factoryVersion } from 'competition-factory';
 import { fetchDeployedManifest } from 'services/version/deployedManifest';
 import { promptRefresh } from 'services/version/refreshPrompt';
 import { tmxToast } from 'services/notifications/tmxToast';

@@ -5,8 +5,8 @@
 import { renderPublishingTab, isAnythingPublished } from './renderPublishingTab';
 import { getPublicTournamentUrl } from 'services/publishing/publicUrl';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { eventConstants, fixtures } from 'tods-competition-factory';
 import { competitionNowMs } from 'services/clock/competitionClock';
+import { eventConstants, fixtures } from 'competition-factory';
 import { barButton, renderForm } from 'courthive-components';
 import { venueLocaleString } from 'functions/venueTimeFrame';
 import { tmxToast } from 'services/notifications/tmxToast';

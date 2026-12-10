@@ -1,5 +1,5 @@
 /** Run with Node 26: node scripts/benchmark-network-policy.ts */
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { assertServerAccess } from '../src/services/network/networkPolicy.ts';
 
 const { tournamentRecord } = mocksEngine.generateTournamentRecord({
@@ -19,7 +19,7 @@ console.log(
       node: process.version,
       draws: 8,
       drawSize: 256,
-      participants: tournamentRecord.participants.length,
+      participants: tournamentRecord.participants?.length ?? 0,
       payloadBytes: Buffer.byteLength(JSON.stringify(payload)),
       iterations: samples.length,
       medianMs: Number(samples[Math.floor(samples.length / 2)].toFixed(2)),

@@ -1,4 +1,4 @@
-import { practiceGovernor } from 'tods-competition-factory';
+import { practiceGovernor } from 'competition-factory';
 
 /**
  * Looks up active practice registrations and returns a courtId →

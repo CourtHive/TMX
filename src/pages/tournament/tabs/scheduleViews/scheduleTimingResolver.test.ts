@@ -1,7 +1,7 @@
 import { makeAverageMinutesResolver, makeTimingResolver } from './scheduleTimingResolver';
 import { tournamentEngine } from 'services/factory/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 
 // constants and types
 import type { ReadinessMatchUp } from './matchUpReadiness';

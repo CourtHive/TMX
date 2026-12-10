@@ -1,9 +1,9 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashCode } from 'functions/hashCode';
 
 vi.mock('services/factory/engine', async () => ({
-  tournamentEngine: (await import('tods-competition-factory')).tournamentEngine,
+  tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 vi.mock('services/mutation/mutationRequest', () => ({
   mutationRequest: ({ methods, callback }: any) => callback(tournamentEngine.executionQueue(methods)),

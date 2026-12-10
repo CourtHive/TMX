@@ -11,7 +11,7 @@ import {
   participantRoles,
   type Event,
   type Participant,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 type Player = Participant & { signedIn?: boolean };
 type Slice = { label: string; count: number; color: string };

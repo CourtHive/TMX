@@ -4,18 +4,19 @@
  */
 import { addVoluntaryConsolation } from 'components/modals/addVoluntaryConsolation';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { tools, drawDefinitionConstants } from 'tods-competition-factory';
 import { editStructureNames } from 'components/modals/editStructureNames';
+import { tools, drawDefinitionConstants } from 'competition-factory';
 import { editGroupNames } from 'components/modals/editGroupNames';
 import { canAddVoluntaryConsolation } from 'courthive-components';
 import { addStructures } from 'components/modals/addStructures';
+import { targetsWithCapacity } from 'components/drawers/addDraw/qualifyingTargets';
 import { addDraw } from 'components/drawers/addDraw/addDraw';
 import { defaultRoundsView } from '../options/roundsViews';
 import { tournamentEngine } from 'services/factory/engine';
 import { renderDrawView } from './renderDrawView';
 
 // Constants
-import type { DrawDefinition } from 'tods-competition-factory';
+import type { DrawDefinition } from 'competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { t } from 'i18n';
 
@@ -44,12 +45,12 @@ export function getStructureOptions({
   const profiles = tournamentEngine.getAvailablePlayoffProfiles({ drawId, structureId });
   const canAddPlayoffs = profiles?.playoffRounds?.length || profiles?.playoffFinishingPositionRanges?.length;
   // The rounds this structure can be fed in, what already feeds each, and how much room is left.
-  // Offered while some round has an open position a new qualifier could take (CA, 2026-10-07:
-  // several qualifying structures may feed one round; 2026-10-09: a filled position is not room).
+  // Offered while some round has an open position a new qualifier could take and the factory would
+  // accept one there: several qualifying structures may feed one round, a filled position is not
+  // room, and a round whose qualifying structures already produce all its qualifiers is closed.
   const qualifyingTargetsResult = tournamentEngine.getAvailableQualifyingTargets({ drawId, structureId });
   const qualifyingTargets = qualifyingTargetsResult?.targets ?? [];
-  const canAddQualifying =
-    !!qualifyingTargetsResult?.valid && qualifyingTargets.some((target: any) => target.remainingCapacity > 0);
+  const canAddQualifying = !!qualifyingTargetsResult?.valid && targetsWithCapacity(qualifyingTargets).length > 0;
 
   const addNewQualifying = () => {
     addDraw({

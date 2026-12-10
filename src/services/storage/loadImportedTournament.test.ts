@@ -1,12 +1,13 @@
 import { validateTournamentRecord } from 'services/validation/validateTournamentRecord';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { defined } from 'functions/testing/defined';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { loadImportedTournament } from './loadImportedTournament';
 import { describe, expect, it, vi } from 'vitest';
 
 // The factory's module namespace is not configurable under ESM, so spying on the governor fails against a real
 // install. Replace the governor with a copy whose getTournamentInconsistencies a test can override.
 const inconsistencies = vi.hoisted(() => ({ override: undefined as undefined | ((...args: any[]) => any) }));
-vi.mock('tods-competition-factory', async (importOriginal) => {
+vi.mock('competition-factory', async (importOriginal) => {
   const factory: any = await importOriginal();
   const governor = factory.tournamentGovernor;
   return {
@@ -49,7 +50,9 @@ describe('loadImportedTournament', () => {
 
     // the load returned synchronously, the record is in the engine, validation is still pending
     expect(order).toEqual(['loaded', STARTED]);
-    expect(tournamentEngine.getTournament().tournamentRecord.tournamentId).toEqual(tournamentId);
+    expect(defined(tournamentEngine.getTournament().tournamentRecord, 'tournamentRecord').tournamentId).toEqual(
+      tournamentId,
+    );
 
     releaseValidation();
     const summary = await result.validation;
@@ -92,7 +95,9 @@ describe('loadImportedTournament', () => {
 
       expect(result.error).toBeUndefined();
       expect(loaded).toHaveLength(1);
-      expect(tournamentEngine.getTournament().tournamentRecord.tournamentId).toEqual(tournamentId);
+      expect(defined(tournamentEngine.getTournament().tournamentRecord, 'tournamentRecord').tournamentId).toEqual(
+        tournamentId,
+      );
 
       const summary = await result.validation;
       expect(summary?.count).toEqual(0);

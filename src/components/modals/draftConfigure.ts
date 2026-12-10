@@ -9,7 +9,7 @@ import { closeModal, openModal } from './baseModal/baseModal';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
 import { escapeHtml } from 'utilities/escapeHtml';
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const { ratingsParameters } = fixtures;
 

@@ -41,7 +41,7 @@ import { onCompetitionClockChange } from 'services/clock/competitionClock';
 import { t } from 'i18n';
 
 // constants and types
-import type { RestResult, RestRow, RestStatus } from 'tods-competition-factory';
+import type { RestResult, RestRow, RestStatus } from 'competition-factory';
 
 /** Worst-first; the first status present decides the badge. Mirrors the Inspector's row order. */
 const SEVERITY: RestStatus[] = ['onCourt', 'resting', 'rested', 'none'];

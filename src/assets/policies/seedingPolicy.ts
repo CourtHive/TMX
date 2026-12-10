@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, policyConstants, scaleConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, policyConstants, scaleConstants } from 'competition-factory';
 
 const { POLICY_TYPE_SEEDING } = policyConstants;
 const { SEPARATE } = drawDefinitionConstants;

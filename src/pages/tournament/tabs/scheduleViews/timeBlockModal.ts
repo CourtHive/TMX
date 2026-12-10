@@ -35,7 +35,7 @@ import { closeModal, openModal } from 'components/modals/baseModal/baseModal';
 import { venueNowOnDate } from 'functions/venueTimeFrame';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { scheduleToast } from './scheduleToast';
-import { BookingTypeEnum } from 'tods-competition-factory';
+import { BookingTypeEnum } from 'competition-factory';
 import { NONE } from 'constants/tmxConstants';
 import { t } from 'i18n';
 

@@ -14,8 +14,8 @@
  * Durations and rest come from the scheduling policy (CA 2026-11-23, Q4) and are returned as the assumptions in force.
  */
 import { buildRecoveryProfile, type RecoveryMatchUp, type ReleasePolicy } from './recoveryProfile';
-import { queryGovernor, scheduleGovernor, tools } from 'tods-competition-factory';
 import { compareRecovery, type RecoveryComparison } from './recoveryComparison';
+import { queryGovernor, scheduleGovernor, tools } from 'competition-factory';
 import { projectRecoveryGrid } from './recoveryGrid';
 
 export type RecoveryAssumption = {

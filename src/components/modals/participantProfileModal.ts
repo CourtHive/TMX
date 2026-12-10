@@ -5,7 +5,7 @@
  */
 import { getAvailablePolicies, getLevelDisplayLabel } from 'components/tables/pointsTable/policyUtils';
 import { headerSortElement } from 'components/tables/common/sorters/headerSortElement';
-import { fixtures, factoryConstants, unwrapOr } from 'tods-competition-factory';
+import { fixtures, factoryConstants, unwrapOr } from 'competition-factory';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { buildParticipantFingerprint } from './participantFingerprint';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';

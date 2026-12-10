@@ -1,4 +1,4 @@
-import { queryGovernor } from 'tods-competition-factory';
+import { queryGovernor } from 'competition-factory';
 
 /**
  * Peer tournament ids linked to a record, excluding the record itself.

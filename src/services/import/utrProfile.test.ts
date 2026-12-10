@@ -1,5 +1,6 @@
 import { applyUtrProfile, utrProfileItems, UTR_PROFILE_RESOURCE_NAME as NAME } from './utrProfile';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
+import { defined } from 'functions/testing/defined';
 import { describe, expect, it } from 'vitest';
 
 // constants
@@ -40,9 +41,11 @@ function draft(utrProfile: string) {
 }
 
 function stored(participantId: string) {
-  return tournamentEngine
-    .getTournament()
-    .tournamentRecord.participants.find((p: any) => p.participantId === participantId);
+  const { participants } = defined(tournamentEngine.getTournament().tournamentRecord, 'tournamentRecord');
+  return defined(
+    defined(participants, 'participants').find((p: any) => p.participantId === participantId),
+    participantId,
+  );
 }
 
 describe('utrProfileItems', () => {
@@ -81,7 +84,7 @@ describe('applyUtrProfile, through the engine', () => {
     expect(result.success).toEqual(true);
     const resources = stored(participant.participantId).onlineResources;
     expect(resources).toEqual([{ resourceType: 'URL', resourceSubType: SUBTYPE, name: NAME, identifier: PROFILE_URL }]);
-    expect(stored(participant.participantId).person.personOtherIds).toEqual([UTR_ID]);
+    expect(defined(stored(participant.participantId).person, 'person').personOtherIds).toEqual([UTR_ID]);
 
     // a re-import with "update existing" sends the participant back through modifyParticipant
     result = tournamentEngine.executionQueue([
@@ -89,7 +92,7 @@ describe('applyUtrProfile, through the engine', () => {
     ]);
     expect(result.success).toEqual(true);
     expect(stored(participant.participantId).onlineResources).toEqual(resources);
-    expect(stored(participant.participantId).person.personOtherIds).toEqual([UTR_ID]);
+    expect(defined(stored(participant.participantId).person, 'person').personOtherIds).toEqual([UTR_ID]);
   });
 
   it('a re-import replaces a resource stored under the old `resource` key with a resourceType one', () => {
@@ -104,7 +107,7 @@ describe('applyUtrProfile, through the engine', () => {
 
     result = tournamentEngine.executionQueue([{ method: MODIFY_PARTICIPANT, params: { participant } }]);
     expect(result.success).toEqual(true);
-    const [resource] = stored(participant.participantId).onlineResources;
+    const [resource] = defined(stored(participant.participantId).onlineResources, 'onlineResources');
     expect(resource.resourceType).toEqual('URL');
     expect(resource).not.toHaveProperty('resource');
   });

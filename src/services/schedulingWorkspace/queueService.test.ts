@@ -64,7 +64,7 @@ vi.mock('services/notifications/tmxToast', () => ({
   tmxToast: tmxToastMock,
 }));
 
-vi.mock('tods-competition-factory', () => ({
+vi.mock('competition-factory', () => ({
   tools: { makeDeepCopy: (v: any) => structuredClone(v) },
 }));
 

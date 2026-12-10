@@ -1,6 +1,6 @@
 // The grid chooses the court and order. Factory's timer qualifies a start on that court against
 // availability, bookings, participant rest and daily limits before the placement enters the plan.
-import { queryGovernor, scheduleGovernor, tools, type TournamentRecords, type Venue } from 'tods-competition-factory';
+import { queryGovernor, scheduleGovernor, tools, type TournamentRecords, type Venue } from 'competition-factory';
 
 // constants and types
 import type { RecoveryProfileRound, RecoveryProfile, RecoveryMatchUp } from './recoveryProfile';

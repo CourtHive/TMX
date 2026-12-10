@@ -2,10 +2,10 @@
  * Print Court Cards — generates court signage showing current and next match per court.
  */
 import { extractCourtCardData, generateCourtCardPDF } from 'pdf-factory';
-import { factoryConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { openPDF } from 'services/pdf/export/pdfExport';
+import { factoryConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 const IS_WARNING = 'is-warning';

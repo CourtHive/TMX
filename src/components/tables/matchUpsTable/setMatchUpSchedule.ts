@@ -6,7 +6,7 @@ import { t } from 'i18n';
 
 // constants and types
 import { BULK_SCHEDULE_MATCHUPS } from 'constants/mutationConstants';
-import type { ErrorCode } from 'tods-competition-factory';
+import type { ErrorCode } from 'competition-factory';
 
 type SetMatchUpScheduleParams = {
   callback?: () => void;

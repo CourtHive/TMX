@@ -1,4 +1,4 @@
-import { participantConstants, participantRoles } from 'tods-competition-factory';
+import { participantConstants, participantRoles } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { context } from 'services/context';
 import { t } from 'i18n';

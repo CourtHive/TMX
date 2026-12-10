@@ -7,7 +7,7 @@
  * every other segment keeps the entries' array order unless the TD picks a column.
  */
 
-import { entryStatusConstants } from 'tods-competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 export const ALTERNATES_RANK = 2;

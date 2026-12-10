@@ -20,7 +20,7 @@ import { callSheet } from 'components/modals/callSheet';
 import { buildOfficialsBoard, type OfficialRow } from 'services/officiating/officialsBoard';
 import { venueToday } from 'functions/venueTimeFrame';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
-import { tournamentEngine } from 'tods-competition-factory';
+import { tournamentEngine } from 'competition-factory';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { context } from 'services/context';
 import { t } from 'i18n';

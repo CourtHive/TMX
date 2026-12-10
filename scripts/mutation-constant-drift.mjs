@@ -25,7 +25,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CONSTANTS = path.join(ROOT, 'src', 'constants', 'mutationConstants.ts');
 
-const { tournamentEngine } = require('tods-competition-factory');
+const { tournamentEngine } = require('competition-factory');
 const available = new Set(Object.keys(tournamentEngine));
 
 const source = fs.readFileSync(CONSTANTS, 'utf8');

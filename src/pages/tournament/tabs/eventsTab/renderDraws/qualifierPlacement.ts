@@ -9,7 +9,7 @@
  *
  * Pure: the engine is passed in, so the rules are tested against the real factory without any UI.
  */
-import { drawDefinitionConstants, tools } from 'tods-competition-factory';
+import { drawDefinitionConstants, tools } from 'competition-factory';
 
 // constants
 import { QUALIFIER_PROGRESSION } from 'constants/mutationConstants';

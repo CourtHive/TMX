@@ -1,4 +1,4 @@
-import { matchUpActionConstants } from 'tods-competition-factory';
+import { matchUpActionConstants } from 'competition-factory';
 import { hasFinalResult } from 'functions/hasFinalResult';
 
 const {

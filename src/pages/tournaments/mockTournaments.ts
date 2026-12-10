@@ -9,7 +9,7 @@ import { mapTournamentRecord } from 'pages/tournaments/mapTournamentRecord';
 import { getLoginState } from 'services/authentication/loginState';
 import { forgetDemoClockHistory } from 'services/clock/demoClock';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { mocksEngine } from 'tods-competition-factory';
+import { mocksEngine } from 'competition-factory';
 import { t } from 'i18n';
 
 import { SUCCESS } from 'constants/tmxConstants';

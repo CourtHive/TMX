@@ -6,13 +6,7 @@
  * SHARED_GROUPING could only ever WARN, and anyone testing conflict blocking would have concluded it was
  * broken. This asserts both halves of the distinction against the real factory.
  */
-import {
-  fixtures,
-  mocksEngine,
-  participantConstants,
-  participantRoles,
-  tournamentEngine,
-} from 'tods-competition-factory';
+import { fixtures, mocksEngine, participantConstants, participantRoles, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const { COACH, OFFICIAL, OTHER } = participantRoles;

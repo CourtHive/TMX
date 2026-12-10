@@ -1,4 +1,4 @@
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const getGroup = (participant: any, role: string): string | undefined => {
   return participant.groups?.find((group: any) => group.participantRoleResponsibilities?.includes(role))

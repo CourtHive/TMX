@@ -17,7 +17,7 @@
  * member — COACH / MEDICAL / PHYSIO / TRAINER under the bundled default policy, and *any* shared
  * grouping under the ITF variant. That rule is otherwise invisible until an assignment is refused.
  */
-import { participantConstants, participantRoles, positionActionConstants, tools } from 'tods-competition-factory';
+import { participantConstants, participantRoles, positionActionConstants, tools } from 'competition-factory';
 import { ADD_INDIVIDUAL_PARTICIPANT_IDS, MODIFY_PARTICIPANT } from 'constants/mutationConstants';
 import { removeFromTeam } from 'pages/tournament/tabs/participantTab/controlBar/removeFromTeam';
 import { roleBadge } from 'components/tables/common/formatters/roleBadge';

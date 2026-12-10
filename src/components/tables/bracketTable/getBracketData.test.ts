@@ -3,7 +3,7 @@
  * round-robin group's match record read "0/0" for a player whose only result was a draw. CA, 2026-10-11:
  * show W/L/D. A group with a draw shows W/L/D for every row; a group without one keeps W/L.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { getBracketData } from './getBracketData';
 import { describe, expect, it } from 'vitest';
 

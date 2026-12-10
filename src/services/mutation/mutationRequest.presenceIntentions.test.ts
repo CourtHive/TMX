@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 
 /**
  * Check-in slice 3 (planning/TMX_CHECK_IN_INTENTS_AND_RECONNECT.md, "No-op propagation rule"). The server leaves a

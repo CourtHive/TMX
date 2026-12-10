@@ -2,7 +2,7 @@
  * Editor for individual participants.
  * Allows creating or editing individual participant details.
  */
-import { participantConstants, participantRoles, fixtures, tools } from 'tods-competition-factory';
+import { participantConstants, participantRoles, fixtures, tools } from 'competition-factory';
 import { participantNamesValid, nameIsAcceptable } from './participantNameRules';
 import { renderButtons, renderForm } from 'courthive-components';
 import { mutationRequest } from 'services/mutation/mutationRequest';

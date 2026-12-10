@@ -14,7 +14,7 @@ const {
   availabilityGetCourtAvailability: vi.fn(),
 }));
 
-vi.mock('tods-competition-factory', () => {
+vi.mock('competition-factory', () => {
   class MockAvailabilityEngine {
     init = availabilityInit;
     getTournamentDays = availabilityGetDays;

@@ -1,8 +1,9 @@
-import { drawsGovernor, mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { drawsGovernor, mocksEngine, tournamentEngine } from 'competition-factory';
+import { defined, itemStructure } from 'functions/testing/defined';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('services/factory/engine', async () => {
-  const factory = await import('tods-competition-factory');
+  const factory = await import('competition-factory');
   return { tournamentEngine: factory.tournamentEngine };
 });
 
@@ -14,7 +15,7 @@ function setup(count = 8) {
   const record = generated.tournamentRecord;
   record.events = [{ eventId: 'doubles', eventName: 'Doubles', eventType: 'DOUBLES' }];
   tournamentEngine.setState(record);
-  return record.participants.map((participant) => participant.participantId);
+  return defined(record.participants).map((participant) => participant.participantId);
 }
 
 function config(participantIds: string[], format: RotatingCreation['format'] = 'AMERICANO'): RotatingCreation {
@@ -42,7 +43,7 @@ it.each(['AMERICANO', 'MEXICANO'] as const)(
     const drawId = prepared.drawDefinition!.drawId;
     const draw = tournamentEngine.getEvent({ drawId }).drawDefinition!;
     expect(draw.entries!.map((entry) => entry.participantId).sort()).toEqual([...participantIds].sort());
-    expect(draw.structures!.flatMap((structure) => structure.matchUps ?? [])).toHaveLength(0);
+    expect(draw.structures!.flatMap((structure) => itemStructure(structure).matchUps ?? [])).toHaveLength(0);
     const preview = tournamentEngine.getRotatingPartnerRoundPreview({ drawId, roundNumber: 1 });
     expect(preview.error).toBeUndefined();
     expect(preview.round).toHaveLength(2);
@@ -113,8 +114,8 @@ it.each(['AMERICANO', 'MEXICANO'] as const)(
   '%s builds a policy-preview profile, before a variant is chosen, that the factory accepts',
   (format) => {
     setup();
-    const { tournamentRecord } = tournamentEngine.getTournament();
-    const event = tournamentRecord.events[0];
+    const tournamentRecord = defined(tournamentEngine.getTournament().tournamentRecord, 'tournamentRecord');
+    const event = defined(tournamentRecord.events, 'events')[0];
     const competitionProfile: any = rotatingProfile({ format, combinedPointTotal: 32, rounds: 3 }, 1);
     expect(competitionProfile.scoring).not.toHaveProperty('selectedVariant');
     const result: any = drawsGovernor.getRotatingPartnerScoringPolicy({

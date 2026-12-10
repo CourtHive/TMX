@@ -68,7 +68,8 @@ export function navigateToEvent({
       const found = matchUps.find((matchUp: any) => matchUp.matchUpId === matchUpId);
       if (found) {
         drawId = dd.drawId;
-        if (!structureId) structureId = found.structureId;
+        // a round robin's matchUp is shown in its container: the draw view has no route to a group
+        if (!structureId) structureId = found.containerStructureId ?? found.structureId;
         break;
       }
     }

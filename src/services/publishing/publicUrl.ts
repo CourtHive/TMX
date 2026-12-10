@@ -28,13 +28,16 @@ export function getPublicBaseUrl(): string {
 }
 
 export function isEventPublished(eventId: string): boolean {
-  const { publishState } = tournamentEngine.getPublishState({ eventId });
-  return !!publishState?.status?.published;
+  return isPublished(tournamentEngine.getPublishState({ eventId }).publishState?.status);
 }
 
 export function isDrawPublished(drawId: string): boolean {
-  const { publishState } = tournamentEngine.getPublishState({ drawId });
-  return !!publishState?.status?.published;
+  return isPublished(tournamentEngine.getPublishState({ drawId }).publishState?.status);
+}
+
+/** An event's or a draw's publish state reports `status.published`; the other forms of the union carry no flag. */
+function isPublished(status: object | undefined): boolean {
+  return !!status && 'published' in status && status.published === true;
 }
 
 export function getPublicTournamentUrl(tournamentId: string): string {

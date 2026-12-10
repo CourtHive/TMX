@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('services/authentication/sessionIdentity', () => ({ getSessionEmail: () => h.sessionEmail() }));
 
-vi.mock('tods-competition-factory', async (original) => ({
+vi.mock('competition-factory', async (original) => ({
   ...(await original<any>()),
   tournamentGovernor: { getTournamentCalendarEntry: h.getTournamentCalendarEntry },
 }));

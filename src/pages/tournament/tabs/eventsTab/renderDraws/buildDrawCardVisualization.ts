@@ -6,7 +6,7 @@
  * back to no-viz behaviour in that case.
  */
 
-import { computeRatingDistributionStats, fixtures, resolveScaleValueNumber } from 'tods-competition-factory';
+import { computeRatingDistributionStats, fixtures, resolveScaleValueNumber } from 'competition-factory';
 import {
   aggregateCompetitiveness,
   buildCompetitivenessDonut,

@@ -23,7 +23,7 @@
 import { getBuiltinPolicies, loadUserPolicies } from 'pages/policies/policyBridge';
 import type { PolicyCatalogItem } from 'courthive-components';
 import { providerConfig } from 'config/providerConfig';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 const { POLICY_TYPE_SEEDING } = policyConstants;

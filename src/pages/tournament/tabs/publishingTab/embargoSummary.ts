@@ -5,11 +5,11 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionNowMs } from 'services/clock/competitionClock';
 import { publishStructureDetails } from './structurePublishing';
-import { publishingGovernor } from 'tods-competition-factory';
 import { venueLocaleString } from 'functions/venueTimeFrame';
 import { renderPublishingTab } from './renderPublishingTab';
 import { tournamentEngine } from 'services/factory/engine';
 import { getActiveEmbargoes, hasLiveEmbargo } from './publishingData';
+import { publishingGovernor } from 'competition-factory';
 import { t } from 'i18n';
 
 // constants

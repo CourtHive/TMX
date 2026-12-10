@@ -1,7 +1,7 @@
 import { t } from 'i18n';
 
 // constants and types
-import { PlanWarning, RankedPlan } from 'tods-competition-factory';
+import { PlanWarning, RankedPlan } from 'competition-factory';
 
 const APPLY_BUTTON_CLASS = 'tmx-format-wizard-apply-btn';
 const TRASH_BUTTON_CLASS = 'tmx-format-wizard-trash-btn';

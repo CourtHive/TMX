@@ -7,10 +7,10 @@
  * when none is passed, so a partial write hides every structure it omits and drops the draw embargo.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { publishingGovernor } from 'tods-competition-factory';
 import { renderPublishingTab } from './renderPublishingTab';
 import { tournamentEngine } from 'services/factory/engine';
 import { mergeStructureDetails } from './publishingData';
+import { publishingGovernor } from 'competition-factory';
 
 // constants
 import { PUBLISH_EVENT } from 'constants/mutationConstants';

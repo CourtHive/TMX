@@ -1,5 +1,5 @@
 import { penaltyParticipantOptions, penaltyTypeOptions } from './penaltyOptions';
-import { penaltyConstants } from 'tods-competition-factory';
+import { penaltyConstants } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const individual = (id: string) => ({ participantId: id, participantName: `Name ${id}` });

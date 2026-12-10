@@ -10,7 +10,7 @@
  * Lives in its own module so it can be tested without importing the overlay, which pulls courthive-components.
  */
 import { SET_MATCHUP_HOME_PARTICIPANT_ID } from 'constants/mutationConstants';
-import { homeParticipantConstants } from 'tods-competition-factory';
+import { homeParticipantConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { EXPLICIT, NONE } = homeParticipantConstants;

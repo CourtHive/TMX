@@ -1,6 +1,6 @@
 import { MATCHUP_STATUS_DISPLAY } from '../common/formatters/matchUpStatusDisplay';
 import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
-import { eventConstants, factoryConstants } from 'tods-competition-factory';
+import { eventConstants, factoryConstants } from 'competition-factory';
 import { normalizeDiacritics } from 'normalize-text';
 
 const { TEAM } = eventConstants;

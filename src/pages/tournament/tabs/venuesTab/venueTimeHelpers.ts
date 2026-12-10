@@ -14,7 +14,7 @@
  */
 import { timePicker } from 'components/modals/timePicker';
 import { toDisplayTime } from 'components/forms/venue';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { t } from 'i18n';
 
 // ---------------------------------------------------------------------------

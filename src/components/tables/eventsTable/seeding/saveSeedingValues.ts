@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, scaleConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, scaleConstants } from 'competition-factory';
 import { setParticipantScaleItems } from './setParticipantScaleItems';
 
 const { QUALIFYING } = drawDefinitionConstants;

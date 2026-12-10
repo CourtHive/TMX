@@ -1,4 +1,4 @@
-import { penaltyConstants } from 'tods-competition-factory';
+import { penaltyConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 export type PenaltyOption = { label: string; value: string };
