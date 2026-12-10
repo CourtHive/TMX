@@ -4,7 +4,7 @@
  * Pure: reads `inputs[field].value`/`.checked` and returns plain objects, so the decisions are
  * unit-testable without a DOM.
  */
-import { drawDefinitionConstants, tools } from 'tods-competition-factory';
+import { drawDefinitionConstants, tools } from 'competition-factory';
 
 // constants
 import {

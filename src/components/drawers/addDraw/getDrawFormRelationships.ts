@@ -2,10 +2,10 @@
  * Draw form relationships and field interactions.
  * Manages form field dependencies and dynamic updates for draw creation.
  */
-import { drawDefinitionConstants, tools } from 'tods-competition-factory';
 import { buildSeedCountOptions, isSeedableDrawType } from './seedCount';
 import { getUserTopologiesSync } from 'pages/templates/topologyBridge';
 import { getChildrenByClassName } from 'services/dom/parentAndChild';
+import { drawDefinitionConstants, tools } from 'competition-factory';
 import { renderOptions, validators } from 'courthive-components';
 import { removeAllChildNodes } from 'services/dom/transformers';
 import { acceptedEntriesCount } from './acceptedEntriesCount';
@@ -361,7 +361,7 @@ export function getDrawFormRelationships({
     const drawSize = validators.numericValidator(drawSizeValue) ? Number.parseInt(drawSizeValue) : 0;
     typedDrawSize = drawSize || undefined;
     const entriesCount = acceptedEntriesCount({ drawId, event, stage });
-    const maxDrawSize = Math.max(tools.nextPowerOf2(entriesCount), 512);
+    const maxDrawSize = Math.max(tools.nextPowerOf2(entriesCount) || 0, 512);
     const valid = validators.numericRange(2, maxDrawSize)(drawSizeValue);
     if (generateButton) generateButton.disabled = !valid;
     const { validGroupSizes = [] } = tournamentEngine.getValidGroupSizes({ drawSize, groupSizeLimit: 8 });

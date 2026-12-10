@@ -2,7 +2,7 @@
  * Deleting draws and flights, through the real engine: a deleted draw keeps its flight, a never-generated flight needs
  * no reason, and all flights can be deleted only while none has a draw.
  */
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   deleteDrawsKeepFlightsMethod,
@@ -20,9 +20,12 @@ function flightedEvent(flightsCount = 3) {
     eventProfiles: [{ participantsProfile: { participantsCount: 24 } }],
     setState: true,
   });
-  const result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount, attachFlightProfile: true });
+  let result: any = tournamentEngine.generateFlightProfile({ eventId, flightsCount });
   expect(result.success).toEqual(true);
-  return { eventId, flights: result.flightProfile.flights };
+  const { flightProfile } = result;
+  result = tournamentEngine.attachFlightProfile({ eventId, flightProfile });
+  expect(result.success).toEqual(true);
+  return { eventId, flights: flightProfile.flights };
 }
 
 function generateDraw(eventId: string, flight: any) {

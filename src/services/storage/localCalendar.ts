@@ -10,7 +10,7 @@
  * The entry shape is derived by the factory (`getTournamentCalendarEntry`) so the
  * local entry is byte-identical to the one the server persists — no drift.
  */
-import { tournamentGovernor } from 'tods-competition-factory';
+import { tournamentGovernor } from 'competition-factory';
 import { visibleToSession } from './offlineCustody';
 import { tmx2db } from './tmx2db';
 

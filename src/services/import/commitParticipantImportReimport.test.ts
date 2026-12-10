@@ -1,8 +1,8 @@
-import { mocksEngine, tournamentEngine } from 'tods-competition-factory';
+import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('services/factory/engine', async () => ({
-  tournamentEngine: (await import('tods-competition-factory')).tournamentEngine,
+  tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 // Applies the methods to the local engine, as an acknowledged mutation would.
 vi.mock('services/mutation/mutationRequest', () => ({

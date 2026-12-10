@@ -20,7 +20,7 @@
  * caller reports the outcome (reportSaveOutcome.ts), so this module never touches the DOM.
  */
 import { serverSyncAt } from 'services/staleness/serverSync';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /** What the save is for: it decides what the copy is expected to replace on the server. */
 export type SaveFlow = 'create' | 'claim' | 'goOnline' | 'upload';

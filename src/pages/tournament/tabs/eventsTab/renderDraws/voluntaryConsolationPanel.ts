@@ -6,14 +6,8 @@
  * Flow: TD selects participants → OVERLAY sets entry status (Accepted/Alternate/Clear)
  * → chips appear in table → Generate when ≥2 accepted.
  */
-import type { DrawTypeUnion } from 'tods-competition-factory';
-import {
-  drawDefinitionConstants,
-  entryStatusConstants,
-  factoryConstants,
-  fixtures,
-  tools,
-} from 'tods-competition-factory';
+import type { DrawTypeUnion } from 'competition-factory';
+import { drawDefinitionConstants, entryStatusConstants, factoryConstants, fixtures, tools } from 'competition-factory';
 import { formatParticipant } from 'components/tables/common/formatters/participantFormatter';
 import { getMatchFormatLabels } from 'components/modals/matchFormatLabels';
 import { getMatchUpFormatModal, controlBar } from 'courthive-components';
@@ -443,7 +437,6 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
     const { accessor: scaleAccessor, scaleName } = scalesMap[selectedRating] ?? {};
 
     const drawMaticResult = tournamentEngine.drawMatic({
-      updateParticipantRatings: true,
       structureId: vcStructureId,
       participantIds,
       scaleAccessor,
@@ -465,12 +458,13 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
       },
     ];
 
+    // each round's persistable ratings, in round order; the competition form values only pair the round
     for (const roundResult of drawMaticResult.roundResults || []) {
-      const modifiedScaleValues = roundResult?.modifiedScaleValues;
-      if (modifiedScaleValues && Object.keys(modifiedScaleValues).length) {
+      const ratingChanges = roundResult?.ratingChanges;
+      if (ratingChanges && Object.keys(ratingChanges).length) {
         roundMethods.push({
           method: ADD_DYNAMIC_RATINGS,
-          params: { modifiedScaleValues, replacePriorValues: true },
+          params: { modifiedScaleValues: ratingChanges, removePriorValues: true },
         });
       }
     }

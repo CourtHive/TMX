@@ -6,7 +6,7 @@
 import { getPublicEventUrl, getPublicDrawUrl } from 'services/publishing/publicUrl';
 import { competitionNowMs, competitionNow } from 'services/clock/competitionClock';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
-import { publishingGovernor, tools } from 'tods-competition-factory';
+import { publishingGovernor, tools, drawDefinitionConstants } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { venueLocaleString } from 'functions/venueTimeFrame';
@@ -25,11 +25,20 @@ import {
   toggleStructurePublished,
 } from './structurePublishing';
 
-// constants
+// constants and types
 import { PUBLISH_EVENT, UNPUBLISH_EVENT } from 'constants/mutationConstants';
+import type { MatchUp, Structure } from 'competition-factory';
 
+const { CONTAINER } = drawDefinitionConstants;
 const TABLE_ID = 'publishingEventsTable';
 const TRN_EMBARGO = 'publishing.embargo';
+
+/** A structure's matchUps: a round robin container's are held by its groups. */
+function structureMatchUps(structure: Structure | undefined): MatchUp[] {
+  if (!structure) return [];
+  if (structure.structureType === CONTAINER) return structure.structures.flatMap(structureMatchUps);
+  return structure.matchUps ?? [];
+}
 
 function getRowPublicUrl(data: any): string | undefined {
   const tournamentId = tournamentEngine.q.tournament()?.tournamentId;
@@ -160,7 +169,7 @@ function handlePublishToggle(cell: any): void {
     const ctx = getStructurePublishContext(data.drawId);
     if (!ctx) return undefined;
     const structure = ctx.drawDef?.structures?.find((s: any) => s.structureId === data.structureId);
-    const matchUps = structure?.matchUps || [];
+    const matchUps = structureMatchUps(structure);
     const maxRound = matchUps.reduce((max: number, m: any) => Math.max(max, m.roundNumber || 0), 0);
     const newLimit = data.roundNumber;
 
@@ -305,7 +314,7 @@ function handleScheduleEmbargoClick(cell: any): void {
       // Set schedule embargo on all rounds in all structures
       const structureDetails: Record<string, any> = {};
       for (const structure of structures) {
-        const matchUps = structure.matchUps || [];
+        const matchUps = structureMatchUps(structure);
         const maxRound = matchUps.reduce((max: number, m: any) => Math.max(max, m.roundNumber || 0), 0);
         const existingDetail = existingStructureDetails[structure.structureId] || {};
         const scheduledRounds: Record<string, any> = {};

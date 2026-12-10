@@ -1,4 +1,4 @@
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * "Now" at the competition, for TMX's scheduling decisions: the venue's today and clock, due marks,

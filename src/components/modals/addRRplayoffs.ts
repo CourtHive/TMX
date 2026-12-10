@@ -5,8 +5,8 @@
 import { getDrawTypeOptions } from 'components/drawers/addDraw/getDrawTypeOptions';
 import { buildAddedPlayoffGroups } from 'components/drawers/addDraw/playoffGroups';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { drawDefinitionConstants } from 'tods-competition-factory';
 import { openModal } from 'components/modals/baseModal/baseModal';
+import { drawDefinitionConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { renderForm } from 'courthive-components';

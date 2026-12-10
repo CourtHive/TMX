@@ -11,7 +11,7 @@
  */
 import { copyComposition } from 'services/compositions/resolveCompositionByName';
 import { tournamentEngine } from 'services/factory/engine';
-import { eventConstants } from 'tods-competition-factory';
+import { eventConstants } from 'competition-factory';
 import { displayConfig } from 'config/displayConfig';
 import { compositions } from 'courthive-components';
 

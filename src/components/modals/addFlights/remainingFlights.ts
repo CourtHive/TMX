@@ -9,7 +9,7 @@
  *
  * Lives in its own module so it can be tested without importing the modal, which pulls courthive-components.
  */
-import { entryStatusConstants, flightConstants } from 'tods-competition-factory';
+import { entryStatusConstants, flightConstants } from 'competition-factory';
 import { ADD_FLIGHT } from 'constants/mutationConstants';
 
 const { DIRECT_ENTRY_STATUSES } = entryStatusConstants;

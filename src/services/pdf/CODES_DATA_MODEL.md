@@ -5,7 +5,7 @@
 
 ## Overview
 
-The legacy TMX-Suite PDF generators were built for an old JSON structure. The current TMX uses the **CODES** format of the competition factory (`tods-competition-factory`), which has a different structure. This document maps the old structure to the new one.
+The legacy TMX-Suite PDF generators were built for an old JSON structure. The current TMX uses the **CODES** format of the competition factory (`competition-factory`), which has a different structure. This document maps the old structure to the new one.
 
 ## Tournament Engine API
 
@@ -383,7 +383,7 @@ const header = {
 
 ## Resources
 
-- [Competition Factory Documentation](https://github.com/CourtHive/tods-competition-factory)
+- [Competition Factory Documentation](https://github.com/CourtHive/competition-factory)
 - TMX-Suite-Legacy: `/src/engineFactory/pdfEngine/` (reference only)
 
 ---

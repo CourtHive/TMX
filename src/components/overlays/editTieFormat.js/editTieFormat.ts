@@ -16,8 +16,8 @@ import { getMatchUpFormatModal } from 'courthive-components';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
 import { closeOverlay, openOverlay } from '../overlay';
-import { tools } from 'tods-competition-factory';
 import { isFunction } from 'functions/typeOf';
+import { tools } from 'competition-factory';
 import { t } from 'i18n';
 
 import { COLLECTION_VALUE, LINE_VALUES, MATCH_VALUE, SCORE_VALUE, SET_VALUE } from 'constants/tmxConstants';

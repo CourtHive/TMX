@@ -1,12 +1,13 @@
 import { getUserContext } from 'services/authentication/getUserContext';
 import { getLoginState } from 'services/authentication/loginState';
-import { matchUpStatusConstants } from 'tods-competition-factory';
+import { matchUpStatusConstants } from 'competition-factory';
+import { previewRefusal, previewStandings } from './previewResults';
 import { tournamentEngine } from 'services/factory/engine';
 
 // constants and types
 import { GET_ROTATING_PARTNER_STANDINGS, SETTLE_ROTATING_PARTNER_RESULT } from 'constants/mutationConstants';
 import { SUPER_ADMIN, PROVIDER_ADMIN } from 'constants/tmxConstants';
-import type { MatchUp, Score } from 'tods-competition-factory';
+import type { MatchUp, Score } from 'competition-factory';
 import type { LoginState, UserContext } from 'types/tmx';
 import type { MutationMethod } from 'types/services';
 
@@ -118,19 +119,17 @@ export function previewSettlement(context: SettlementContext, method: MutationMe
     method,
     { method: GET_ROTATING_PARTNER_STANDINGS, params: { drawId: context.drawId } },
   ]);
-  if (!result.wouldSucceed)
-    return { error: result.results.find((entry) => entry.error)?.info ?? result.error?.message };
-  const standings = result.results.at(-1);
+  if (!result.wouldSucceed) return { error: previewRefusal(result) };
+  const { contributions, standings } = previewStandings(result);
   return {
     success: true,
     players: context.playerIds.map((participantId) => ({
       participantId,
       participantName: context.names.get(participantId) ?? participantId,
       points:
-        (standings.contributions ?? []).find(
-          (entry) => entry.matchUpId === context.matchUpId && entry.participantId === participantId,
-        )?.pointsScored ?? 0,
-      total: (standings.standings ?? []).find((entry) => entry.participantId === participantId)?.pointsScored ?? 0,
+        contributions.find((entry) => entry.matchUpId === context.matchUpId && entry.participantId === participantId)
+          ?.pointsScored ?? 0,
+      total: standings.find((entry) => entry.participantId === participantId)?.pointsScored ?? 0,
     })),
   };
 }

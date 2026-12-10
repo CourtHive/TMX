@@ -8,7 +8,7 @@
  * - **the table:** grouped by imported start, the carryover first, each group in projected order.
  */
 import { importedStart, type RecoveryMatchUp } from './recoveryProfile';
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 export type ProjectedPlacement = {
   matchUpId: string;

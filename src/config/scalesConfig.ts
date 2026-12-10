@@ -2,7 +2,7 @@
  * Rating scales configuration.
  * Derived from factory ratingsParameters at module load time (static).
  */
-import { fixtures } from 'tods-competition-factory';
+import { fixtures } from 'competition-factory';
 
 const { ratingsParameters } = fixtures;
 

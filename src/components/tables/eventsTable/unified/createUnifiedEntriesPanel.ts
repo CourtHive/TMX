@@ -5,7 +5,7 @@
  */
 import type { PairingContext, PairingMode, RotatingPartnersMode } from './segmentOverlay';
 import { withSegmentRanks, SEGMENT_LABELS, handleHeaderClick } from './segmentSorter';
-import { entryStatusConstants, eventConstants } from 'tods-competition-factory';
+import { entryStatusConstants, eventConstants, drawDefinitionConstants } from 'competition-factory';
 import { editAvoidances } from 'components/drawers/avoidances/editAvoidances';
 import { headerSortElement } from '../../common/sorters/headerSortElement';
 import { addFlights } from 'components/modals/addFlights/addFlights';
@@ -46,6 +46,7 @@ import { ACCEPTED, CONTROL_BAR, ENTRIES_VIEW, EVENT_CONTROL, LEFT, RIGHT, TMX_TA
 import { t } from 'i18n';
 
 const { ALTERNATE, UNGROUPED, WITHDRAWN } = entryStatusConstants;
+const { CONTAINER } = drawDefinitionConstants;
 const { DOUBLES } = eventConstants;
 
 const UNIFIED_TABLE_KEY = 'unifiedEntries';
@@ -172,7 +173,7 @@ export function createUnifiedEntriesPanel({
   const getTableData = () => {
     const { event, drawDefinition } = tournamentEngine.getEvent({ eventId, drawId });
     if (headerElement) headerElement.textContent = event?.eventName ?? '';
-    if (!event) return { error: 'EVENT_NOT_FOUND' };
+    if (!event) return { error: 'EVENT_NOT_FOUND' } as const;
 
     const { participants, derivedDrawInfo } =
       tournamentEngine.getParticipants({
@@ -183,7 +184,7 @@ export function createUnifiedEntriesPanel({
         withISO2: true,
       }) ?? {};
 
-    const hasDrawDefinitions = event?.drawDefinitions?.length > 0;
+    const hasDrawDefinitions = (event?.drawDefinitions?.length ?? 0) > 0;
     const categoryName = event.category?.categoryName ?? event.category?.ageCategoryCode;
     const isDoubles = event?.eventType === DOUBLES;
     const drawCreated = !!drawDefinition;
@@ -192,7 +193,10 @@ export function createUnifiedEntriesPanel({
     // so participants with positions in any draw are marked as non-movable
     const drawPositionMap: Record<string, number> = {};
     for (const dd of event?.drawDefinitions || []) {
-      for (const structure of dd.structures || []) {
+      // a round robin's positions are held by its groups, inside the container
+      const structures = (dd.structures || []).flatMap((s) => (s.structureType === CONTAINER ? s.structures : [s]));
+      for (const structure of structures) {
+        if (structure.structureType === CONTAINER) continue;
         for (const pa of structure.positionAssignments || []) {
           if (pa.participantId && pa.drawPosition) {
             drawPositionMap[pa.participantId] = pa.drawPosition;
@@ -221,7 +225,7 @@ export function createUnifiedEntriesPanel({
     }
 
     const mapParams = {
-      eventType: event.eventType,
+      eventType: event.eventType!,
       participantDrawsMap,
       drawPositionMap,
       derivedDrawInfo,

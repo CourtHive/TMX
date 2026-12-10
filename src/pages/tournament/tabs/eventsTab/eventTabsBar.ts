@@ -16,7 +16,7 @@ import {
 } from 'pages/tournament/topologyPage';
 
 import { EVENT_TABS_BAR, TOPOLOGY_FLIGHTS_DESIGN } from 'constants/tmxConstants';
-import type { Event } from 'tods-competition-factory';
+import type { Event } from 'competition-factory';
 import { t } from 'i18n';
 
 const CURSOR_POINTER = 'cursor: pointer';

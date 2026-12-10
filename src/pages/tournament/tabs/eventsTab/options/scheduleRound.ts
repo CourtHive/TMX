@@ -8,8 +8,8 @@ import { getScheduleDateRange } from 'pages/tournament/tabs/scheduleUtils';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { resolveTimepickerTheme } from 'config/timepickerConfig';
 import { Datepicker } from 'vanillajs-datepicker';
-import { tools } from 'tods-competition-factory';
 import { TimepickerUI } from 'timepicker-ui';
+import { tools } from 'competition-factory';
 import { i18next, t } from 'i18n';
 
 // constants

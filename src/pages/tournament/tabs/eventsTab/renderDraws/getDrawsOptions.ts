@@ -12,8 +12,8 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 import { defaultStructureId } from './defaultStructureId';
 import { sortByDrawOrder } from 'functions/drawOrder';
-import type { Event } from 'tods-competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
+import type { Event } from 'competition-factory';
 import { t } from 'i18n';
 
 function deleteAllFlights(eventId: string): void {

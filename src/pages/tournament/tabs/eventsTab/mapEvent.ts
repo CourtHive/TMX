@@ -2,7 +2,7 @@
  * Map event data with matchUps, draws, and entries.
  * Supports light mode to skip resource-intensive calculations for large event counts.
  */
-import { publishingGovernor, drawDefinitionConstants } from 'tods-competition-factory';
+import { publishingGovernor, drawDefinitionConstants } from 'competition-factory';
 import { acceptedEntryStatuses } from 'constants/acceptedEntryStatuses';
 import { tournamentEngine } from 'services/factory/engine';
 import { hasFinalResult } from 'functions/hasFinalResult';

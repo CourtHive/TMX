@@ -7,7 +7,7 @@ const { factoryVersion, fetchDeployedManifest, promptRefresh, tmxToast } = vi.ho
   tmxToast: vi.fn(),
 }));
 
-vi.mock('tods-competition-factory', () => ({ version: factoryVersion }));
+vi.mock('competition-factory', () => ({ version: factoryVersion }));
 vi.mock('services/version/deployedManifest', () => ({ fetchDeployedManifest }));
 vi.mock('services/version/refreshPrompt', () => ({ promptRefresh }));
 vi.mock('services/notifications/tmxToast', () => ({ tmxToast }));

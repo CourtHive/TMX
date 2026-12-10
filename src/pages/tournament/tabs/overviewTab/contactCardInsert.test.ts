@@ -1,5 +1,5 @@
 import { isContactCardPersonnel } from './contactCardInsert';
-import { participantRoles } from 'tods-competition-factory';
+import { participantRoles } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 /**

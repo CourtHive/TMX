@@ -3,7 +3,7 @@ import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted'
 import { isHotkeyEntryMode, takesHotkeyEntry } from './hotkeyScoreField';
 import { openScorecard } from 'components/overlays/scorecard/scorecard';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 import { refuseScoreClick } from './refuseScoreClick';
 import { escapeHtml } from 'utilities/escapeHtml';
 

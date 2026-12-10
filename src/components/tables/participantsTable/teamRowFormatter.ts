@@ -1,7 +1,7 @@
 import { removeFromTeam } from 'pages/tournament/tabs/participantTab/controlBar/removeFromTeam';
 import { formatParticipant } from '../common/formatters/participantFormatter';
-import { positionActionConstants, tools } from 'tods-competition-factory';
 import { selectParticipant } from 'components/modals/selectParticipant';
+import { positionActionConstants, tools } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTipster } from 'components/popovers/tipster';

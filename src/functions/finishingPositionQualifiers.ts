@@ -1,4 +1,4 @@
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 /**
  * How many participants a finishing-position link carries out of a round robin: each group's finishers at each of

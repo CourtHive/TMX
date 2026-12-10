@@ -13,7 +13,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getLoginState } from 'services/authentication/loginState';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { policyConstants } from 'tods-competition-factory';
+import { policyConstants } from 'competition-factory';
 import { t } from 'i18n';
 import {
   PIPELINE_POLICY_KEYS,

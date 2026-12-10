@@ -3,8 +3,8 @@
 // row holds the effective average and recovery minutes, as `getEventMatchUpFormatTiming` resolves them, and whether
 // they are the scheduling policy's or the event's own. The director's edits come back as the methods to send.
 // No UI imports, so it is tested through the real engine.
-import { extensionConstants } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { extensionConstants } from 'competition-factory';
 
 // constants and types
 import { MODIFY_EVENT_MATCHUP_FORMAT_TIMING, REMOVE_EVENT_MATCHUP_FORMAT_TIMING } from 'constants/mutationConstants';

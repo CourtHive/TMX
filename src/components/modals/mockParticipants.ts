@@ -8,8 +8,8 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getMockParticipantsModal } from 'courthive-components';
 import { ADD_PARTICIPANTS } from 'constants/mutationConstants';
-import { participantRoles } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { participantRoles } from 'competition-factory';
 import { t } from 'i18n';
 
 const { COMPETITOR, OFFICIAL, COACH, MEDICAL, SECURITY, MEDIA } = participantRoles;

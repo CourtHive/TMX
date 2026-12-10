@@ -5,7 +5,7 @@
  * does the entry rewiring; the UI just re-reads via the unified refresh.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 import { tmxToast } from 'services/notifications/tmxToast';
 
 import { DESTROY_PAIR_ENTRIES } from 'constants/mutationConstants';

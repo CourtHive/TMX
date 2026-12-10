@@ -1,4 +1,4 @@
-import { eventGovernor } from 'tods-competition-factory';
+import { eventGovernor } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 import {
   describeCategory,

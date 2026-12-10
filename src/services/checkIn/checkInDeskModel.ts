@@ -3,8 +3,8 @@ import {
   statusBucketOf,
   type StatusBucket,
 } from 'components/tables/common/filters/matchUpStatusPredicates';
-import { factoryConstants } from 'tods-competition-factory';
 import { getMatchUpCheckInState } from './checkInState';
+import { factoryConstants } from 'competition-factory';
 
 const COMPLETED = new Set<string>(factoryConstants.completedMatchUpStatuses);
 export type CheckInFilter = 'all' | 'awaiting' | 'partial' | 'complete';

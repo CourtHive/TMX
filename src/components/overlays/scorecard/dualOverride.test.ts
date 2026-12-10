@@ -2,8 +2,8 @@
  * A dual's team score set by hand, its restore, and a decided dual's unplayed lines, through the real engine: the
  * methods the scorecard sends are run as the executionQueue runs them.
  */
-import { eventConstants, matchUpStatusConstants, mocksEngine, tournamentEngine } from 'tods-competition-factory';
 import { deadRubberMethods, dualIssues, overrideTeamScoreMethod, restoreAutoCalcMethod } from './dualOverride';
+import { eventConstants, matchUpStatusConstants, mocksEngine, tournamentEngine } from 'competition-factory';
 import { describe, expect, it } from 'vitest';
 
 const { TEAM } = eventConstants;

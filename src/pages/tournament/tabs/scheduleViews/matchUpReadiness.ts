@@ -22,8 +22,8 @@ export type {
   ReadinessResult,
   ReadinessSeverity,
   ReadinessSkipReason,
-} from 'tods-competition-factory';
-import type { ReadinessFinding } from 'tods-competition-factory';
+} from 'competition-factory';
+import type { ReadinessFinding } from 'competition-factory';
 
 /** The shape readiness needs off a hydrated matchUp. Structural, so the caller can pass factory output directly. */
 export interface ReadinessMatchUp {

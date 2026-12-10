@@ -18,9 +18,9 @@ import { getSessionsByMatchUpId, promoteSession, type CrowdScoringSession } from
 import { getScoreEntryLabels } from 'components/modals/scoringV2/scoringLabels';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { dialogSides } from 'services/transitions/scoreMatchUp';
-import { tournamentEngine } from 'tods-competition-factory';
 import { openScoreEntryDialog } from 'courthive-components';
 import { tmxToast } from 'services/notifications/tmxToast';
+import { tournamentEngine } from 'competition-factory';
 import { t } from 'i18n';
 import {
   buildAcceptMethods,

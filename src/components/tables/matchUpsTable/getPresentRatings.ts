@@ -1,4 +1,4 @@
-import { fixtures, factoryConstants } from 'tods-competition-factory';
+import { fixtures, factoryConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 
 const { ratingsParameters } = fixtures;

@@ -4,8 +4,8 @@
 import { generatePlayerListPDF, generateSignInSheetPDF } from 'pdf-factory';
 import { openPDF, savePDF } from 'services/pdf/export/pdfExport';
 import { venueLocaleString } from 'functions/venueTimeFrame';
-import { participantRoles } from 'tods-competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
+import { participantRoles } from 'competition-factory';
 import { renderForm } from 'courthive-components';
 import { openModal } from './baseModal/baseModal';
 import { escapeHtml } from 'utilities/escapeHtml';

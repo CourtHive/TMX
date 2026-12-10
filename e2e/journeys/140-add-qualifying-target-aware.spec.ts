@@ -17,7 +17,8 @@ import { S } from '../helpers/selectors';
  * a BYE is not room, so a main whose positions are all filled offers no qualifying at all, and a
  * freed position can be marked as a QUALIFIER placeholder for the qualifying that feeds it.
  *
- * The factory answers with `getAvailableQualifyingTargets`; the form reads its `remainingCapacity`.
+ * The factory answers with `getAvailableQualifyingTargets`; the form reads its `remainingCapacity`
+ * and never offers more than its `availableQualifiersCount`, which is what the attach accepts.
  * Asserted here:
  *  1. with a qualifying already feeding round 1 of a 32 main and 8 direct entrants withdrawn, the
  *     form says so by name and count and caps the qualifiers at the 8 open positions left;
@@ -182,6 +183,8 @@ test.describe('journey 140 — add qualifying is target-aware', () => {
     // the 4 qualifier seats are owed to the first qualifying; only the withdrawn entrants' positions are room
     const roomLeft = WITHDRAWN;
     expect(before.targets[0].remainingCapacity).toBe(roomLeft);
+    // the attach accepts as much: positions vacated in a placed main are room for another qualifying structure
+    expect(before.targets[0].availableQualifiersCount).toBe(roomLeft);
     expect(before.targets[0].structuralCapacity).toBe(MAIN_SIZE - FIRST_QUALIFIERS);
 
     await openDrawView(page, tournamentId);
@@ -217,6 +220,7 @@ test.describe('journey 140 — add qualifying is target-aware', () => {
     expect(feeders).toEqual(['Qualifying', 'Qualifying B']);
     expect(after.targets[0].structuralCapacity).toBe(MAIN_SIZE - FIRST_QUALIFIERS - SECOND_QUALIFIERS);
     expect(after.targets[0].remainingCapacity).toBe(roomLeft - SECOND_QUALIFIERS);
+    expect(after.targets[0].availableQualifiersCount).toBe(roomLeft - SECOND_QUALIFIERS);
   });
 
   test('a FEED_IN main offers its feed round, and the chosen round lands on the link', async ({ page }) => {

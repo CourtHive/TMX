@@ -1,4 +1,4 @@
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { hideSaveSeeding } from './hideSaveSeeding';
 import { removeSeeding } from './removeSeeding';

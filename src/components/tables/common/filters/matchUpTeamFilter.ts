@@ -2,7 +2,7 @@
  * MatchUp team filter for filterPopoverButton.
  * Filters matchUps by team participant, with optional stats panel display.
  */
-import { participantConstants, eventConstants, unwrapOr } from 'tods-competition-factory';
+import { participantConstants, eventConstants, unwrapOr } from 'competition-factory';
 import { getTeamVs, getSideScore, getSide } from 'components/elements/getTeamVs';
 import { whenTableBuilt } from 'components/tables/common/whenTableBuilt';
 import { removeAllChildNodes } from 'services/dom/transformers';

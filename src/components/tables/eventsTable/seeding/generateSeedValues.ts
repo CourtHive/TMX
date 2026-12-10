@@ -2,7 +2,7 @@
  * Generate seed values from participant ratings.
  * Automatically assigns seeding based on rating scales with confidence bands.
  */
-import { drawDefinitionConstants, fixtures, hasScaleValueNumber, scaleConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, fixtures, hasScaleValueNumber, scaleConstants } from 'competition-factory';
 import { getConfidenceBand } from 'components/tables/common/sorters/ratingSorter';
 import { setParticipantScaleItems } from './setParticipantScaleItems';
 import { tournamentEngine } from 'services/factory/engine';

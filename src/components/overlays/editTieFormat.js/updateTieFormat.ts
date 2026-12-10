@@ -5,7 +5,7 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { queryGovernor } from 'tods-competition-factory';
+import { queryGovernor } from 'competition-factory';
 import { editTieFormat } from './editTieFormat';
 import { isFunction } from 'functions/typeOf';
 import { t } from 'i18n';

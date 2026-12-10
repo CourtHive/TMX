@@ -31,10 +31,12 @@ export function generateSwissRound({
   }
 
   const { drawDefinition } = tournamentEngine.getEvent({ drawId });
-  const swissScaleExt = drawDefinition?.extensions?.find((e: any) => e.name === 'swissScaleName');
-  const scaleName = swissScaleExt?.value;
+  const scaleName = drawDefinition?.extensions?.find((extension) => extension.name === 'swissScaleName')?.value;
 
-  const result = tournamentEngine.generateSwissRound({ drawId, ...(scaleName && { scaleName }) });
+  const result = tournamentEngine.generateSwissRound({
+    drawId,
+    ...(typeof scaleName === 'string' && scaleName.length > 0 ? { scaleName } : {}),
+  });
   if (!result.success || !result.matchUps?.length) {
     tmxToast({ message: result.error?.message || 'Failed to generate Swiss round', intent: 'is-danger' });
     return;

@@ -4,7 +4,7 @@
  */
 import { editGroupingParticipant } from '../editGroupingParticipant';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 
 import { ADD_INDIVIDUAL_PARTICIPANT_IDS } from 'constants/mutationConstants';
 import { escapeHtml } from 'utilities/escapeHtml';

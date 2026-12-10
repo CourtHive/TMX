@@ -18,7 +18,7 @@
  * Everything here is pure (no DOM, no engine) so the gate and the injection are unit-tested directly.
  */
 import { SET_MATCHUP_STATUS, ATTACH_POLICIES, REMOVE_POLICY } from 'constants/mutationConstants';
-import { extensionConstants, fixtures, policyConstants } from 'tods-competition-factory';
+import { extensionConstants, fixtures, policyConstants } from 'competition-factory';
 import { PIPELINE_CALL_KEYS } from 'config/pipelineConfig';
 
 import type { PipelineCallOverrides, PipelineSetting } from 'config/pipelineConfig';

@@ -1,7 +1,7 @@
 /**
  * Maps draw type selector values to i18n description keys.
  */
-import { drawDefinitionConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants } from 'competition-factory';
 
 import { DRAW_MATIC } from 'constants/tmxConstants';
 

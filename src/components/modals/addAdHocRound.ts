@@ -3,6 +3,7 @@
  * Creates new round with optional dynamic ratings and participant selection.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { drawMaticRoundParams } from './drawMaticRoundParams';
 import { closeModal, openModal } from './baseModal/baseModal';
 import { preferencesConfig } from 'config/preferencesConfig';
 import { findAdHocFeedingLinks } from './adHocFeedingLinks';
@@ -19,7 +20,7 @@ import {
   drawDefinitionConstants,
   fixtures,
   factoryConstants,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 import { ADD_ADHOC_MATCHUPS, ADD_DRAW_ENTRIES, ADD_DYNAMIC_RATINGS } from 'constants/mutationConstants';
 import { AUTOMATED, MANUAL } from 'constants/tmxConstants';
@@ -109,12 +110,13 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
         method: ADD_ADHOC_MATCHUPS,
       },
     ];
+    // each round's persistable ratings, in round order; the competition form values only pair the round
     if (roundResults?.length) {
       for (const roundResult of roundResults) {
-        const modifiedScaleValues = roundResult?.modifiedScaleValues;
-        if (modifiedScaleValues && Object.keys(modifiedScaleValues).length) {
+        const ratingChanges = roundResult?.ratingChanges;
+        if (ratingChanges && Object.keys(ratingChanges).length) {
           (methods as any).push({
-            params: { modifiedScaleValues, replacePriorValues: true },
+            params: { modifiedScaleValues: ratingChanges, removePriorValues: true },
             method: ADD_DYNAMIC_RATINGS,
           });
         }
@@ -139,19 +141,16 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
     const teamAvoidance = inputs.teamAvoidance?.checked ?? false;
     const roundsCount = Number.parseInt(inputs.roundsCount?.value) || 1;
 
-    const drawMaticParams = {
-      updateParticipantRatings: true,
-      dynamicRatings: useDynamicRatings,
-      convertToELO: useDynamicRatings,
-      refreshRatings: true,
+    const drawMaticParams = drawMaticRoundParams({
+      useDynamicRatings,
       participantIds,
+      teamAvoidance,
       scaleAccessor,
+      structureId,
       roundsCount,
       scaleName,
-      structureId,
       drawId,
-      ...(teamAvoidance === false && { sameTeamValue: 0 }),
-    };
+    });
     const result = tournamentEngine.drawMatic(drawMaticParams);
     if (!result.matchUps?.length) return;
     addRound(result);
@@ -242,8 +241,8 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
 
   const resolveEntryParticipants = (): string[] => {
     const { drawDefinition } = tournamentEngine.getEvent({ drawId });
-    return drawDefinition.entries
-      .filter(
+    return drawDefinition!
+      .entries!.filter(
         ({ entryStatus, entryStage }: any) =>
           !['WITHDRAWN', 'UNGROUPED'].includes(entryStatus) && (!entryStage || entryStage === structure.stage),
       )
@@ -259,8 +258,8 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
       } else if (structure?.stage === VOLUNTARY_CONSOLATION) {
         const { drawDefinition } = tournamentEngine.getEvent({ drawId });
         const existingEntryIds = new Set<string>(
-          drawDefinition.entries
-            .filter(
+          drawDefinition!
+            .entries!.filter(
               ({ entryStatus, entryStage }: any) =>
                 !['WITHDRAWN', 'UNGROUPED'].includes(entryStatus) && entryStage === structure.stage,
             )

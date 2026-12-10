@@ -18,7 +18,7 @@ import {
   entryStatusConstants,
   eventConstants,
   participantConstants,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 
 // constants
 import { ADD_DRAW_ENTRIES, ADD_EVENT_ENTRY_PAIRS } from 'constants/mutationConstants';

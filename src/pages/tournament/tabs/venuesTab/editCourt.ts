@@ -5,8 +5,8 @@
 import { courtSurfaceCategory, surfaceModifications } from 'functions/courtSurface';
 import { validators, renderButtons, renderForm } from 'courthive-components';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { factoryConstants } from 'tods-competition-factory';
 import { tmxToast } from 'services/notifications/tmxToast';
+import { factoryConstants } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 import { context } from 'services/context';
 import { t } from 'i18n';

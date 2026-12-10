@@ -4,8 +4,8 @@
  * Rating columns and averages are determined dynamically from participant data.
  */
 import { createTabHeaderTitle, trackSelectedRows, type TabHeaderTitle } from '../common/tabHeaderTitle';
-import { ParticipantRoleEnum, participantConstants, tools, fixtures } from 'tods-competition-factory';
 import { buildScalingsChart, collectAvailableScales } from 'components/charts/participantScalings';
+import { ParticipantRoleEnum, participantConstants, tools, fixtures } from 'competition-factory';
 import { mapParticipant } from 'pages/tournament/tabs/participantTab/mapParticipant';
 import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { headerSortElement } from '../common/sorters/headerSortElement';

@@ -3,7 +3,7 @@ import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted'
 import { openScorecard } from 'components/overlays/scorecard/scorecard';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { refuseScoreClick } from '../matchUpsTable/refuseScoreClick';
-import { participantConstants } from 'tods-competition-factory';
+import { participantConstants } from 'competition-factory';
 import { escapeHtml } from 'utilities/escapeHtml';
 
 const { TEAM } = participantConstants;

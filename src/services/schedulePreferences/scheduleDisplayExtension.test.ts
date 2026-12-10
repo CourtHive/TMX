@@ -6,8 +6,8 @@ import { SCHEDULE_DISPLAY_EXTENSION_NAME } from './scheduleDisplayExtension';
 const getTournamentMock = vi.fn();
 const mutationRequestMock = vi.fn();
 
-vi.mock('tods-competition-factory', async () => {
-  const actual = await vi.importActual<any>('tods-competition-factory');
+vi.mock('competition-factory', async () => {
+  const actual = await vi.importActual<any>('competition-factory');
   return {
     ...actual,
     tournamentEngine: { getTournament: (...args: any[]) => getTournamentMock(...args) },

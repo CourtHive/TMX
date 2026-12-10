@@ -8,7 +8,7 @@
  * names a zone whose offset differs from UTC, which is the only way the
  * difference is observable.
  */
-import { factoryConstants, mocksEngine } from 'tods-competition-factory';
+import { factoryConstants, mocksEngine } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { describe, expect, it, vi } from 'vitest';
 import {

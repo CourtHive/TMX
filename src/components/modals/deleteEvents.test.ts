@@ -10,8 +10,8 @@ vi.mock('services/mutation/mutationRequest', () => ({
 vi.mock('functions/isDev', () => ({
   isDev: vi.fn(),
 }));
-vi.mock('tods-competition-factory', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('tods-competition-factory')>();
+vi.mock('competition-factory', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('competition-factory')>();
   return {
     ...actual,
     tournamentEngine: {

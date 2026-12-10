@@ -26,7 +26,7 @@
  */
 import { openEditDatesModal } from 'pages/tournament/tabs/overviewTab/editDatesModal';
 import { resolveVenueFrame } from 'functions/venueTimeFrame';
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 import { t } from 'i18n';
 
 export function buildVenueFrameNotice(onZoneSet?: () => void): HTMLElement | null {

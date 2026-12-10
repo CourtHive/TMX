@@ -7,7 +7,7 @@
  * entries (`events`, keyed by eventId) when the query asks for events — so nothing here scans participants for
  * membership by hand.
  */
-import { entryStatusConstants } from 'tods-competition-factory';
+import { entryStatusConstants } from 'competition-factory';
 
 const { WITHDRAWN } = entryStatusConstants;
 

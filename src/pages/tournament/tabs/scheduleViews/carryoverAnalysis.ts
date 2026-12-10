@@ -11,7 +11,7 @@
  *
  * Pure: the caller hands in the matchUps, their dependency map and the venue's today.
  */
-import { factoryConstants } from 'tods-competition-factory';
+import { factoryConstants } from 'competition-factory';
 
 const CONCLUDED_STATUSES = new Set<string>([...factoryConstants.completedMatchUpStatuses, 'BYE']);
 /** a match already on court yesterday: listed, never cleared by default, since clearing it is rarely what is meant */

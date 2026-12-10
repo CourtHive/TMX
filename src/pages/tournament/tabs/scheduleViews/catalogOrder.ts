@@ -25,11 +25,11 @@
  * order is a mild inconvenience; a card that jumps as it is grabbed is a mis-drop.
  */
 
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { headlineRow } from './restBadge';
 
 // constants and types
-import { drawDefinitionConstants, type RestResult } from 'tods-competition-factory';
+import { drawDefinitionConstants, type RestResult } from 'competition-factory';
 
 const { QUALIFYING } = drawDefinitionConstants;
 

@@ -1,7 +1,7 @@
 import { t } from 'i18n';
 
 // constants and types
-import { ConsolationAppetite, WizardConstraints } from 'tods-competition-factory';
+import { ConsolationAppetite, WizardConstraints } from 'competition-factory';
 import { TournamentCapacity } from 'services/formatWizard';
 import {
   FORMAT_WIZARD_APPETITE,

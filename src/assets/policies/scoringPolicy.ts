@@ -1,4 +1,4 @@
-import { drawDefinitionConstants, policyConstants } from 'tods-competition-factory';
+import { drawDefinitionConstants, policyConstants } from 'competition-factory';
 
 const { POLICY_TYPE_SCORING } = policyConstants;
 const { MAIN } = drawDefinitionConstants;
@@ -10,7 +10,8 @@ export const POLICY_SCORING = {
       [MAIN]: {
         stageSequence: {
           1: {
-            requireAllPositionsAssigned: true,
+            // as the factory default: a MAIN draw still being positioned can be scored
+            requireAllPositionsAssigned: false,
           },
         },
       },

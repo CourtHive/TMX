@@ -1,4 +1,4 @@
-import { matchUpTypes, policyConstants } from 'tods-competition-factory';
+import { matchUpTypes, policyConstants } from 'competition-factory';
 
 const { POLICY_TYPE_SCHEDULING } = policyConstants;
 const { DOUBLES, SINGLES } = matchUpTypes;

@@ -1,7 +1,7 @@
 import { peerLinkedTournamentIds } from 'functions/peerLinkedTournamentIds';
 import { fetchScheduleProjection } from 'services/apis/servicesApi';
 import { primaryVenueIds } from './facilityScheduleHelpers';
-import { queryGovernor } from 'tods-competition-factory';
+import { queryGovernor } from 'competition-factory';
 
 /**
  * Assemble the merged shared-facility grid for the loaded primary tournament: the primary's own

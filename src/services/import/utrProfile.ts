@@ -9,10 +9,10 @@
  * is not a CODES attribute; records that hold it are not rewritten here.
  */
 
-import { OnlineResourceTypeEnum } from 'tods-competition-factory';
+import { OnlineResourceTypeEnum } from 'competition-factory';
 
 // types
-import type { UnifiedPersonID } from 'tods-competition-factory';
+import type { UnifiedPersonID } from 'competition-factory';
 
 // Universal Tennis is the issuer even when another organisation runs the tournament.
 const UTR_ORGANISATION_ID = 'c77b47e2-f084-474f-a10d-1c7d5a6d029f';

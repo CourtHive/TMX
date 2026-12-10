@@ -29,7 +29,7 @@ import {
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { acceptTrustedSession } from 'services/crowd/delegatedOutcomeFlow';
 import { isTrustedScorer } from 'services/crowd/classifyScorer';
-import { tournamentEngine } from 'tods-competition-factory';
+import { tournamentEngine } from 'competition-factory';
 import { t } from 'i18n';
 
 /** matchUp context threaded to the rows so per-matchUp nomination + Accept work. */

@@ -4,7 +4,7 @@
  */
 import { readTournamentDateRange, readEvents, readPublishState } from 'services/factory/passReads';
 import { competitionNowMs, competitionNow } from 'services/clock/competitionClock';
-import { publishingGovernor, tools } from 'tods-competition-factory';
+import { publishingGovernor, tools } from 'competition-factory';
 import { orderedDrawDefinitions } from 'functions/drawOrder';
 import { tournamentEngine } from 'services/factory/engine';
 import { t } from 'i18n';

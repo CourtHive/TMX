@@ -8,7 +8,7 @@ import {
   matchUpActionConstants,
   tools,
   policyConstants,
-} from 'tods-competition-factory';
+} from 'competition-factory';
 import { selectParticipant } from 'components/modals/selectParticipant';
 import { addPenaltyModal } from 'components/modals/addPenaltyModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';

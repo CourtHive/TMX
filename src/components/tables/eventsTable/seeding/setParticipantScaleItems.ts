@@ -1,5 +1,5 @@
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { scaleConstants } from 'tods-competition-factory';
+import { scaleConstants } from 'competition-factory';
 import { isFunction } from 'functions/typeOf';
 
 import { SET_PARTICIPANT_SCALE_ITEMS } from 'constants/mutationConstants';

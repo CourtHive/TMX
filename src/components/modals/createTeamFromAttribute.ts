@@ -3,7 +3,7 @@
  * Groups participants by country or city and creates team participants via mutation.
  */
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { FactoryError, unwrap } from 'tods-competition-factory';
+import { FactoryError, unwrap } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { renderForm } from 'courthive-components';

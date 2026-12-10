@@ -1,4 +1,4 @@
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 
 export function timeFormat(time: string, militaryTime?: boolean): string {
   return time ? (tools.dateTime.convertTime(time, militaryTime) ?? '') : '';

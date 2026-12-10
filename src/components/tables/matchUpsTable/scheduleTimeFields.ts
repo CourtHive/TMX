@@ -6,7 +6,7 @@
  * cell did not, so an impossible end time reached the server from one path and not the other.
  * Both now go through here.
  */
-import { tools } from 'tods-competition-factory';
+import { tools } from 'competition-factory';
 import { t } from 'i18n';
 
 export type ScheduleTimeField = 'scheduledTime' | 'startTime' | 'endTime';
