@@ -218,6 +218,9 @@ overrides:
 importers:
   .:
     dependencies:
+      '@courthive/competition-catalogue':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@courthive/provider-config':
         specifier: link:../provider-config
         version: link:../provider-config
@@ -1159,6 +1162,11 @@ packages:
     resolution:
       { integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ== }
     engines: { node: '>=22' }
+
+  '@courthive/competition-catalogue@0.1.0':
+    resolution:
+      { integrity: sha512-Bjv+pyzAcbB0QYttpnter0ywOSsqFEZvp7cTPvWRwJUDyGTp0/Wd/wQGYErLFxk8bWiDuw2tpyUOgNbiMQXQIw== }
+    engines: { node: '>=24' }
 
   '@electron-internal/extract-zip@1.0.8':
     resolution:
@@ -6484,6 +6492,8 @@ snapshots:
       conventional-commits-parser: 7.1.4
 
   '@conventional-changelog/template@1.4.1': {}
+
+  '@courthive/competition-catalogue@0.1.0': {}
 
   '@electron-internal/extract-zip@1.0.8': {}
 
