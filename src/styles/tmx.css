@@ -558,6 +558,31 @@ body {
   color: var(--tmx-text-inverse);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  #provider {
+    animation: provider-glow 3s ease-in-out infinite;
+  }
+}
+@keyframes provider-glow {
+  0%, 100% { box-shadow: 0 0 0 transparent; }
+  50% { box-shadow: 0 0 6px 1px color-mix(in srgb, var(--tmx-chrome-icon) 30%, transparent); }
+}
+
+.navbar-version {
+  border: 0;
+  border-radius: 4px;
+  padding: 0.2em 0.55em;
+  font: inherit;
+  font-size: 0.72em;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--tmx-on-dark-fill);
+}
+.navbar-version[data-level='update'] { background: #2563b3; }
+.navbar-version[data-level='patch'] { background: #facc15; color: var(--tmx-fill-caution-ink); }
+.navbar-version[data-level='minor'] { background: var(--tmx-fill-warning); }
+.navbar-version[data-level='major'] { background: var(--tmx-fill-error); }
+
 /* Sync indicator — pulses when remote mutations are pending */
 .sync-indicator--active {
   color: var(--tmx-accent-orange, #f59e0b);

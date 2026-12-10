@@ -1,0 +1,44 @@
+.tmx-catalog-send {
+  margin-inline-start: auto;
+}
+
+.tmx-catalog-courts {
+  position: fixed;
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  justify-self: end;
+  inset: auto;
+  margin: 0.25rem 0;
+  box-sizing: border-box;
+  max-block-size: min(14rem, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0.25rem;
+  border: 1px solid var(--sp-border);
+  border-radius: 8px;
+  background: var(--sp-panel-bg);
+  color: var(--sp-text);
+  font: inherit;
+}
+
+.tmx-catalog-courts:popover-open {
+  display: grid;
+}
+
+.tmx-catalog-courts button {
+  border: 0;
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tmx-catalog-courts button:enabled:is(:hover, :focus-visible) {
+  background: var(--sp-selected-bg);
+}
+
+.tmx-catalog-courts button:disabled {
+  color: var(--sp-muted);
+  cursor: default;
+}

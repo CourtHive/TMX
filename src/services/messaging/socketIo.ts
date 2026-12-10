@@ -9,7 +9,7 @@ import { networkIsIsolated } from 'services/network/networkPolicy';
  * keeps its historical name so its importers did not have to change.
  */
 import { HTTP_COMMANDS, postCommand, resumeCommands } from 'services/messaging/transport/httpCommands';
-import { checkFactoryVersion, resetFactoryVersionCheck } from 'services/version/checkFactoryVersion';
+import { checkFactoryVersion } from 'services/version/checkFactoryVersion';
 import { createSocketIoTransport } from 'services/messaging/transport/socketIoTransport';
 import { closeAmsChat, installAmsChat } from 'services/chat/amsChatTransport';
 import { showOSNotification } from 'services/notifications/osNotification';
@@ -178,7 +178,6 @@ export function connectSocket(callback?: () => void): void {
     } else if (status === 'disconnected') {
       slog('[socket] disconnected — reason:', info);
       disconnectedSinceLastNav = true;
-      resetFactoryVersionCheck();
       showOSNotification({ title: 'TMX', body: 'Server connection lost' });
     } else {
       slog('[socket] connect_error:', info?.message ?? info);
@@ -798,6 +797,7 @@ function connectionEvent(callback?: () => void): void {
   // Capture before anything clears the flag: true only when this `connect` is a
   // reconnect after a prior drop (the first connect leaves the flag false).
   const reconnected = disconnectedSinceLastNav;
+  void checkFactoryVersion();
   emitTmx({ data: { type: 'timestamp' } });
 
   // Re-join tournament room after reconnect (room membership is lost on disconnect)
@@ -814,8 +814,6 @@ function connectionEvent(callback?: () => void): void {
   durablePaused = false;
   resumeCommands();
   startFlush();
-
-  void checkFactoryVersion();
 
   // After a reconnect, notify listeners (staleness guard) so the client can
   // detect mutations broadcast while it was offline (Socket.IO has no replay).
