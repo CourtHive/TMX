@@ -1,5 +1,21 @@
 # Changelog
 
+## [9.0.0](https://github.com/CourtHive/TMX/compare/v8.66.0...v9.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* migrate to competition-factory 8.0.0 ([#2160](https://github.com/CourtHive/TMX/issues/2160))
+
+### Features
+
+* migrate to competition-factory 8.0.0 ([#2160](https://github.com/CourtHive/TMX/issues/2160)) ([4ca7fd1](https://github.com/CourtHive/TMX/commit/4ca7fd10d7d172eb480c02dd26081c4b841ba9d5))
+
+
+### Bug Fixes
+
+* **deps:** update dependency axios to v1.22.0 ([#2183](https://github.com/CourtHive/TMX/issues/2183)) ([c04ed7a](https://github.com/CourtHive/TMX/commit/c04ed7afd8fb5dbf3e679c1d9bfea82942bfd889))
+
 ## [8.66.0](https://github.com/CourtHive/TMX/compare/v8.65.0...v8.66.0) (2026-11-30)
 
 
