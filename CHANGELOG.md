@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.2.1](https://github.com/CourtHive/TMX/compare/v9.2.0...v9.2.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **chat:** keep a delivered message delivered when its answer is lost ([#2209](https://github.com/CourtHive/TMX/issues/2209)) ([4aa9d92](https://github.com/CourtHive/TMX/commit/4aa9d920fd1c7a43f0dcb7009ebc38ef6a6f58da))
+
 ## [9.2.0](https://github.com/CourtHive/TMX/compare/v9.1.0...v9.2.0) (2026-12-11)
 
 
