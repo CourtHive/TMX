@@ -118,6 +118,28 @@ describe('chatService persistence', () => {
     expect(mine[0]).toMatchObject({ seq: 11, deliveryState: 'accepted' });
   });
 
+  it('keeps a message delivered when its answer is lost after the relay echoed it', () => {
+    sendMessage('hello');
+    // The relay emits the stored message to the whole room, the sender included, and it reconciles the own bubble.
+    receiveMessage({ userName: 'me', message: 'hello', timestamp: 100, seq: 9, clientMsgId: 'cid-1' });
+    // Then the transport reports the lost answer for the same send.
+    receiveRejected({ clientMsgId: 'cid-1', error: 'network' });
+
+    const [mine] = getMessages();
+    expect(mine).toMatchObject({ seq: 9, deliveryState: 'accepted' });
+    expect(mine.deliveryError).toBeUndefined();
+    expect(retryMessage('cid-1')).toBe(false);
+  });
+
+  it('settles a failed message as delivered when the relay echo arrives after the lost answer', () => {
+    sendMessage('hello');
+    receiveRejected({ clientMsgId: 'cid-1', error: 'network' });
+    receiveMessage({ userName: 'me', message: 'hello', timestamp: 100, seq: 9, clientMsgId: 'cid-1' });
+
+    expect(getMessages()).toHaveLength(1);
+    expect(getMessages()[0]).toMatchObject({ seq: 9, deliveryState: 'accepted' });
+  });
+
   it('retries only a failed own message', () => {
     const sent: any[] = [];
     setChatSendFn((d) => sent.push(d));
