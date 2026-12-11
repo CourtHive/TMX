@@ -1,5 +1,18 @@
 # Changelog
 
+## [9.1.0](https://github.com/CourtHive/TMX/compare/v9.0.1...v9.1.0) (2026-12-10)
+
+
+### Features
+
+* **navbar:** show version notices and guard incompatible tournament edits ([#2197](https://github.com/CourtHive/TMX/issues/2197)) ([236df64](https://github.com/CourtHive/TMX/commit/236df6407595219f7b1c0284639961e6a2946914))
+* **schedule:** 🎾 send scheduled matchUps to an available court or its queue ([#2198](https://github.com/CourtHive/TMX/issues/2198)) ([c26de95](https://github.com/CourtHive/TMX/commit/c26de95fdbceb7c3631d37ecd96a2d26074df564))
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.0.1 ([#2199](https://github.com/CourtHive/TMX/issues/2199)) ([0b2fbac](https://github.com/CourtHive/TMX/commit/0b2fbacf3f03c7e9638b4214c8f3744cef012e15))
+
 ## [9.0.1](https://github.com/CourtHive/TMX/compare/v9.0.0...v9.0.1) (2026-12-10)
 
 
