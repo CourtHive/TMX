@@ -48,6 +48,7 @@ import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { isDemoClockEligible } from 'services/clock/demoClock';
+import { buildCatalogReorderMethods } from './catalogReorder';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -78,9 +79,11 @@ import {
   computeActiveStrip,
   computeReschedulePlacements,
   allCatalogGroupsCollapsed,
+  attachCatalogReorder,
   visibleCatalogGroups,
 } from 'courthive-components';
 import type {
+  CatalogReorderChange,
   SchedulePageConfig,
   SchedulePageControl,
   CatalogMatchUpItem,
@@ -688,6 +691,13 @@ export function renderGridView(
       executeMethods(methods, refresh);
     },
 
+    // Reordering a time block in the catalog (time grouping only) writes each changed `timeOrder` and
+    // pushes a fresh catalog through the refresh: the catalog never reorders its own cards. Through
+    // `executeMethods`, so bulk mode stages it like any other schedule change. Not offered in Plan
+    // mode: a scenario placement holds a matchUp's whole schedule, and a `{ timeOrder }`-only write
+    // folded into it would erase the planned time and court.
+    onCatalogReorder: planContext ? undefined : (change) => writeCatalogReorder(change, refresh),
+
     onMatchUpSelected: () => {
       // Selection is store-local: the Inspector reads `state.selectedMatchUp`
       // and re-renders itself. Nothing global to update — the hook stays so a
@@ -954,6 +964,7 @@ function holdDock(): void {
 }
 let disposePresentationActions: (() => void) | null = null;
 let disposeCatalogPopover: (() => void) | null = null;
+let disposeScheduledReorder: (() => void) | null = null;
 
 function injectSidebarControls(container: HTMLElement, refresh: () => void, showInspector: HTMLButtonElement): void {
   const layout = container.querySelector('.spl-layout') as HTMLElement;
@@ -1203,6 +1214,22 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   scheduledCardsContainer.style.cssText = 'flex: 1; min-height: 0;';
   scheduledPanel.appendChild(scheduledCardsContainer);
 
+  // Reorder within a time block (time grouping; drag, or Alt+ArrowUp/Down). Attached once: each rebuild
+  // re-enables the new cards. Renumbering reads the date's FULL catalog, because a time block also holds
+  // matchUps already on a court, which this panel does not list. Not offered in Plan mode (see
+  // `writeCatalogReorder`).
+  const scheduledReorder = attachCatalogReorder(scheduledCardsContainer, {
+    catalog: () => buildCatalog(currentDate),
+    onReorder: (change) => writeCatalogReorder(change, refresh),
+  });
+  disposeScheduledReorder?.();
+  disposeScheduledReorder = () => scheduledReorder.destroy();
+  /** Only a card in a real time block, while the panel is grouped by time, outside Plan mode. */
+  function enableScheduledReorder(card: HTMLElement, item: CatalogMatchUpItem): void {
+    if (planContext || scheduledGroupBy !== 'time' || !item.scheduledTime) return;
+    scheduledReorder.enable(card, item);
+  }
+
   function isAnyScheduledFilterActive(): boolean {
     return !!(
       scheduledFilters.eventType ||
@@ -1438,6 +1465,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     reconcileScheduledSelections();
     // Hidden with the sidebar: built when it is shown again (`onSidebarShown`).
     if (!sidebarVisible) return;
+    scheduledReorder.reset();
     scheduledCardsContainer.innerHTML = '';
     const showCompleted = activeControl?.getStore().getState().showCompleted ?? false;
     const filterItems = (list: CatalogMatchUpItem[]) =>
@@ -1591,12 +1619,14 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
           card.classList.add('selected');
         }
         gb.appendChild(card);
+        enableScheduledReorder(card, item);
       }
 
       groupEl.appendChild(gh);
       groupEl.appendChild(gb);
       scheduledCardsContainer.appendChild(groupEl);
     }
+    scheduledReorder.restoreFocus();
   }
 
   /**
@@ -1697,7 +1727,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   // to Unscheduled. Without this, the only way to free a court was to
   // switch tabs and drop on Unscheduled.
   attachUnscheduleDropTarget(schedTab, refresh);
-  attachUnscheduleDropTarget(scheduledPanel, refresh);
+  attachUnscheduleDropTarget(scheduledPanel, refresh, () => scheduledReorder.dragging());
 
   // Apply the resolved default tab (Scheduled when the selected date has
   // scheduled-but-unplaced matchUps, else the operator's last explicit choice).
@@ -1734,8 +1764,23 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   });
 }
 
-function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void): void {
+/**
+ * Write a time-block reorder from the catalog or the Scheduled panel: each changed `timeOrder`, then a
+ * refresh that pushes fresh cards (neither list reorders its own cards). Through `executeMethods`, so
+ * bulk mode stages it like any other schedule change. Callers do not offer reorder in Plan mode.
+ */
+function writeCatalogReorder(change: CatalogReorderChange, refresh: () => void): void {
+  const { matchUps } = getCachedAllMatchUps();
+  const drawIdOf = (id: string) => (matchUps || []).find((m: any) => m.matchUpId === id)?.drawId;
+  const methods = buildCatalogReorderMethods(change, drawIdOf);
+  if (methods.length) executeMethods(methods, refresh);
+  else refresh();
+}
+
+/** `ignore` refuses a drag the target must not take, such as a Scheduled-panel reorder. */
+function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void, ignore?: () => boolean): void {
   el.addEventListener('dragover', (e) => {
+    if (ignore?.()) return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'move';
     el.style.outline = '2px dashed var(--sp-accent-focus, #3b82f6)';
@@ -1746,6 +1791,7 @@ function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void): void 
     el.style.outlineOffset = '';
   });
   el.addEventListener('drop', (e) => {
+    if (ignore?.()) return;
     e.preventDefault();
     el.style.outline = '';
     el.style.outlineOffset = '';
@@ -1822,6 +1868,8 @@ export function destroyGridView(): void {
   disposePresentationActions = null;
   disposeCatalogPopover?.();
   disposeCatalogPopover = null;
+  disposeScheduledReorder?.();
+  disposeScheduledReorder = null;
   if (activeStripUnsubscribe) {
     activeStripUnsubscribe();
     activeStripUnsubscribe = null;
@@ -4225,6 +4273,7 @@ function scheduledMatchUpToCatalogItem(m: any): CatalogMatchUpItem {
     isScheduled: false,
     scheduledTime: m.schedule?.scheduledTime,
     scheduledCourtName: m.schedule?.courtName,
+    timeOrder: m.schedule?.timeOrder,
   };
 }
 
@@ -4317,6 +4366,8 @@ function buildCatalog(selectedDate: string, { ordered = false }: { ordered?: boo
       isScheduled,
       scheduledTime: isScheduled ? schedule?.scheduledTime : undefined,
       scheduledCourtName: isScheduled ? schedule?.courtName : undefined,
+      // The order within the time block (competition-factory 8.1.0): the catalog sorts a time group by it.
+      timeOrder: isScheduled ? schedule?.timeOrder : undefined,
       // Lets the catalog order GROUPS by readiness too, below structure. The pass's evaluator has
       // already answered for this matchUp, so this is a lookup, not a second evaluation.
       readinessRank: ordered ? readinessRank(readinessKey(evaluate(m.matchUpId))) : undefined,
