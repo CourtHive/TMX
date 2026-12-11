@@ -178,10 +178,16 @@ export function receiveAccepted(data: { clientMsgId: string; seq: number; timest
   }
 }
 
-/** Called by socketIo on a `chatRejected` event for one of our sent messages. */
+/**
+ * Called by socketIo on a `chatRejected` event for one of our sent messages.
+ *
+ * A message already `accepted` stays delivered. Its store was confirmed, by the answer or by the relay's echo of the
+ * stored message (the relay emits to the whole room, sender included), so a failure that arrives later is a lost
+ * answer for a message that is stored. Marking it failed would invite a retry of a delivered message.
+ */
 export function receiveRejected(data: { clientMsgId: string; error?: string }): void {
   const msg = messages.find((m) => m.clientMsgId === data.clientMsgId);
-  if (msg) {
+  if (msg && msg.deliveryState !== 'accepted') {
     msg.deliveryState = 'failed';
     msg.deliveryError = data.error;
     notify();
