@@ -1,5 +1,13 @@
 # Changelog
 
+## [9.2.0](https://github.com/CourtHive/TMX/compare/v9.1.0...v9.2.0) (2026-12-11)
+
+
+### Features
+
+* **schedule:** reorder matchUps within a time block from the catalog ([#2204](https://github.com/CourtHive/TMX/issues/2204)) ([1382923](https://github.com/CourtHive/TMX/commit/13829233a7181c7c4ebd4d37f5943991432d9300))
+* **schedule:** reorder matchUps within a time block from the Scheduled panel ([#2205](https://github.com/CourtHive/TMX/issues/2205)) ([e8b0b5e](https://github.com/CourtHive/TMX/commit/e8b0b5e58f103ec516cf61930672f7b7dcab2914))
+
 ## [9.1.0](https://github.com/CourtHive/TMX/compare/v9.0.1...v9.1.0) (2026-12-10)
 
 
