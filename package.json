@@ -117,7 +117,7 @@
     "axios": "1.22.0",
     "camelcase": "10.0.0",
     "classnames": "2.5.1",
-    "competition-factory": "8.0.1",
+    "competition-factory": "8.1.0",
     "courthive-components": "8.0.0",
     "d3-selection": "3.0.1",
     "dayjs": "1.11.23",
