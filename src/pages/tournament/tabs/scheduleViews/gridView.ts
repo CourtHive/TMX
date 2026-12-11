@@ -48,6 +48,7 @@ import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { isDemoClockEligible } from 'services/clock/demoClock';
+import { buildCatalogReorderMethods } from './catalogReorder';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -687,6 +688,21 @@ export function renderGridView(
 
       executeMethods(methods, refresh);
     },
+
+    // Reordering a time block in the catalog (time grouping only) writes each changed `timeOrder` and
+    // pushes a fresh catalog through the refresh: the catalog never reorders its own cards. Through
+    // `executeMethods`, so bulk mode stages it like any other schedule change. Not offered in Plan
+    // mode: a scenario placement holds a matchUp's whole schedule, and a `{ timeOrder }`-only write
+    // folded into it would erase the planned time and court.
+    onCatalogReorder: planContext
+      ? undefined
+      : (change) => {
+          const { matchUps } = getCachedAllMatchUps();
+          const drawIdOf = (id: string) => (matchUps || []).find((m: any) => m.matchUpId === id)?.drawId;
+          const methods = buildCatalogReorderMethods(change, drawIdOf);
+          if (methods.length) executeMethods(methods, refresh);
+          else refresh();
+        },
 
     onMatchUpSelected: () => {
       // Selection is store-local: the Inspector reads `state.selectedMatchUp`
@@ -4225,6 +4241,7 @@ function scheduledMatchUpToCatalogItem(m: any): CatalogMatchUpItem {
     isScheduled: false,
     scheduledTime: m.schedule?.scheduledTime,
     scheduledCourtName: m.schedule?.courtName,
+    timeOrder: m.schedule?.timeOrder,
   };
 }
 
@@ -4317,6 +4334,8 @@ function buildCatalog(selectedDate: string, { ordered = false }: { ordered?: boo
       isScheduled,
       scheduledTime: isScheduled ? schedule?.scheduledTime : undefined,
       scheduledCourtName: isScheduled ? schedule?.courtName : undefined,
+      // The order within the time block (competition-factory 8.1.0): the catalog sorts a time group by it.
+      timeOrder: isScheduled ? schedule?.timeOrder : undefined,
       // Lets the catalog order GROUPS by readiness too, below structure. The pass's evaluator has
       // already answered for this matchUp, so this is a lookup, not a second evaluation.
       readinessRank: ordered ? readinessRank(readinessKey(evaluate(m.matchUpId))) : undefined,
