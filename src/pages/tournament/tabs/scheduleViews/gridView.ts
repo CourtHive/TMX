@@ -70,6 +70,8 @@ import {
   filterMatchUpCatalog,
   computeBaseRoundByEvent,
   groupMatchUpCatalog,
+  setCardTimeLate,
+  sharedGender,
   isCompletedStatus,
   buildActiveStripPanel,
   buildMatchUpCard,
@@ -298,6 +300,8 @@ let currentRefresh: (() => void) | null = null;
 let activeStrip: ActiveStripPanel | null = null;
 let activeStripUnsubscribe: (() => void) | null = null;
 let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
+/** Lateness is a minutes quantity; the same cadence as the strip and the rest badges. */
+const LATENESS_REFRESH_MS = 30_000;
 // a moved competition clock refreshes the strip at once, not on the next 30s tick
 let activeStripClockUnsubscribe: (() => void) | null = null;
 // matchUps the last auto-call pass held back only for their time; calling one next is time-triggered
@@ -337,6 +341,7 @@ import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
+import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
@@ -965,6 +970,7 @@ function holdDock(): void {
 let disposePresentationActions: (() => void) | null = null;
 let disposeCatalogPopover: (() => void) | null = null;
 let disposeScheduledReorder: (() => void) | null = null;
+let disposeScheduledLateness: (() => void) | null = null;
 
 function injectSidebarControls(container: HTMLElement, refresh: () => void, showInspector: HTMLButtonElement): void {
   const layout = container.querySelector('.spl-layout') as HTMLElement;
@@ -1461,6 +1467,43 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     unschedBadge.textContent = String(unscheduledCount);
   }
 
+  // ── Lateness: a scheduled time that has passed with the matchUp still waiting ──
+  // The rule is `scheduledTimeLate.ts`. The cards age in place on a ticker rather than by rebuilding
+  // the panel: a rebuild cancels a drag in progress and re-grades readiness and rest for every card.
+
+  /** The matchUps behind the listed cards (after search and filters), by id, as last rendered. */
+  let lateSources = new Map<string, any>();
+  let scheduledListedCount = 0;
+
+  /** Not in Plan mode: a plan's times are a projection, and nobody is waiting on a projection. */
+  const lateFor = (matchUpId: string, now: Date, timeZone?: string) =>
+    planContext ? undefined : scheduledTimeLate(lateSources.get(matchUpId), now, timeZone);
+
+  /** "{N} scheduled", then "{N} past time" when any listed matchUp is late — collapsed groups included. */
+  function paintScheduledMeta(now: Date, timeZone?: string): void {
+    let late = 0;
+    for (const matchUpId of lateSources.keys()) if (lateFor(matchUpId, now, timeZone)) late += 1;
+    const parts = [t('schedule.scheduledCount', { count: scheduledListedCount })];
+    if (late) parts.push(t('schedule.pastTimeCount', { count: late }));
+    scheduledMeta.textContent = parts.join(' · ');
+  }
+
+  function refreshScheduledLateness(): void {
+    if (!sidebarVisible || !lateSources.size) return;
+    const { now, timeZone } = lateClock();
+    for (const card of scheduledCardsContainer.querySelectorAll<HTMLElement>('.spl-matchup-card[data-match-up-id]'))
+      setCardTimeLate(card, lateFor(card.dataset.matchUpId ?? '', now, timeZone));
+    paintScheduledMeta(now, timeZone);
+  }
+
+  disposeScheduledLateness?.();
+  const latenessTicker = setInterval(refreshScheduledLateness, LATENESS_REFRESH_MS);
+  const latenessClockUnsubscribe = onCompetitionClockChange(refreshScheduledLateness);
+  disposeScheduledLateness = () => {
+    clearInterval(latenessTicker);
+    latenessClockUnsubscribe();
+  };
+
   function updateScheduledPanel(): void {
     reconcileScheduledSelections();
     // Hidden with the sidebar: built when it is shown again (`onSidebarShown`).
@@ -1509,7 +1552,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // Match the unscheduled catalog meta line ("{N} unscheduled") on the
     // Scheduled side so the panel header carries the same shape and the
     // count reflects the active search + filter.
-    scheduledMeta.textContent = t('schedule.scheduledCount', { count: filtered.length });
+    const listed = new Set(filtered.map((item) => item.matchUpId));
+    lateSources = new Map(scheduled.filter((m: any) => listed.has(m.matchUpId)).map((m: any) => [m.matchUpId, m]));
+    scheduledListedCount = filtered.length;
+    const { now, timeZone } = lateClock();
+    paintScheduledMeta(now, timeZone);
     // Reset first: the two early returns below draw no groups, and the button must not offer to act on
     // the groups of a previous render.
     scheduledVisibleGroupKeys = [];
@@ -1561,7 +1608,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
       chevron.textContent = isCollapsed ? '▶' : '▼';
 
       const ghLabel = document.createElement('span');
+      ghLabel.className = 'sp-group-label';
       ghLabel.textContent = `${gk} (${groupItems.length})`;
+      // A group holding one gender takes its colour, as the unscheduled catalog's headers do.
+      const groupGender = sharedGender(groupItems);
+      if (groupGender) gh.dataset.gender = groupGender;
 
       gh.appendChild(chevron);
       gh.appendChild(ghLabel);
@@ -1600,6 +1651,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
             roundOffset,
             timeStatus: time?.status,
             timeTitle: time?.title,
+            timeLate: lateFor(item.matchUpId, now, timeZone),
             relatedMatchUpIds: (m) => relatedFor(m.matchUpId, currentDate),
             // Same hook as the catalog. The Scheduled panel builds its cards
             // directly rather than through the component's catalog, so the
@@ -1870,6 +1922,8 @@ export function destroyGridView(): void {
   disposeCatalogPopover = null;
   disposeScheduledReorder?.();
   disposeScheduledReorder = null;
+  disposeScheduledLateness?.();
+  disposeScheduledLateness = null;
   if (activeStripUnsubscribe) {
     activeStripUnsubscribe();
     activeStripUnsubscribe = null;
