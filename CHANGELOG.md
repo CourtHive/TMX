@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.2.2](https://github.com/CourtHive/TMX/compare/v9.2.1...v9.2.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.1.1 ([#2214](https://github.com/CourtHive/TMX/issues/2214)) ([14c2407](https://github.com/CourtHive/TMX/commit/14c240754d9ebfa141038b0ec8fcb313b1cc72a5))
+
 ## [9.2.1](https://github.com/CourtHive/TMX/compare/v9.2.0...v9.2.1) (2026-12-11)
 
 
