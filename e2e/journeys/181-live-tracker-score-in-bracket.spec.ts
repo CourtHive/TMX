@@ -20,6 +20,7 @@ import { installFakeScoreRelay, pointScoreRelayAtApp, type FakeScoreRelay } from
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { seedScheduledMatchUp } from '../helpers/seedScheduledMatchUp';
 import { daysFromTodayLocal, todayLocal } from '../helpers/dates';
+import { useClassicGridCells } from '../helpers/gridCells';
 import { TournamentPage } from '../pages/TournamentPage';
 import { enterScore } from '../helpers/enterScore';
 import { test, expect } from '@playwright/test';
@@ -37,6 +38,7 @@ test.describe('Journey 181 — live tracker score', () => {
     await waitForAppReady(page);
     await initDevBridge(page);
     await resetState(page);
+    await useClassicGridCells(page);
     await pointScoreRelayAtApp(page);
   });
 

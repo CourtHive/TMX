@@ -21,6 +21,7 @@ import { installFakeScoreRelay, pointScoreRelayAtApp, type FakeScoreRelay } from
 import { initDevBridge, loginAsSuperAdmin, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { seedScheduledMatchUp } from '../helpers/seedScheduledMatchUp';
 import { daysFromTodayLocal, todayLocal } from '../helpers/dates';
+import { useClassicGridCells } from '../helpers/gridCells';
 import { TournamentPage } from '../pages/TournamentPage';
 import { test, expect } from '@playwright/test';
 
@@ -57,6 +58,7 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     await waitForAppReady(page);
     await initDevBridge(page);
     await resetState(page);
+    await useClassicGridCells(page);
     await pointScoreRelayAtApp(page);
     // The crowd-sessions poll asks the relay only while a token is stored (#2026: a signed-out TMX has nothing to ask
     // for), so the director is signed in, as a director following crowd scores is

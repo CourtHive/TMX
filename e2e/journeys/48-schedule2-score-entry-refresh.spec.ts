@@ -1,7 +1,8 @@
-import { test, expect } from '@playwright/test';
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
-import { todayLocal } from '../helpers/dates';
+import { useClassicGridCells } from '../helpers/gridCells';
 import { TournamentPage } from '../pages/TournamentPage';
+import { test, expect } from '@playwright/test';
+import { todayLocal } from '../helpers/dates';
 
 /**
  * Journey 48 — Schedule2 grid reflects a score entered via the scoring modal.
@@ -153,6 +154,7 @@ test.describe('Journey 48 — Schedule2 score entry refreshes the grid cell', ()
     await initDevBridge(page);
     await resetState(page);
     await page.evaluate(() => localStorage.clear());
+    await useClassicGridCells(page);
   });
 
   test('entering a score updates the on-court grid cell (cache not served stale)', async ({ page }) => {
