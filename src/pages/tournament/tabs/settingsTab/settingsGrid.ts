@@ -24,6 +24,7 @@ import { featureFlags } from 'config/featureFlags';
 import { serverConfig } from 'config/serverConfig';
 import { deviceConfig } from 'config/deviceConfig';
 import { getThemePalettes, renderForm, type ThemeMode } from 'courthive-components';
+import { buildVersionFooter } from './versionFooter';
 import { tmx2db } from 'services/storage/tmx2db';
 import { context } from 'services/context';
 import { platform } from 'platform';
@@ -660,6 +661,12 @@ export async function renderSettingsGrid(
   }
 
   container.appendChild(grid);
+  const footer = buildVersionFooter();
+  container.appendChild(footer);
+  // The bar wraps on a narrow window; the grid's bottom padding follows its real height.
+  new ResizeObserver(() =>
+    container.style.setProperty('--settings-version-footer-height', `${footer.offsetHeight}px`),
+  ).observe(footer);
 }
 
 /** Who may delete the loaded tournament; undefined when the Danger Zone is not offered. */

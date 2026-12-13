@@ -61,7 +61,46 @@ export const rendererPlugins = (): Plugin[] => [
   EnvironmentPlugin({ SERVER: '', QUERY_SERVER: '', AUTH_SERVER: '', ENVIRONMENT: '', PUBLIC_URL: '' }),
   emitVersionJson(),
   precompiledSchemaValidator(),
+  bundledLibraryVersions(),
 ];
+
+const BUNDLED_VERSIONS_ID = 'virtual:bundled-library-versions';
+
+/** CourtHive libraries TMX bundles that export no version of their own. Factory and components export theirs, and
+ * TMX reads those at runtime, so what is shown is what actually runs. */
+const VERSIONED_LIBRARIES = [
+  'pdf-factory',
+  '@courthive/provider-config',
+  '@courthive/scoring-visualizations',
+  '@courthive/competition-catalogue',
+];
+
+/** The INSTALLED version of each library, read from its own package.json: under a `link:` override that is the
+ * sibling checkout's version, not the range in TMX's package.json. A library that cannot be read is left out. */
+function readBundledLibraryVersions(root = import.meta.dirname): Record<string, string> {
+  const versions: Record<string, string> = {};
+  for (const name of VERSIONED_LIBRARIES) {
+    try {
+      const file = path.resolve(root, 'node_modules', name, 'package.json');
+      const version = JSON.parse(readFileSync(file, 'utf8'))?.version;
+      if (typeof version === 'string') versions[name] = version;
+    } catch {
+      // not installed: the footer shows only what it can prove
+    }
+  }
+  return versions;
+}
+
+/** `virtual:bundled-library-versions`: the Settings page's version footer, so a director can read every version
+ * without the browser console. */
+export const bundledLibraryVersions = (): Plugin => ({
+  name: 'tmx-bundled-library-versions',
+  resolveId: (id) => (id === BUNDLED_VERSIONS_ID ? `\0${BUNDLED_VERSIONS_ID}` : undefined),
+  load(id) {
+    if (id !== `\0${BUNDLED_VERSIONS_ID}`) return undefined;
+    return `export default ${JSON.stringify(readBundledLibraryVersions())};`;
+  },
+});
 
 /**
  * The CODES schema validator, compiled at build time (`virtual:tournament-schema-validator`).

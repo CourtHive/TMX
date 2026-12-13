@@ -400,7 +400,17 @@
     "time24": "24 Hour Clock",
     "draworderscores": "Scores in Draw Order",
     "schedulecompleted": "Schedule Completed Matches",
-    "courtidentifiers": "court identifiers"
+    "courtidentifiers": "court identifiers",
+    "versions": {
+      "label": "Versions",
+      "serverFactory": "server competition-factory",
+      "unavailable": "unavailable",
+      "mismatch": "The server runs a different competition-factory version from this page",
+      "browser": "Browser",
+      "copy": "Copy versions",
+      "copied": "Versions copied",
+      "copyFailed": "Could not copy the versions"
+    }
   },
   "system": {
     "title": "System",
