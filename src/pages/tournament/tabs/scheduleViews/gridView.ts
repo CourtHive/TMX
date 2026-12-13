@@ -216,6 +216,8 @@ const PLACEMENT_BOTTOM_START = 'bottom-start';
 // adjustable from the footer stepper, NOT a constant.
 const GRID_TIME_COL_WIDTH_PX = 50;
 const STRIP_CELL_HEIGHT_PX = 80;
+/** The space between cells in a fixed layout. The grid and the Now strip must agree, or their columns part. */
+const FIXED_LAYOUT_GAP_PX = 8;
 
 let activeControl: SchedulePageControl | null = null;
 let currentDate = '';
@@ -3041,7 +3043,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     grid.style.cssText = [
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
-      fixedLayout ? 'gap: 8px' : 'gap: 1px',
+      fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
       fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
       `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
@@ -3525,6 +3527,8 @@ function refreshActiveStrip(date: string): void {
   const data = buildActiveStripData(date);
   latestStripData = data;
   activeStrip?.setData(data);
+  // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
+  if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
   // "Now" only means something today: never auto-call on another date.
   if (date === todayIso()) runAutoCallPass(data.grid.columns, date);
 }

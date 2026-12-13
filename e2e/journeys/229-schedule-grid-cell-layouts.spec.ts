@@ -194,6 +194,12 @@ test.describe('Journey 229 — schedule grid cell layouts', () => {
     await expect(stripCell.locator('.spl-gc-foot')).toHaveCount(0);
     await expect(stripCell.locator('.spl-gc-name')).toHaveCount(2);
 
+    // The strip cell sits over the court its matchUp is on in the grid below.
+    const left = async (selector: string) => (await page.locator(selector).first().boundingBox())?.x ?? Number.NaN;
+    const stripLeft = await left(`.spl-active-strip-cell:has([data-matchup-id="${seeded.called}"])`);
+    const gridLeft = await left(`[data-cell-layout] .spl-grid-cell[data-matchup-id="${seeded.called}"]`);
+    expect(Math.abs(stripLeft - gridLeft)).toBeLessThanOrEqual(1);
+
     // The sticky column headers sit below the strip, whatever height its cells came to.
     const measured = () =>
       page.evaluate(() => {
