@@ -1,0 +1,155 @@
+import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
+import { test, expect, type Page } from '@playwright/test';
+import { TournamentPage } from '../pages/TournamentPage';
+import { todayLocal } from '../helpers/dates';
+
+/**
+ * Journey 229 — the schedule grid's cell layouts.
+ *
+ * The grid draws a matchUp in one of four layouts (courthive-components `ScheduleCellConfig.layout`):
+ * the classic cell, built for twenty or more courts, and Tiles, Cards and Draw, which spend the room a
+ * small grid has. With nothing chosen the layout follows the court count, so this two-court tournament
+ * opens in Tiles. The choice is the user's, kept in localStorage like the minimum court width.
+ *
+ * The clock is pinned at 10:00 and four matchUps are placed on court: one called, one scheduled for
+ * 09:00 and never called (an hour past its time), one not before 11:00, and one already finished.
+ */
+
+const DATE = todayLocal();
+const GRID = '[data-cell-layout]';
+const SELECT = '[data-grid-cell-layout-control] select';
+const STORAGE_KEY = 'schedule2:cell-layout';
+
+type Seed = { tournamentId: string; called: string; late: string; upcoming: string; finished: string };
+
+async function seed(page: Page): Promise<Seed> {
+  return page.evaluate(async (date) => {
+    await dev.tmx2db.initDB();
+    const { tournamentRecord } = dev.factory.mocksEngine.generateTournamentRecord({
+      nonRandom: 1,
+      setState: true,
+      tournamentName: 'E2E Grid Cell Layouts',
+      tournamentAttributes: { tournamentId: 'e2e-grid-cell-layouts', startDate: date, endDate: date },
+      participantsProfile: { scaledParticipantsCount: 16 },
+      drawProfiles: [{ eventName: 'Singles', drawSize: 8, seedsCount: 2, drawType: 'SINGLE_ELIMINATION' }],
+      venueProfiles: [{ courtsCount: 2, venueName: 'Layout Venue' }],
+    });
+    const engine = dev.factory.tournamentEngine;
+    const courts = engine.getVenuesAndCourts().courts;
+    const matchUps = (dev.factory.competitionEngine.allTournamentMatchUps({}).matchUps || []).filter(
+      (m: any) => m.matchUpStatus !== 'BYE' && m.roundNumber === 1,
+    );
+    const place = (matchUp: any, court: any, courtOrder: number, scheduledTime: string, timeModifiers?: string[]) => {
+      const result = engine.addMatchUpScheduleItems({
+        matchUpId: matchUp.matchUpId,
+        drawId: matchUp.drawId,
+        schedule: {
+          scheduledDate: date,
+          scheduledTime,
+          timeModifiers,
+          courtId: court.courtId,
+          courtOrder,
+          venueId: court.venueId,
+        },
+      });
+      if (result.error) throw new Error(result.error.message);
+      return matchUp.matchUpId as string;
+    };
+    const called = place(matchUps[0], courts[0], 1, '09:30');
+    const late = place(matchUps[1], courts[1], 1, '09:00');
+    const upcoming = place(matchUps[2], courts[0], 2, '11:00', ['NOT_BEFORE']);
+    const finished = place(matchUps[3], courts[1], 2, '08:00');
+    const { outcome } = dev.factory.mocksEngine.generateOutcomeFromScoreString({
+      scoreString: '7-6(4) 6-3',
+      winningSide: 1,
+    });
+    const scored = engine.setMatchUpStatus({ matchUpId: finished, drawId: matchUps[3].drawId, outcome });
+    if (scored.error) throw new Error(scored.error.message);
+    engine.setMatchUpCalledAt({ matchUpId: called, drawId: matchUps[0].drawId, calledAt: new Date().toISOString() });
+    await dev.tmx2db.addTournament(engine.getTournament().tournamentRecord);
+    return { tournamentId: tournamentRecord.tournamentId as string, called, late, upcoming, finished };
+  }, DATE);
+}
+
+test.describe('Journey 229 — schedule grid cell layouts', () => {
+  let seeded: Seed;
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${DATE}T10:00:00`));
+    await page.goto('/');
+    await waitForAppReady(page);
+    await initDevBridge(page);
+    await resetState(page);
+    await page.evaluate(() => localStorage.clear());
+    seeded = await seed(page);
+    const tournament = new TournamentPage(page);
+    await tournament.goto(seeded.tournamentId);
+    await tournament.navigateToScheduling();
+    await expect(page.locator(GRID)).toBeVisible();
+  });
+
+  const cell = (page: Page, matchUpId: string) =>
+    page.locator(`${GRID} .spl-grid-cell[data-matchup-id="${matchUpId}"]`);
+
+  test('a two-court grid opens in Tiles, with each state drawn', async ({ page }) => {
+    await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'tiles');
+    await expect(page.locator(SELECT)).toHaveValue('auto');
+    await expect(page.locator(`${GRID} .spl-grid-cell--tiles[data-state]`)).toHaveCount(4);
+
+    await expect(cell(page, seeded.called)).toHaveAttribute('data-state', 'called');
+    await expect(cell(page, seeded.called).locator('.spl-gc-status')).toHaveText('Called');
+    await expect(cell(page, seeded.upcoming)).toHaveAttribute('data-state', 'scheduled');
+    await expect(cell(page, seeded.upcoming).locator('.spl-gc-time')).toHaveText('11:00');
+    await expect(cell(page, seeded.upcoming).locator('.spl-gc-name')).toHaveCount(2);
+
+    // "Not before" is a qualifier beside the status, with its full words on hover.
+    await expect(cell(page, seeded.upcoming).locator('.spl-gc-mod')).toHaveText('NB');
+    await expect(cell(page, seeded.upcoming).locator('.spl-gc-mod')).toHaveAttribute('title', /Not before/i);
+
+    // A result is printed per side, set by set; the tiebreak loser carries its points.
+    const finished = cell(page, seeded.finished);
+    await expect(finished).toHaveAttribute('data-state', 'done');
+    await expect(finished.locator('.spl-gc-status')).toHaveText('Final');
+    await expect(finished.locator('.spl-gc-side[data-side="1"] .spl-gc-set')).toHaveText(['7', '6']);
+    await expect(finished.locator('.spl-gc-side[data-side="2"] .spl-gc-set')).toHaveText(['64', '3']);
+    await expect(finished.locator('.spl-gc-side[data-winner="true"]')).toHaveAttribute('data-side', '1');
+    // A finished matchUp is never late, however long ago its time was.
+    await expect(finished.locator('.spl-gc-time')).not.toHaveAttribute('data-late', 'true');
+
+    // An hour past its time and never called: the clock is boxed and the wait is printed.
+    const late = cell(page, seeded.late);
+    await expect(late).toHaveAttribute('data-state', 'waiting');
+    await expect(late.locator('.spl-gc-time')).toHaveAttribute('data-late', 'true');
+    await expect(late.locator('.spl-gc-foot')).toContainText('Waiting');
+    await expect(late.locator('.spl-gc-late')).toHaveText('+1h 0m');
+
+    // No ruled lines: the cells are separated by a real gap.
+    const gap = await page.locator(GRID).evaluate((grid) => getComputedStyle(grid).columnGap);
+    expect(Number.parseFloat(gap)).toBeGreaterThanOrEqual(8);
+  });
+
+  test('the choice redraws the grid and survives a reload', async ({ page }) => {
+    await page.locator(SELECT).selectOption('draw');
+    await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'draw');
+    await expect(page.locator(`${GRID} .spl-grid-cell--draw[data-state]`)).toHaveCount(4);
+    await expect(cell(page, seeded.late).locator('.spl-gc-panel .spl-gc-late')).toHaveText('+1h 0m');
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe('draw');
+
+    await page.locator(SELECT).selectOption('classic');
+    await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'classic');
+    await expect(page.locator(`${GRID} .spl-grid-cell--layout`)).toHaveCount(0);
+    await expect(cell(page, seeded.upcoming).locator('.spl-grid-cell__time')).toContainText('11:00');
+    const gap = await page.locator(GRID).evaluate((grid) => getComputedStyle(grid).columnGap);
+    expect(Number.parseFloat(gap)).toBe(1);
+
+    await page.reload();
+    await waitForAppReady(page);
+    await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'classic');
+    await expect(page.locator(SELECT)).toHaveValue('classic');
+
+    // Back to Auto forgets the choice, and two courts are Tiles again.
+    await page.locator(SELECT).selectOption('auto');
+    await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'tiles');
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  });
+});

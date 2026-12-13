@@ -38,6 +38,7 @@ import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusa
 import { getActiveRegistrationNamesByCourtId } from './practiceRegistrationStrip';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
+import * as cellLayouts from 'services/schedulePreferences/userCellLayout';
 import { printCourtMatchUpCards } from 'components/modals/printCourtCards';
 import { buildGridActionBar, type GridActionBar } from './gridActionBar';
 import { isRunningDesk } from 'services/authentication/isRunningDesk';
@@ -86,6 +87,7 @@ import {
 } from 'courthive-components';
 import type {
   CatalogReorderChange,
+  ScheduleCellLayout,
   SchedulePageConfig,
   SchedulePageControl,
   CatalogMatchUpItem,
@@ -300,6 +302,8 @@ let currentRefresh: (() => void) | null = null;
 let activeStrip: ActiveStripPanel | null = null;
 let activeStripUnsubscribe: (() => void) | null = null;
 let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
+/** A fixed-layout cell's floor: three lines of larger type and its padding. */
+const LAYOUT_CELL_MIN_HEIGHT = '6.5rem';
 /** Lateness is a minutes quantity; the same cadence as the strip and the rest badges. */
 const LATENESS_REFRESH_MS = 30_000;
 // a moved competition clock refreshes the strip at once, not on the next 30s tick
@@ -416,6 +420,14 @@ function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void
   const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
   const crowdBadge = createCrowdBadgeFor(matchUpId);
   if (!isLive && !crowdBadge) return;
+
+  // A fixed layout already says "Live" (its status word, and its fill); only the crowd badge is new
+  // information, and it goes on the cell's bottom line.
+  const foot = cellContent.querySelector<HTMLElement>('.spl-gc-foot');
+  if (foot) {
+    if (crowdBadge) foot.append(crowdBadge);
+    return;
+  }
 
   let scoreLine = cellContent.querySelector<HTMLElement>('.spl-grid-cell__score');
   if (!scoreLine) {
@@ -811,6 +823,11 @@ export function renderGridView(
     footerControls: options?.footerControls,
     onMinCourtWidthChange: (width) => {
       writeUserMinCourtWidth(width);
+      refresh();
+    },
+    cellLayout: cellLayouts.readUserCellLayout(),
+    onCellLayoutChange: (choice) => {
+      cellLayouts.writeUserCellLayout(choice);
       refresh();
     },
     onBulkModeChange: options?.onBulkModeChange ?? (() => undefined),
@@ -2406,6 +2423,26 @@ function applyScheduleLockDecoration(cellContent: HTMLElement, cellData: any): v
   cellContent.title = reason ? t('schedule.lockedWithReason', { reason }) : t('schedule.lockedTip');
 }
 
+/**
+ * What every cell of a row shares for a layout: the config, the wrapper's style, and the cell data
+ * mapper. One reading of the clock serves the row; lateness is printed by the fixed layouts only, and
+ * never in Plan mode, where the times are a projection.
+ */
+function rowCellContext(layout: ScheduleCellLayout) {
+  const fixedLayout = layout !== 'classic';
+  const { now, timeZone } = lateClock();
+  const cellDataFor = (cellData: any) => {
+    const mapped = mapMatchUpToCellData(withLiveScore(cellData || {}, liveScoreFor));
+    const timeLate = fixedLayout && !planContext ? scheduledTimeLate(cellData, now, timeZone) : undefined;
+    return timeLate ? { ...mapped, timeLate } : mapped;
+  };
+  return {
+    cellConfig: getScheduleCellConfig(layout),
+    wrapperStyle: fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px; font-size: 0.6875rem;',
+    cellDataFor,
+  };
+}
+
 function buildRowCourtCells(params: {
   grid: HTMLElement;
   row: any;
@@ -2416,8 +2453,10 @@ function buildRowCourtCells(params: {
   allRows: any[];
   callbacks: GridCallbacks;
   disabledIds: Set<string>;
+  layout: ScheduleCellLayout;
 }): void {
   const { grid, row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, callbacks, disabledIds } = params;
+  const { cellConfig, cellDataFor, wrapperStyle } = rowCellContext(params.layout);
   for (const visibleCourt of visibleCourts) {
     if (!row) {
       const emptyCell = document.createElement('div');
@@ -2444,15 +2483,12 @@ function buildRowCourtCells(params: {
             reservation: cellData.reservation,
             schedule: cellData.schedule,
           },
-          getScheduleCellConfig(),
+          cellConfig,
         )
-      : buildScheduleGridCell(
-          mapMatchUpToCellData(withLiveScore(cellData || {}, liveScoreFor)),
-          getScheduleCellConfig(),
-        );
+      : buildScheduleGridCell(cellDataFor(cellData), cellConfig);
 
     const cell = document.createElement('div');
-    cell.style.cssText = 'min-height: 60px; font-size: 0.6875rem;';
+    cell.style.cssText = wrapperStyle;
     cell.setAttribute(DATA_COURT_ID, courtId);
     cell.setAttribute(DATA_VENUE_ID, venueId);
     cell.setAttribute(DATA_COURT_ORDER, String(courtOrder));
@@ -2921,7 +2957,6 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // density once anyone has nudged the Rows stepper in the header.
     const extensionMinRows = readScheduleDisplayConfig().minCourtGridRows;
     const minCourtGridRows = extensionMinRows ?? DEFAULT_MIN_COURT_GRID_ROWS;
-    const MIN_COURT_WIDTH = readUserMinCourtWidth();
     const scheduleResult = getScheduleGridData(date, { minCourtGridRows });
 
     // Shallow-clone each row so the reserved-cell injection below never mutates the CACHED schedule
@@ -2958,6 +2993,11 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     }
     const courtsData = visibleCourts.map((vc) => vc.court);
     const courtCount = courtsData.length;
+    // The cell layout follows the courts on screen unless the user has chosen one; a fixed layout
+    // needs wider columns than the classic cell, and draws its own cards in place of ruled lines.
+    const layout = cellLayouts.resolveCellLayout(courtCount);
+    const fixedLayout = layout !== 'classic';
+    const MIN_COURT_WIDTH = cellLayouts.layoutMinCourtWidth(layout, readUserMinCourtWidth());
 
     // Calculate placeholder columns to fill remaining space (always at least 1 for "Add venue")
     const emptyCalc = MINIMUM_SCHEDULE_COLUMNS - courtCount;
@@ -2968,10 +3008,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     const displayRows = rows.length || MIN_PLACEHOLDER_ROWS;
 
     const grid = document.createElement('div');
+    grid.dataset.cellLayout = layout;
     grid.style.cssText = [
       'display: grid',
-      'gap: 1px',
-      'background: var(--sp-line, #e5e7eb)',
+      // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
+      fixedLayout ? 'gap: 8px' : 'gap: 1px',
+      fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
       `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
@@ -3007,7 +3049,10 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'justify-content: center',
     ].join('; ');
 
-    const EMPTY_CELL = 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
+    // A placeholder column has no court: in a fixed layout it is bare ground, so only real slots are drawn.
+    const EMPTY_CELL = fixedLayout
+      ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};`
+      : 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
 
     const onVisibilityChanged = () => {
       destroyVisibilityTip();
@@ -3066,6 +3111,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
         allRows: rows,
         callbacks,
         disabledIds,
+        layout,
       });
 
       // Placeholder cells for empty columns
@@ -3279,7 +3325,11 @@ function buildActiveStripData(date: string): ActiveStripPanelData {
   const emptyCalc = MINIMUM_SCHEDULE_COLUMNS - courtCount;
   const emptyCount = emptyCalc <= 0 ? 1 : emptyCalc;
   const totalColumns = courtCount + emptyCount;
-  const minCourtWidthPx = readUserMinCourtWidth();
+  // The same floor the grid below uses, so the strip's columns stay over the grid's.
+  const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(
+    cellLayouts.resolveCellLayout(courtCount),
+    readUserMinCourtWidth(),
+  );
   const gridTemplateColumns = `${GRID_TIME_COL_WIDTH_PX}px repeat(${totalColumns}, minmax(${minCourtWidthPx}px, 1fr))`;
   const minWidth = `${GRID_TIME_COL_WIDTH_PX + totalColumns * minCourtWidthPx}px`;
 

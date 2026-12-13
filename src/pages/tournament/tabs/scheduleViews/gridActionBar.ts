@@ -9,6 +9,7 @@
  * Matches the visual of the profile view's action bar so both views read
  * as a unified "panel + bottom strip" pair.
  */
+import { CELL_LAYOUT_CHOICES } from 'services/schedulePreferences/userCellLayout';
 import { buildVenueFrameNotice } from 'components/notices/venueFrameNotice';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
 import { badgeSeverity } from './scheduleIssueSeverity';
@@ -25,6 +26,9 @@ import {
   MIN_COURT_WIDTH_STEP,
 } from 'services/schedulePreferences/userMinCourtWidth';
 
+// constants and types
+import type { CellLayoutChoice } from 'services/schedulePreferences/userCellLayout';
+
 const PULSE = 'spl-cell--issue-pulse';
 const DISPLAY_INLINE_FLEX = 'display: inline-flex';
 const ALIGN_ITEMS_CENTER = 'align-items: center';
@@ -40,6 +44,9 @@ export interface GridActionBarParams {
   minCourtWidth: number;
   footerControls?: HTMLElement[];
   onMinCourtWidthChange: (width: number) => void;
+  /** The user's cell layout choice. With `onCellLayoutChange` omitted the selector never renders. */
+  cellLayout?: CellLayoutChoice;
+  onCellLayoutChange?: (choice: CellLayoutChoice) => void;
   onBulkModeChange: (enabled: boolean) => void;
   onClearSchedule?: (target: HTMLElement) => void;
   /** Open the bulk Lock / Unlock menu for the viewed date. Omitted ⇒ no button. */
@@ -152,7 +159,10 @@ export function buildGridActionBar(params: GridActionBarParams): GridActionBar {
 
   const widthStepper = buildMinCourtWidthStepper(minCourtWidth, onMinCourtWidthChange);
   widthStepper.dataset.gridWidthControl = 'true';
+  // Width, then the caller's controls (Rows), then the cell layout: Rows stays directly beside Width.
   bar.append(widthStepper, ...(params.footerControls ?? []));
+  if (params.onCellLayoutChange)
+    bar.append(buildCellLayoutSelect(params.cellLayout ?? 'auto', params.onCellLayoutChange));
 
   // Call Timing Variance shortcut follows the Width / Rows controls.
   const timingSlot = document.createElement('div');
@@ -307,6 +317,38 @@ function buildMinCourtWidthStepper(initial: number, onChange: (width: number) =>
     title: t('gridActions.minWidthHint'),
     onChange,
   });
+}
+
+/** "Cells: [Auto ▾]" beside the width stepper, in the stepper's own frame. */
+function buildCellLayoutSelect(initial: CellLayoutChoice, onChange: (choice: CellLayoutChoice) => void): HTMLElement {
+  const wrap = document.createElement('label');
+  wrap.title = t('gridActions.cellLayoutHint');
+  wrap.dataset.gridCellLayoutControl = 'true';
+  wrap.style.cssText =
+    'display: inline-flex; align-items: center; gap: 2px; height: 26px; border-radius: 6px; border: 1px solid var(--tmx-border-primary); overflow: hidden;';
+  const label = document.createElement('span');
+  label.textContent = t('gridActions.cellLayout');
+  label.style.cssText = 'font-size: 0.6875rem; padding: 0 2px 0 8px; color: var(--tmx-color-primary);';
+  const select = document.createElement('select');
+  select.style.cssText =
+    'height: 100%; border: 0; background: transparent; font-size: 0.75rem; font-weight: 600; color: var(--tmx-color-primary); padding: 0 6px; cursor: pointer;';
+  const names: Record<CellLayoutChoice, string> = {
+    auto: t('gridActions.cellLayoutAuto'),
+    tiles: t('gridActions.cellLayoutTiles'),
+    cards: t('gridActions.cellLayoutCards'),
+    draw: t('gridActions.cellLayoutDraw'),
+    classic: t('gridActions.cellLayoutClassic'),
+  };
+  for (const choice of CELL_LAYOUT_CHOICES) {
+    const option = document.createElement('option');
+    option.value = choice;
+    option.textContent = names[choice];
+    select.append(option);
+  }
+  select.value = initial;
+  select.addEventListener('change', () => onChange(select.value as CellLayoutChoice));
+  wrap.append(label, select);
+  return wrap;
 }
 
 // ── Issues ──

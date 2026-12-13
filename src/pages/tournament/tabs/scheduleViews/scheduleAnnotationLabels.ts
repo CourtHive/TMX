@@ -1,6 +1,9 @@
 import { DEFAULT_SCHEDULE_CELL_CONFIG } from 'courthive-components';
 import { t } from 'i18n';
 
+// constants and types
+import type { ScheduleCellLayout, ScheduleCellLayoutLabels } from 'courthive-components';
+
 // Rebuilt at render time so a locale change never leaves a module-level English snapshot.
 export function getScheduleAnnotationLabels() {
   return {
@@ -31,6 +34,27 @@ export function getScheduleAnnotationLabels() {
   };
 }
 
-export function getScheduleCellConfig() {
-  return { ...DEFAULT_SCHEDULE_CELL_CONFIG, timeModifierLabels: getScheduleAnnotationLabels() };
+/** The words the fixed cell layouts print. Rebuilt at render time, as the annotation labels are. */
+function getCellLayoutLabels(): ScheduleCellLayoutLabels {
+  return {
+    final: t('schedule.cell.final'),
+    retired: t('schedule.cell.retired'),
+    defaulted: t('schedule.cell.defaulted'),
+    walkover: t('schedule.cell.walkover'),
+    doubleWalkover: t('schedule.cell.doubleWalkover'),
+    abandoned: t('schedule.cell.abandoned'),
+    cancelled: t('schedule.cell.cancelled'),
+    live: t('schedule.cell.live'),
+    called: t('schedule.cell.called'),
+    waiting: t('schedule.cell.waiting'),
+    tbd: t('schedule.cell.tbd'),
+    bye: t('schedule.cell.bye'),
+    winner: t('schedule.cell.winner'),
+  };
+}
+
+/** `layout` omitted is the classic cell: the Now strip and other fixed-height surfaces use it. */
+export function getScheduleCellConfig(layout: ScheduleCellLayout = 'classic') {
+  const config = { ...DEFAULT_SCHEDULE_CELL_CONFIG, timeModifierLabels: getScheduleAnnotationLabels() };
+  return layout === 'classic' ? config : { ...config, layout, layoutLabels: getCellLayoutLabels() };
 }

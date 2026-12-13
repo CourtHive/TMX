@@ -290,7 +290,7 @@ test.describe('Journey 38 — Schedule2 Scheduled panel', () => {
  * the clock pinned at 11:15 three are past the ten minute grace period and the last is not yet due.
  */
 test.describe('Journey 38 — a scheduled time that has passed', () => {
-  const LATE_HEADER = `${SCHEDULED_PANEL} .spl-card-time-header--late`;
+  const LATE_HEADER = `${SCHEDULED_PANEL} .spl-card-time-header[data-time-late]`;
   const header = (page: import('@playwright/test').Page, id: string) =>
     page.locator(`${CARD_SELECTOR}[data-matchup-id="${id}"] .spl-card-time-header`);
 
