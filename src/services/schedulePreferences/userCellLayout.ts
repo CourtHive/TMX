@@ -24,10 +24,18 @@ export const CELL_LAYOUT_CHOICES: CellLayoutChoice[] = ['auto', 'tiles', 'cards'
 export const LAYOUT_MIN_COURT_WIDTH_REM = 12.5;
 const WIDTH_STEP = 10;
 
-/** The root font size in px: what the font size setting changes. 16 where there is no document. */
-function rootFontPx(): number {
-  if (typeof document === 'undefined') return 16;
-  return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+/**
+ * The root font size in px: what the font size setting changes. 16 where there is no document.
+ *
+ * Read from the `--tmx-font-size` the theme service sets on `<html>` (theme.css: `html { font-size:
+ * var(--tmx-font-size, 16px) }`), not from `getComputedStyle`: the strip calls this on every refresh, right after
+ * the DOM changed, and a computed-style read there forced a style and layout pass of the whole schedule grid.
+ */
+export function rootFontPx(
+  root: { style: { getPropertyValue(name: string): string } } | undefined = globalThis.document?.documentElement,
+): number {
+  if (!root) return 16;
+  return Number.parseFloat(root.style.getPropertyValue('--tmx-font-size')) || 16;
 }
 
 const STORAGE_KEY = 'schedule2:cell-layout';

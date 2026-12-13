@@ -920,20 +920,31 @@ export function renderGridView(
   // headers stick BELOW the strip when it's visible, and at top:0 when hidden.
   // Measured, not assumed: a fixed-layout strip cell is taller than the classic one, and both grow
   // with the font size setting.
+  //
+  // The height comes from the ResizeObserver's entry, never from reading `offsetHeight` here: the store emits
+  // after every mutation, right after the DOM was changed, and that read forced a synchronous layout of the whole
+  // grid on each one (about a tenth of a Call to court's main-thread time on the Boca-sized grid, 2026-12-13).
   const stripElement = activeStrip.element;
-  const syncStripOffset = (visible: boolean) => {
-    const height = stripElement.offsetHeight || STRIP_CELL_HEIGHT_PX + 2;
-    gridWrapper.style.setProperty('--strip-offset', visible ? `${height}px` : '0px');
+  let stripHeight = 0;
+  let stripVisible = false;
+  const syncStripOffset = () => {
+    // before the observer's first measurement, the classic cell's height stands in
+    const height = stripHeight || STRIP_CELL_HEIGHT_PX + 2;
+    gridWrapper.style.setProperty('--strip-offset', stripVisible ? `${height}px` : '0px');
   };
   stripHeightObserver?.disconnect();
-  stripHeightObserver = new ResizeObserver(() => syncStripOffset(stripElement.offsetHeight > 0));
+  stripHeightObserver = new ResizeObserver((entries) => {
+    // rounded as offsetHeight is, so the headers land on the same whole pixel they always did
+    stripHeight = Math.round(entries.at(-1)?.borderBoxSize?.[0]?.blockSize ?? 0);
+    syncStripOffset();
+  });
   stripHeightObserver.observe(stripElement);
   // The "Now" strip is only meaningful today — force it hidden on any other date,
   // regardless of the user's visibility preference.
   const applyStripVisibility = (nextState: any) => {
-    const visible = !!nextState.activeStripVisible && scheduledDate === todayIso();
-    activeStrip?.update({ ...nextState, activeStripVisible: visible });
-    syncStripOffset(visible);
+    stripVisible = !!nextState.activeStripVisible && scheduledDate === todayIso();
+    activeStrip?.update({ ...nextState, activeStripVisible: stripVisible });
+    syncStripOffset();
   };
   activeStripUnsubscribe = activeControl.getStore().subscribe((nextState) => {
     applyStripVisibility(nextState);
@@ -2276,10 +2287,10 @@ function executeMethods(methods: any[], onRefresh: () => void, onSettled?: () =>
             });
         }
         settled();
-        // Factory state just changed — drop matchUp caches so the refresh
-        // re-fetches against the new truth. dateRange/tournamentInfo are
-        // page-scoped and survive mutations.
-        invalidateMatchUpCaches();
+        // No cache drop here: mutationRequest notifies the moment the engine changes (engineExecution), and
+        // schedule2DataCache drops itself then. Everything read since is post-mutation truth, including the
+        // date selector's recompute that refilled the matchUp cache; dropping it again made every mutation
+        // hydrate the whole tournament twice. A refused mutation left the engine as it was.
         onRefresh();
       },
     });

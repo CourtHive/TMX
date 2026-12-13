@@ -1,4 +1,10 @@
-import { layoutMinCourtWidth, readUserCellLayout, resolveCellLayout, writeUserCellLayout } from './userCellLayout';
+import {
+  layoutMinCourtWidth,
+  readUserCellLayout,
+  resolveCellLayout,
+  rootFontPx,
+  writeUserCellLayout,
+} from './userCellLayout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('userCellLayout — the grid cell layout preference', () => {
@@ -66,5 +72,21 @@ describe('userCellLayout — the grid cell layout preference', () => {
     expect(layoutMinCourtWidth('tiles', 110, 20)).toBe(250);
     // The classic cell's floor is the user's own, whatever the font size.
     expect(layoutMinCourtWidth('classic', 110, 20)).toBe(110);
+  });
+});
+
+describe('rootFontPx — the root font size without a computed-style read', () => {
+  const root = (value: string) => ({
+    style: { getPropertyValue: (name: string) => (name === '--tmx-font-size' ? value : '') },
+  });
+
+  it('reads the font size setting the theme service writes on the root', () => {
+    expect(rootFontPx(root('18px'))).toBe(18);
+    expect(rootFontPx(root('13px'))).toBe(13);
+  });
+
+  it('falls back to the stylesheet default when the setting was never applied, or there is no document', () => {
+    expect(rootFontPx(root(''))).toBe(16);
+    expect(rootFontPx(undefined)).toBe(16);
   });
 });
