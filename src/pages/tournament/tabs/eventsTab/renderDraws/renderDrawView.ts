@@ -37,6 +37,7 @@ import { preferencesConfig } from 'config/preferencesConfig';
 import { tournamentEngine } from 'services/factory/engine';
 import { generateAdHocRound } from './generateAdHocRound';
 import { generateQualifying } from './generateQualifying';
+import { captureDrawScroll, restoreDrawScroll } from './drawScrollMemory';
 import { defaultStructureId } from './defaultStructureId';
 import { cleanupDrawPanel } from '../cleanupDrawPanel';
 import { getEventHandlers } from '../getEventHandlers';
@@ -297,9 +298,12 @@ export function renderDrawView({
       navigateToEvent({ eventId, drawId, structureId, renderDraw: true, view });
     } else if (refresh || participantFilter) {
       // Structural changes (e.g. lucky draw advancement) or active filter: full re-render.
-      // Preserve the selected round so a refresh (e.g. minimap toggle) doesn't reset to R1.
+      // Preserve the selected round so a refresh (e.g. minimap toggle) doesn't reset to R1,
+      // and the scroll position, so the operator stays at the match they just scored (drawScrollMemory).
+      const scroll = captureDrawScroll(document.getElementById(DRAWS_VIEW));
       cleanupDrawPanel();
       renderDrawView({ eventId, drawId, structureId, redraw: true, roundsView, initialRoundNumber });
+      restoreDrawScroll(document.getElementById(DRAWS_VIEW), scroll);
     } else {
       // Lightweight update: refresh data and morphdom-patch the draw in place
       updateView();
