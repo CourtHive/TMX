@@ -144,20 +144,28 @@ jobs:
           echo "::warning::Electron links against are preinstalled. If one were genuinely absent,"
           echo "::warning::the smoke test below fails with a loader error — that is the real gate."
 
-      # Electron always opens a real window; there is no headless mode for the
-      # app shell, so Linux CI needs a virtual framebuffer.
-      - name: Smoke-test the desktop build
-        if: steps.scope.outputs.light != 'true'
-        run: xvfb-run --auto-servernum pnpm exec playwright test --config e2e/playwright.electron.config.ts
-
       # Packaging sanity WITHOUT producing installers: `--dir` runs the whole
       # electron-builder pipeline (file globs, app metadata, native rebuilds) and
       # stops before the AppImage/DMG/NSIS step, which would need extra tooling
       # and signing material. Catches a broken `files` glob — the classic
       # "works locally, ships an app with no renderer" packaging bug.
+      #
+      # It runs BEFORE the suite so packaged-app.spec.ts has a package to launch
+      # (release/linux-unpacked/tmx, with the shipped fuses). Packaged after the
+      # suite, as it was until 2026-12-13, that spec found no release/ and skipped
+      # on every run, while it failed on every local one.
       - name: Packaging sanity (unpacked)
         if: steps.scope.outputs.light != 'true'
         run: pnpm exec electron-builder --config electron-builder.json5 --dir
+
+      # Electron always opens a real window; there is no headless mode for the
+      # app shell, so Linux CI needs a virtual framebuffer. TMX_E2E_REQUIRE_PACKAGE
+      # makes packaged-app.spec.ts fail, not skip, if it cannot find the package.
+      - name: Smoke-test the desktop build
+        if: steps.scope.outputs.light != 'true'
+        env:
+          TMX_E2E_REQUIRE_PACKAGE: '1'
+        run: xvfb-run --auto-servernum pnpm exec playwright test --config e2e/playwright.electron.config.ts
 
       - name: Upload traces on failure
         if: failure()

@@ -87,11 +87,21 @@ function rendererUrl(): string {
  * possible, and only files inside `dist/` are served. The document also gets a `connect-src`
  * header naming the configured server, which a static `<meta>` cannot know.
  */
+function isFile(file: string): boolean {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
 function serveRenderer(): void {
   const distDir = path.join(__dirname, '../../dist');
   protocol.handle(APP_SCHEME, async (request) => {
     const file = resolveAppFile(request.url, distDir);
-    if (!file) return new Response('Not found', { status: 404 });
+    // A path outside dist/, and a file missing from it: a 404, not a rejected fetch the renderer sees as
+    // net::ERR_UNEXPECTED. Electron's fs reads inside the asar, so this holds in the packaged app too.
+    if (!file || !isFile(file)) return new Response('Not found', { status: 404 });
     const response = await net.fetch(pathToFileURL(file).href);
     if (!file.endsWith('.html')) return response;
     const headers = new Headers(response.headers);
