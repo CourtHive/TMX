@@ -31,6 +31,7 @@ import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledC
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
+import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
 import { foldMethodsIntoScenario } from 'services/scheduleScenarios/planMutations';
@@ -318,6 +319,9 @@ const LATENESS_REFRESH_MS = 30_000;
 let activeStripClockUnsubscribe: (() => void) | null = null;
 // matchUps the last auto-call pass held back only for their time; calling one next is time-triggered
 let awaitingAutoCall = new Set<string>();
+// Calls in flight or just answered. Module-scoped, not reset with the grid: an answer can arrive after the grid it
+// was sent from has been torn down and rebuilt, and the new grid must not send the same call meanwhile.
+const autoCallGuard = createAutoCallGuard();
 // Per-court record of which matchUp currently occupies the "Now" strip cell.
 let catalogStateUnsubscribe: (() => void) | null = null;
 
@@ -2206,9 +2210,19 @@ function showStaleDrawBanner(droppedCount: number): void {
  * In immediate mode: sends via mutationRequest (server + local).
  * In bulk mode: runs locally on competitionEngine, queues for batch send.
  */
-function executeMethods(methods: any[], onRefresh: () => void): void {
+/**
+ * `onSettled` runs exactly once, on every path, when the methods have been answered, refused, staged or dropped,
+ * and before the refresh that follows: a caller tracking what it sent (the auto-call guard) sees the outcome first.
+ */
+function executeMethods(methods: any[], onRefresh: () => void, onSettled?: () => void): void {
+  let pendingSettle = onSettled;
+  const settled = () => {
+    const settle = pendingSettle;
+    pendingSettle = undefined;
+    settle?.();
+  };
   // Every grid placement funnels through here: none may land on a court not in use on its date.
-  if (refuseDisabledPlacement(methods, currentDate)) return;
+  if (refuseDisabledPlacement(methods, currentDate)) return settled();
   // A placement on a day its event does not play lands, with a warning (never refused).
   warnInactiveEventDates(methods);
   // Plan mode: a drop edits the SCENARIO, never the official schedule. Fold the
@@ -2219,13 +2233,16 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
     const { scenarioId, tournamentId } = planContext;
     const current = listScheduleScenarios(tournamentId).find((s: any) => s.scenarioId === scenarioId);
     const placements = foldMethodsIntoScenario(current?.placements ?? [], methods, tournamentId);
-    void updateScheduleScenario(tournamentId, scenarioId, { placements }).then((result: any) => {
-      if (result?.error) {
-        scheduleToast({ message: t('schedule.plan.updateFailed'), intent: INTENT_DANGER });
-        return;
-      }
-      onRefresh();
-    });
+    void updateScheduleScenario(tournamentId, scenarioId, { placements })
+      .then((result: any) => {
+        settled();
+        if (result?.error) {
+          scheduleToast({ message: t('schedule.plan.updateFailed'), intent: INTENT_DANGER });
+          return;
+        }
+        onRefresh();
+      })
+      .finally(settled);
     return;
   }
   if (!bulkMode) {
@@ -2240,6 +2257,7 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
         }),
         intent: INTENT_WARNING,
       });
+      settled();
       invalidateMatchUpCaches();
       onRefresh();
       return;
@@ -2257,6 +2275,7 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
               intent: INTENT_DANGER,
             });
         }
+        settled();
         // Factory state just changed — drop matchUp caches so the refresh
         // re-fetches against the new truth. dateRange/tournamentInfo are
         // page-scoped and survive mutations.
@@ -2270,6 +2289,7 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
   // Bulk mode: execute locally for visual feedback
   const ids = competitionEngine.getTournamentIds().tournamentIds;
   const result = bulkDraft.stage(methods, competitionEngine, captureTournamentOperation(ids));
+  settled();
   if (result?.error) {
     console.error('[schedule2] local execution error', result);
     scheduleToast({ message: playedOrderRefusalMessage(result) ?? t('gridView.localFailed'), intent: INTENT_DANGER });
@@ -3556,9 +3576,12 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
   const now = competitionNow();
   // Compared against `scheduledTime`, which is a venue wall clock — so "now"
   // has to be one too, or the desk auto-calls on the operator's clock.
-  const { calls, awaiting } = planAutoCalls(columns as any, venueClock(now));
+  const { calls: planned, awaiting } = planAutoCalls(columns as any, venueClock(now));
   const awaitedBefore = awaitingAutoCall;
   awaitingAutoCall = new Set(awaiting);
+  // The plan reads the local engine, which a server-first call reaches only when the server answers: without this,
+  // every refresh in that window sent the same call again (autoCallInFlight.ts).
+  const calls = autoCallGuard.admit(planned, Date.now());
   if (!calls.length) return;
 
   // A match the last pass held back for its time was called by the clock, not by its court freeing:
@@ -3572,7 +3595,9 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
       params: { matchUpId: call.matchUpId, drawId: call.drawId, calledAt: new Date(stampMs).toISOString() },
     };
   });
-  executeMethods(methods, currentRefresh);
+  const calledIds = calls.map((call) => call.matchUpId);
+  autoCallGuard.begin(calledIds, Date.now());
+  executeMethods(methods, currentRefresh, () => autoCallGuard.settle(calledIds, Date.now()));
 }
 
 /** Offer exactly the courts in the displayed grid. A block banner covers the Now slot even on an idle court. */
