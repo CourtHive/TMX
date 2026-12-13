@@ -15,7 +15,7 @@ import { OnlineResourceTypeEnum } from 'competition-factory';
 import type { UnifiedPersonID } from 'competition-factory';
 
 // Universal Tennis is the issuer even when another organisation runs the tournament.
-const UTR_ORGANISATION_ID = 'c77b47e2-f084-474f-a10d-1c7d5a6d029f';
+export const UTR_ORGANISATION_ID = 'c77b47e2-f084-474f-a10d-1c7d5a6d029f';
 export const UTR_ORGANISATION_NAME = 'Universal Tennis';
 export const UTR_PROFILE_RESOURCE_NAME = 'UTR Profile';
 export const PROFILE_RESOURCE_SUBTYPE = 'PROFILE';

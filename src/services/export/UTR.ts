@@ -2,20 +2,53 @@
  * UTR match export functionality.
  * Formats completed matches for UTR (Universal Tennis Rating) submission.
  */
+import { UTR_ORGANISATION_ID } from 'services/import/utrProfile';
+import type { Participant, Address } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
 import { tools } from 'competition-factory';
 import { downloadText } from './download';
 
 import { DRAW_NAME, DRAW_TYPE, UTR } from 'constants/tmxConstants';
 
-export function downloadUTRmatches(): void {
-  const zeroPad = (number: number) => (number.toString()[1] ? number : '0' + number);
-  const dateFormatUTR = (date?: string) => {
-    if (!date) return '';
-    const utrDate = new Date(date);
-    return [zeroPad(utrDate.getMonth() + 1), zeroPad(utrDate.getDate()), utrDate.getFullYear()].join('/');
-  };
+function dateFormatUTR(date?: string): string {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(date ?? '');
+  return parts ? `${parts[2]}/${parts[3]}/${parts[1]}` : '';
+}
 
+// Older TMX records also carry addresses and college directly on the participant.
+type UtrPlayer = Participant & { addresses?: (Address & { nationalityCode?: string })[]; college?: string };
+function playerFields(player?: UtrPlayer) {
+  const person = player?.person;
+  const legacyAddress = player?.addresses?.[0];
+  const address = person?.addresses?.[0] ?? legacyAddress;
+  return {
+    name: player?.participantName,
+    thirdPartyId: player?.participantId,
+    utrId: person?.personOtherIds?.find((id) => id.organisationId === UTR_ORGANISATION_ID)?.personId,
+    gender: person?.sex?.slice(0, 1),
+    dob: person?.birthDate,
+    city: address?.city,
+    state: address?.state,
+    country: address?.countryCode ?? legacyAddress?.nationalityCode ?? person?.nationalityCode,
+    college: player?.college,
+  };
+}
+
+function playerColumns(label: string, key: string) {
+  return {
+    [label + ' Name']: [key + '.name'],
+    [label + ' Third Party ID']: [key + '.thirdPartyId'],
+    [label + ' UTR ID']: [key + '.utrId'],
+    [label + ' Gender']: [key + '.gender'],
+    [label + ' DOB']: [key + '.dob'],
+    [label + ' City']: [key + '.city'],
+    [label + ' State']: [key + '.state'],
+    [label + ' Country']: [key + '.country'],
+    [label + ' College']: [key + '.college'],
+  };
+}
+
+export function downloadUTRmatches(): void {
   const { tournamentInfo } = tournamentEngine.getTournamentInfo();
   if (!tournamentInfo) return;
   const { completedMatchUps = [] } = tournamentEngine.tournamentMatchUps({
@@ -31,98 +64,30 @@ export function downloadUTRmatches(): void {
     },
   });
 
-  const matchUpsWinnersLosers = completedMatchUps.map((matchUp: any) => {
+  const matchUpsWinnersLosers = completedMatchUps.map((matchUp) => {
     const { winningSide, sides, score } = matchUp;
-    const winners = sides.find(({ sideNumber }: any) => sideNumber === winningSide);
-    const losers = sides.find(({ sideNumber }: any) => sideNumber !== winningSide);
-    const winnerScore = score[`scoreStringSide${winningSide}`];
-
+    const winner = sides?.find((side) => side.sideNumber === winningSide)?.participant;
+    const loser = sides?.find((side) => side.sideNumber !== winningSide)?.participant;
+    const winners = matchUp.matchUpType === 'SINGLES' ? [winner] : (winner?.individualParticipants ?? []);
+    const losers = matchUp.matchUpType === 'SINGLES' ? [loser] : (loser?.individualParticipants ?? []);
     return {
-      winnerScore,
       ...matchUp,
-      winners,
-      losers,
+      winnerScore: winningSide === 2 ? score?.scoreStringSide2 : score?.scoreStringSide1,
+      winner1: playerFields(winners[0]),
+      winner2: playerFields(winners[1]),
+      loser1: playerFields(losers[0]),
+      loser2: playerFields(losers[1]),
     };
   });
-
-  const genderInitial = (value: string) => value?.slice(0, 1);
 
   const config = {
     columnAccessors: [''],
     columnTransform: {
       Date: ['tournamentEndDate'],
-      'Winner 1 Name': [
-        'winners.participant.individualParticipants.0.participantName',
-        'winners.participant.participantName',
-      ],
-      'Winner 1 Third Party ID': [
-        'winners.participant.individualParticipants.0.participantId',
-        'winners.participant.participantId',
-      ],
-      'Winner 1 UTR ID': ['winners.participant.individualParticipants.0.person.personOtherIds.0.idValue'],
-      'Winner 1 Gender': ['winners.participant.individualParticipants.0.person.sex', 'winners.participant.person.sex'],
-      'Winner 1 DOB': [
-        'winners.participant.individualParticipants.0.person.birthDate',
-        'winners.participant.person.birthDate',
-      ],
-      'Winner 1 City': [
-        'winners.participant.individualParticipants.0.addresses.0.city',
-        'winners.participant.addresses.0.city',
-      ],
-      'Winner 1 State': [
-        'winners.participant.individualParticipants.0.addresses.0.state',
-        'winners.participant.addresses.0.state',
-      ],
-      'Winner 1 Country': [
-        'winners.participant.individualParticipants.0.addresses.0.nationalityCode',
-        'winners.participant.addresses.0nationalityCode',
-      ],
-      'Winner 1 College': ['winners.participant.individualParticipants.0.college'],
-      'Winner 2 Name': ['winner.participant.individualParticipants.1.participantName'],
-      'Winner 2 Third Party ID': ['winners.participant.individualParticipants.1.participantId'],
-      'Winner 2 UTR ID': ['winners.participant.individualParticipants.1.person.personOtherIds.0.idValue'],
-      'Winner 2 Gender': ['winners.participant.individualParticipants.1.person.sex'],
-      'Winner 2 DOB': ['winners.participant.individualParticipants.1.person.birthDate'],
-      'Winner 2 City': ['winners.participant.individualParticipants.1.addresses.0.city'],
-      'Winner 2 State': ['winners.participant.individualParticipants.1.addresses.0.state'],
-      'Winner 2 Country': ['winners.participant.individualParticipants.1.addresses.0.nationalityCode'],
-      'Winner 2 College': ['winners.participant.individualParticipants.1.college'],
-      'Loser 1 Name': [
-        'losers.participant.individualParticipants.0.participantName',
-        'losers.participant.participantName',
-      ],
-      'Loser 1 Third Party ID': [
-        'losers.participant.individualParticipants.0.participantId',
-        'losers.participant.participantId',
-      ],
-      'Loser 1 UTR ID': ['losers.participant.individualParticipants.1.person.personOtherIds.0.idValue'],
-      'Loser 1 Gender': ['losers.participant.individualParticipants.0.person.sex', 'winners.participant.person.sex'],
-      'Loser 1 DOB': [
-        'losers.participant.individualParticipants.0.person.birthDate',
-        'losers.participant.person.birthDate',
-      ],
-      'Loser 1 City': [
-        'losers.participant.individualParticipants.0.addresses.0.city',
-        'losers.participant.addresses.0.city',
-      ],
-      'Loser 1 State': [
-        'losers.participant.individualParticipants.0.addresses.0.state',
-        'losers.participant.addresses.0.state',
-      ],
-      'Loser 1 Country': [
-        'losers.participant.individualParticipants.0.addresses.0.nationalityCode',
-        'losers.participant.addresses.0nationalityCode',
-      ],
-      'Loser 1 College': ['losers.participant.individualParticipants.0.college'],
-      'Loser 2 Name': ['losers.participant.individualParticipants.1.participantName'],
-      'Loser 2 Third Party ID': ['losers.participant.individualParticipants.1.participantId'],
-      'Loser 2 UTR ID': ['losers.participant.individualParticipants.1.person.personOtherIds.1.idValue'],
-      'Loser 2 Gender': ['losers.participant.individualParticipants.1.person.sex'],
-      'Loser 2 DOB': ['losers.participant.individualParticipants.1.person.birthDate'],
-      'Loser 2 City': ['losers.participant.individualParticipants.1.addresses.0.city'],
-      'Loser 2 State': ['losers.participant.individualParticipants.1.addresses.0.state'],
-      'Loser 2 Country': ['losers.participant.individualParticipants.1.addresses.0.nationalityCode'],
-      'Loser 2 College': ['losers.participant.individualParticipants.1.college'],
+      ...playerColumns('Winner 1', 'winner1'),
+      ...playerColumns('Winner 2', 'winner2'),
+      ...playerColumns('Loser 1', 'loser1'),
+      ...playerColumns('Loser 2', 'loser2'),
       Score: ['winnerScore'],
       'Id Type': ['idType'],
       'Draw Name': [DRAW_NAME],
@@ -148,12 +113,6 @@ export function downloadUTRmatches(): void {
       'Tournament Sanction Body': ['tournamentSanctionBody'],
       'Match ID': ['matchUpId'],
       'Tournament Event Grade': [''],
-    },
-    functionMap: {
-      'Winner 1 Gender': genderInitial,
-      'Winner 2 Gender': genderInitial,
-      'Loser 1 Gender': genderInitial,
-      'Loser 2 Gender': genderInitial,
     },
   };
 
