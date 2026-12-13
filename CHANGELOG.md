@@ -1,5 +1,33 @@
 # Changelog
 
+## [9.3.0](https://github.com/CourtHive/TMX/compare/v9.2.2...v9.3.0) (2026-12-13)
+
+
+### Features
+
+* **schedule:** late-time marker, gender colours and Tiles, Cards and Draw grid cell layouts ([#2218](https://github.com/CourtHive/TMX/issues/2218)) ([49cebba](https://github.com/CourtHive/TMX/commit/49cebba1d293f7092f6e14931db553a99d48caaf))
+* **settings:** version bar on the Settings page ([#2222](https://github.com/CourtHive/TMX/issues/2222)) ([9e5b19c](https://github.com/CourtHive/TMX/commit/9e5b19cd1187a0ea2333bb2aec1850da18a88fd2))
+* **transport:** name the command's tournament in X-Tournament-Id ([#2227](https://github.com/CourtHive/TMX/issues/2227)) ([5a4849f](https://github.com/CourtHive/TMX/commit/5a4849f5502930b53b8ae2be57551d8688b7c768))
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.2.0 ([#2229](https://github.com/CourtHive/TMX/issues/2229)) ([88f8855](https://github.com/CourtHive/TMX/commit/88f8855e5d1c4278a8dff62c480329cd45341c02))
+* **deps:** update courthive-components to 8.3.0 ([#2221](https://github.com/CourtHive/TMX/issues/2221)) ([d121a09](https://github.com/CourtHive/TMX/commit/d121a09e8c9aa21d2c24e09aeeb9f2be9a5c559c))
+* **draws:** a full re-render of the draw keeps the operator's scroll position ([#2225](https://github.com/CourtHive/TMX/issues/2225)) ([23eb35d](https://github.com/CourtHive/TMX/commit/23eb35d9d5932f06108dfec6d563bf46b34da9ee))
+* **import,export:** preserve participant identities on import; correct the UTR match export ([#2228](https://github.com/CourtHive/TMX/issues/2228)) ([0c458e1](https://github.com/CourtHive/TMX/commit/0c458e16a97137bba68c324d35a0be19ace04eee))
+* **schedule:** send each auto-call once; never resend a refused one on every refresh ([#2223](https://github.com/CourtHive/TMX/issues/2223)) ([c84d513](https://github.com/CourtHive/TMX/commit/c84d513831e84507cababd43cbbf4221d08586be))
+
+
+### Performance
+
+* **schedule:** hydrate the tournament once per mutation; no forced layouts on refresh ([#2224](https://github.com/CourtHive/TMX/issues/2224)) ([5d73d3d](https://github.com/CourtHive/TMX/commit/5d73d3d1ea4712790b9a71ac07c6d7a57f559502))
+
+
+### Documentation
+
+* **readme:** point agents and integrators to the factory skills ([#2219](https://github.com/CourtHive/TMX/issues/2219)) ([63c5d06](https://github.com/CourtHive/TMX/commit/63c5d063bfe85131fc8f3458c9261ef0a2d423e3))
+
 ## [9.2.2](https://github.com/CourtHive/TMX/compare/v9.2.1...v9.2.2) (2026-12-12)
 
 
