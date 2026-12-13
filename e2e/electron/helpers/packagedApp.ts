@@ -27,16 +27,26 @@ export async function launchPackagedOverCdp(
     env,
     stdio: ['ignore', 'ignore', 'pipe'],
   });
+  // Keep what the app printed: when it dies before the DevTools line, its stderr is the only account of why.
+  let stderr = '';
+  const tail = () => stderr.trim().split('\n').slice(-20).join('\n  ');
   const endpoint = await new Promise<string>((done, fail) => {
-    const timer = setTimeout(() => fail(new Error('packaged app printed no DevTools endpoint')), 30_000);
+    const timer = setTimeout(
+      () => fail(new Error(`packaged app printed no DevTools endpoint; its stderr:\n  ${tail()}`)),
+      30_000,
+    );
     child.stderr?.on('data', (chunk) => {
-      const match = /DevTools listening on (ws:\S+)/.exec(String(chunk));
+      stderr += String(chunk);
+      const match = /DevTools listening on (ws:\S+)/.exec(stderr);
       if (match) {
         clearTimeout(timer);
         done(match[1]);
       }
     });
-    child.on('exit', (code) => fail(new Error(`packaged app exited early (${code})`)));
+    child.on('exit', (code, signal) => {
+      clearTimeout(timer);
+      fail(new Error(`packaged app exited early (code ${code}, signal ${signal}); its stderr:\n  ${tail()}`));
+    });
   });
   const browser: Browser = await chromium.connectOverCDP(endpoint);
   const context = browser.contexts()[0];
