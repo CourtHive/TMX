@@ -302,6 +302,12 @@ let currentRefresh: (() => void) | null = null;
 let activeStrip: ActiveStripPanel | null = null;
 let activeStripUnsubscribe: (() => void) | null = null;
 let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
+/**
+ * The layout the grid was last drawn in. The Now strip and the action bar, which are built after it and
+ * have no court count of their own to hand, read it so all three agree.
+ */
+let latestCellLayout: ScheduleCellLayout = 'classic';
+let stripHeightObserver: ResizeObserver | null = null;
 /** A fixed-layout cell's floor: three lines of larger type and its padding. */
 const LAYOUT_CELL_MIN_HEIGHT = '6.5rem';
 /** Lateness is a minutes quantity; the same cadence as the strip and the rest badges. */
@@ -527,7 +533,9 @@ export function renderGridView(
         const cellData = matchUp.payload as any;
         if (!cellData) return null;
         // `payload` already carries any live score (buildActiveStripData), so the cell shows it with LIVE.
-        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), getScheduleCellConfig());
+        // The strip draws the grid's layout in its compact form: the strip's own badge states the status.
+        const stripConfig = getScheduleCellConfig(latestCellLayout, true);
+        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripConfig);
         // The strip is where the call-to-court gesture happens, so the check-in state has to be
         // legible HERE and not only back on the catalog card. Never gated by the prompt mode:
         // `off` means "do not interrupt me", not "show me nothing".
@@ -819,7 +827,9 @@ export function renderGridView(
   const actionBar = buildGridActionBar({
     issues,
     bulkMode: options?.bulkMode ?? false,
-    minCourtWidth: readUserMinCourtWidth(),
+    // In a fixed layout the stepper starts from that layout's floor, so every step it offers does something.
+    minCourtWidth: cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth()),
+    minCourtWidthFloor: cellLayouts.layoutMinCourtWidth(latestCellLayout, 0),
     footerControls: options?.footerControls,
     onMinCourtWidthChange: (width) => {
       writeUserMinCourtWidth(width);
@@ -828,7 +838,12 @@ export function renderGridView(
     cellLayout: cellLayouts.readUserCellLayout(),
     onCellLayoutChange: (choice) => {
       cellLayouts.writeUserCellLayout(choice);
+      // The redraw resolves the new layout; the stepper then takes that layout's floor.
       refresh();
+      gridActionBar?.setMinCourtWidth(
+        cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth()),
+        cellLayouts.layoutMinCourtWidth(latestCellLayout, 0),
+      );
     },
     onBulkModeChange: options?.onBulkModeChange ?? (() => undefined),
     onClearSchedule: options?.onClearSchedule,
@@ -897,9 +912,16 @@ export function renderGridView(
   // push the initial data snapshot now that the activeControl exists. We also
   // sync the --strip-offset CSS var on the wrapper so the grid's sticky column
   // headers stick BELOW the strip when it's visible, and at top:0 when hidden.
+  // Measured, not assumed: a fixed-layout strip cell is taller than the classic one, and both grow
+  // with the font size setting.
+  const stripElement = activeStrip.element;
   const syncStripOffset = (visible: boolean) => {
-    gridWrapper.style.setProperty('--strip-offset', visible ? `${STRIP_CELL_HEIGHT_PX + 2}px` : '0px');
+    const height = stripElement.offsetHeight || STRIP_CELL_HEIGHT_PX + 2;
+    gridWrapper.style.setProperty('--strip-offset', visible ? `${height}px` : '0px');
   };
+  stripHeightObserver?.disconnect();
+  stripHeightObserver = new ResizeObserver(() => syncStripOffset(stripElement.offsetHeight > 0));
+  stripHeightObserver.observe(stripElement);
   // The "Now" strip is only meaningful today — force it hidden on any other date,
   // regardless of the user's visibility preference.
   const applyStripVisibility = (nextState: any) => {
@@ -1941,6 +1963,8 @@ export function destroyGridView(): void {
   disposeScheduledReorder = null;
   disposeScheduledLateness?.();
   disposeScheduledLateness = null;
+  stripHeightObserver?.disconnect();
+  stripHeightObserver = null;
   if (activeStripUnsubscribe) {
     activeStripUnsubscribe();
     activeStripUnsubscribe = null;
@@ -2053,12 +2077,15 @@ export function getGridBulkMode(): boolean {
 }
 
 const SEARCH_HIGHLIGHT_CLASS = 'sch2-search-highlight';
+const LAYOUT_SEARCH_CLASS = 'spl-cell--search-match';
 
 function ensureSearchHighlightStyle(): void {
   if (document.getElementById('sch2-search-style')) return;
   const style = document.createElement('style');
   style.id = 'sch2-search-style';
-  style.textContent = `.${SEARCH_HIGHLIGHT_CLASS} { outline: 2px solid var(--tmx-container-warning); outline-offset: -2px; background: color-mix(in srgb, var(--tmx-container-warning) 15%, transparent) !important; }`;
+  // A fixed-layout cell takes courthive-components' own search-match style instead (LAYOUT_SEARCH_CLASS):
+  // this translucent fill would replace a filled cell's background and leave its light text unreadable.
+  style.textContent = `.${SEARCH_HIGHLIGHT_CLASS}:not(.spl-grid-cell--layout) { outline: 2px solid var(--tmx-container-warning); outline-offset: -2px; background: color-mix(in srgb, var(--tmx-container-warning) 15%, transparent) !important; }`;
   document.head.appendChild(style);
 }
 
@@ -2109,7 +2136,7 @@ export function searchGridCells(text: string): void {
 
   // Remove previous highlights
   const prev = gridRootElement.querySelectorAll(`.${SEARCH_HIGHLIGHT_CLASS}`);
-  for (const el of prev) el.classList.remove(SEARCH_HIGHLIGHT_CLASS);
+  for (const el of prev) el.classList.remove(SEARCH_HIGHLIGHT_CLASS, LAYOUT_SEARCH_CLASS);
 
   const needle = searchNormalize(text);
   if (!needle) return;
@@ -2124,6 +2151,7 @@ export function searchGridCells(text: string): void {
     const matched = (!!matchUpId && identityMatches.has(matchUpId)) || cellSearchText(el).includes(needle);
     if (matched) {
       el.classList.add(SEARCH_HIGHLIGHT_CLASS);
+      if (el.classList.contains('spl-grid-cell--layout')) el.classList.add(LAYOUT_SEARCH_CLASS);
       firstMatch ??= el;
     }
   }
@@ -2996,6 +3024,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // The cell layout follows the courts on screen unless the user has chosen one; a fixed layout
     // needs wider columns than the classic cell, and draws its own cards in place of ruled lines.
     const layout = cellLayouts.resolveCellLayout(courtCount);
+    latestCellLayout = layout;
     const fixedLayout = layout !== 'classic';
     const MIN_COURT_WIDTH = cellLayouts.layoutMinCourtWidth(layout, readUserMinCourtWidth());
 
@@ -3326,10 +3355,8 @@ function buildActiveStripData(date: string): ActiveStripPanelData {
   const emptyCount = emptyCalc <= 0 ? 1 : emptyCalc;
   const totalColumns = courtCount + emptyCount;
   // The same floor the grid below uses, so the strip's columns stay over the grid's.
-  const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(
-    cellLayouts.resolveCellLayout(courtCount),
-    readUserMinCourtWidth(),
-  );
+  latestCellLayout = cellLayouts.resolveCellLayout(courtCount);
+  const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth());
   const gridTemplateColumns = `${GRID_TIME_COL_WIDTH_PX}px repeat(${totalColumns}, minmax(${minCourtWidthPx}px, 1fr))`;
   const minWidth = `${GRID_TIME_COL_WIDTH_PX + totalColumns * minCourtWidthPx}px`;
 

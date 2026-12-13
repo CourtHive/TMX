@@ -19,6 +19,7 @@ const DATE = todayLocal();
 const GRID = '[data-cell-layout]';
 const SELECT = '[data-grid-cell-layout-control] select';
 const STORAGE_KEY = 'schedule2:cell-layout';
+const SEARCH = 'input[data-grid-search]';
 
 type Seed = { tournamentId: string; called: string; late: string; upcoming: string; finished: string };
 
@@ -151,5 +152,69 @@ test.describe('Journey 229 — schedule grid cell layouts', () => {
     await page.locator(SELECT).selectOption('auto');
     await expect(page.locator(GRID)).toHaveAttribute('data-cell-layout', 'tiles');
     expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  });
+
+  test('search highlights a matched cell readably, in a fixed layout and in the classic one', async ({ page }) => {
+    const search = page.locator(SEARCH);
+    const called = cell(page, seeded.called);
+    const name = (await called.locator('.spl-gc-name').first().textContent()) ?? '';
+    expect(name.length).toBeGreaterThan(2);
+
+    await search.fill(name);
+    await expect(called).toHaveClass(/spl-cell--search-match/);
+    await expect(cell(page, seeded.upcoming)).not.toHaveClass(/spl-cell--search-match/);
+    // The component's highlight fill, not this cell's own state fill; and its text in the ordinary colour.
+    const paint = await called.evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--chc-bg-highlight)';
+      probe.style.color = 'var(--sp-text)';
+      el.appendChild(probe);
+      const expected = { background: getComputedStyle(probe).backgroundColor, color: getComputedStyle(probe).color };
+      probe.remove();
+      const actual = { background: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color };
+      return { expected, actual, outline: getComputedStyle(el).outlineStyle };
+    });
+    expect(paint.actual).toEqual(paint.expected);
+    expect(paint.outline).toBe('solid');
+
+    await search.fill('');
+    await expect(called).not.toHaveClass(/spl-cell--search-match/);
+
+    // The classic cell keeps its own highlight and takes neither the class nor the fill.
+    await page.locator(SELECT).selectOption('classic');
+    await page.locator(SEARCH).fill(name);
+    await expect(cell(page, seeded.called)).toHaveClass(/sch2-search-highlight/);
+    await expect(cell(page, seeded.called)).not.toHaveClass(/spl-cell--search-match/);
+  });
+
+  test('the Now strip, the column headers and Min Width follow the layout', async ({ page }) => {
+    const stripCell = page.locator(`.spl-active-strip .spl-grid-cell[data-matchup-id="${seeded.called}"]`);
+    await expect(stripCell).toHaveClass(/spl-grid-cell--tiles/);
+    await expect(stripCell).toHaveClass(/spl-grid-cell--compact/);
+    await expect(stripCell.locator('.spl-gc-foot')).toHaveCount(0);
+    await expect(stripCell.locator('.spl-gc-name')).toHaveCount(2);
+
+    // The sticky column headers sit below the strip, whatever height its cells came to.
+    const measured = () =>
+      page.evaluate(() => {
+        const strip = document.querySelector<HTMLElement>('.spl-active-strip')!;
+        const wrapper = strip.parentElement!;
+        return {
+          strip: strip.offsetHeight,
+          offset: getComputedStyle(wrapper).getPropertyValue('--strip-offset').trim(),
+        };
+      });
+    await expect.poll(async () => (await measured()).offset).toBe(`${(await measured()).strip}px`);
+    expect((await measured()).strip).toBeGreaterThan(60);
+
+    // Min Width starts at the layout's floor, so no step is a no-op; the classic cell keeps its own.
+    const width = page.locator('[data-grid-width-control]');
+    await expect(width).toContainText('200px');
+    await page.locator(SELECT).selectOption('classic');
+    await expect(page.locator('[data-grid-width-control]')).toContainText('110px');
+    await expect(page.locator(`.spl-active-strip .spl-grid-cell[data-matchup-id="${seeded.called}"]`)).not.toHaveClass(
+      /spl-grid-cell--layout/,
+    );
+    await expect.poll(async () => (await measured()).offset).toBe(`${(await measured()).strip}px`);
   });
 });

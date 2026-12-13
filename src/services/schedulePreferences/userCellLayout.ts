@@ -17,8 +17,18 @@ export type CellLayoutChoice = 'auto' | ScheduleCellLayout;
 
 export const CELL_LAYOUT_CHOICES: CellLayoutChoice[] = ['auto', 'tiles', 'cards', 'draw', 'classic'];
 
-/** The fixed layouts need this much court width; below it names are mostly ellipsis. */
-export const LAYOUT_MIN_COURT_WIDTH = 200;
+/**
+ * The fixed layouts need this much court width; below it names are mostly ellipsis. In rem, because
+ * the layouts are: the user's font size setting scales the cells, and the floor has to follow.
+ */
+export const LAYOUT_MIN_COURT_WIDTH_REM = 12.5;
+const WIDTH_STEP = 10;
+
+/** The root font size in px: what the font size setting changes. 16 where there is no document. */
+function rootFontPx(): number {
+  if (typeof document === 'undefined') return 16;
+  return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
 
 const STORAGE_KEY = 'schedule2:cell-layout';
 
@@ -50,6 +60,9 @@ export function resolveCellLayout(
 }
 
 /** The court column floor for a layout: the user's own minimum, raised to what a fixed layout needs. */
-export function layoutMinCourtWidth(layout: ScheduleCellLayout, userMinimum: number): number {
-  return layout === 'classic' ? userMinimum : Math.max(userMinimum, LAYOUT_MIN_COURT_WIDTH);
+export function layoutMinCourtWidth(layout: ScheduleCellLayout, userMinimum: number, fontPx = rootFontPx()): number {
+  if (layout === 'classic') return userMinimum;
+  // Rounded up to the stepper's step, so the floor is a value the stepper can show.
+  const floor = Math.ceil((LAYOUT_MIN_COURT_WIDTH_REM * fontPx) / WIDTH_STEP) * WIDTH_STEP;
+  return Math.max(userMinimum, floor);
 }

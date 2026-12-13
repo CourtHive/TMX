@@ -54,7 +54,7 @@ function getCellLayoutLabels(): ScheduleCellLayoutLabels {
 }
 
 /** `layout` omitted is the classic cell: the Now strip and other fixed-height surfaces use it. */
-export function getScheduleCellConfig(layout: ScheduleCellLayout = 'classic') {
+export function getScheduleCellConfig(layout: ScheduleCellLayout = 'classic', compact = false) {
   const config = { ...DEFAULT_SCHEDULE_CELL_CONFIG, timeModifierLabels: getScheduleAnnotationLabels() };
-  return layout === 'classic' ? config : { ...config, layout, layoutLabels: getCellLayoutLabels() };
+  return layout === 'classic' ? config : { ...config, layout, compact, layoutLabels: getCellLayoutLabels() };
 }

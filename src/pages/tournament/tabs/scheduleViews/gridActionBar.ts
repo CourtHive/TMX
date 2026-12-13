@@ -42,6 +42,8 @@ export interface GridActionBarParams {
   issues: ScheduleIssue[];
   bulkMode: boolean;
   minCourtWidth: number;
+  /** The lowest width the stepper offers. Default: the classic cell's floor. */
+  minCourtWidthFloor?: number;
   footerControls?: HTMLElement[];
   onMinCourtWidthChange: (width: number) => void;
   /** The user's cell layout choice. With `onCellLayoutChange` omitted the selector never renders. */
@@ -77,6 +79,8 @@ export interface GridActionBarParams {
 
 export interface GridActionBar {
   element: HTMLElement;
+  /** Replace the Min Width stepper's value and floor, after the cell layout changes them. */
+  setMinCourtWidth: (width: number, floor?: number) => void;
   /**
    * Re-render just the issues cluster (warning button + count + popover) in
    * place. Lets a refresh after a schedule change (e.g. a drag) surface new
@@ -157,8 +161,18 @@ export function buildGridActionBar(params: GridActionBarParams): GridActionBar {
   bar.appendChild(venueSlot);
   setVenueFrame();
 
-  const widthStepper = buildMinCourtWidthStepper(minCourtWidth, onMinCourtWidthChange);
-  widthStepper.dataset.gridWidthControl = 'true';
+  const buildWidthStepper = (width: number, floor?: number): HTMLElement => {
+    const stepper = buildMinCourtWidthStepper(width, onMinCourtWidthChange, floor);
+    stepper.dataset.gridWidthControl = 'true';
+    return stepper;
+  };
+  let widthStepper = buildWidthStepper(minCourtWidth, params.minCourtWidthFloor);
+  // The stepper keeps its own value, so a floor that moves (a different cell layout) needs a new one.
+  const setMinCourtWidth = (width: number, floor?: number): void => {
+    const next = buildWidthStepper(width, floor);
+    widthStepper.replaceWith(next);
+    widthStepper = next;
+  };
   // Width, then the caller's controls (Rows), then the cell layout: Rows stays directly beside Width.
   bar.append(widthStepper, ...(params.footerControls ?? []));
   if (params.onCellLayoutChange)
@@ -208,7 +222,7 @@ export function buildGridActionBar(params: GridActionBarParams): GridActionBar {
   // capability or an empty state.
   bar.appendChild(buildLegendButton());
 
-  return { element: bar, setIssues, setTimingAvailable, setDatePublished, setVenueFrame };
+  return { element: bar, setIssues, setTimingAvailable, setDatePublished, setVenueFrame, setMinCourtWidth };
 }
 
 // ── Order-of-play publish pill ──
@@ -306,11 +320,11 @@ function buildTimingReportButton(onOpen: () => void): HTMLElement {
 
 // ── Min cell width ──
 
-function buildMinCourtWidthStepper(initial: number, onChange: (width: number) => void): HTMLElement {
+function buildMinCourtWidthStepper(initial: number, onChange: (width: number) => void, floor = 0): HTMLElement {
   return buildStepper({
     label: t('gridActions.minWidth'),
     initial,
-    min: MIN_COURT_WIDTH_FLOOR,
+    min: Math.min(Math.max(MIN_COURT_WIDTH_FLOOR, floor), MIN_COURT_WIDTH_CEILING),
     max: MIN_COURT_WIDTH_CEILING,
     step: MIN_COURT_WIDTH_STEP,
     suffix: 'px',

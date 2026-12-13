@@ -1,11 +1,5 @@
+import { layoutMinCourtWidth, readUserCellLayout, resolveCellLayout, writeUserCellLayout } from './userCellLayout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  LAYOUT_MIN_COURT_WIDTH,
-  layoutMinCourtWidth,
-  readUserCellLayout,
-  resolveCellLayout,
-  writeUserCellLayout,
-} from './userCellLayout';
 
 describe('userCellLayout — the grid cell layout preference', () => {
   // Vitest's node environment has no `localStorage`: stub an in-memory one per test.
@@ -62,7 +56,15 @@ describe('userCellLayout — the grid cell layout preference', () => {
 
   it('raises the court width floor for a fixed layout and leaves the classic one alone', () => {
     expect(layoutMinCourtWidth('classic', 110)).toBe(110);
-    expect(layoutMinCourtWidth('tiles', 110)).toBe(LAYOUT_MIN_COURT_WIDTH);
+    expect(layoutMinCourtWidth('tiles', 110)).toBe(200);
     expect(layoutMinCourtWidth('draw', 260)).toBe(260);
+  });
+
+  it('scales the fixed layouts floor with the font size setting, in steps the stepper can show', () => {
+    expect(layoutMinCourtWidth('tiles', 110, 13)).toBe(170);
+    expect(layoutMinCourtWidth('tiles', 110, 16)).toBe(200);
+    expect(layoutMinCourtWidth('tiles', 110, 20)).toBe(250);
+    // The classic cell's floor is the user's own, whatever the font size.
+    expect(layoutMinCourtWidth('classic', 110, 20)).toBe(110);
   });
 });
