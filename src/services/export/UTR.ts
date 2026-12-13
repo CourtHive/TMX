@@ -5,10 +5,12 @@
 import { UTR_ORGANISATION_ID } from 'services/import/utrProfile';
 import type { Participant, Address } from 'competition-factory';
 import { tournamentEngine } from 'services/factory/engine';
-import { tools } from 'competition-factory';
+import { matchUpTypes, tools } from 'competition-factory';
 import { downloadText } from './download';
 
 import { DRAW_NAME, DRAW_TYPE, UTR } from 'constants/tmxConstants';
+
+const { SINGLES, DOUBLES } = matchUpTypes;
 
 function dateFormatUTR(date?: string): string {
   const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(date ?? '');
@@ -51,7 +53,9 @@ function playerColumns(label: string, key: string) {
 export function downloadUTRmatches(): void {
   const { tournamentInfo } = tournamentEngine.getTournamentInfo();
   if (!tournamentInfo) return;
+  // A team dual's own result is not a rated match; only its singles and doubles lines are.
   const { completedMatchUps = [] } = tournamentEngine.tournamentMatchUps({
+    matchUpFilters: { matchUpTypes: [SINGLES, DOUBLES] },
     context: {
       tournamentSanctionBody: tournamentInfo.parentOrganisation?.organisationName,
       tournamentStartDate: dateFormatUTR(tournamentInfo.startDate),
@@ -68,8 +72,8 @@ export function downloadUTRmatches(): void {
     const { winningSide, sides, score } = matchUp;
     const winner = sides?.find((side) => side.sideNumber === winningSide)?.participant;
     const loser = sides?.find((side) => side.sideNumber !== winningSide)?.participant;
-    const winners = matchUp.matchUpType === 'SINGLES' ? [winner] : (winner?.individualParticipants ?? []);
-    const losers = matchUp.matchUpType === 'SINGLES' ? [loser] : (loser?.individualParticipants ?? []);
+    const winners = matchUp.matchUpType === SINGLES ? [winner] : (winner?.individualParticipants ?? []);
+    const losers = matchUp.matchUpType === SINGLES ? [loser] : (loser?.individualParticipants ?? []);
     return {
       ...matchUp,
       winnerScore: winningSide === 2 ? score?.scoreStringSide2 : score?.scoreStringSide1,

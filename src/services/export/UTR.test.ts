@@ -87,3 +87,21 @@ it('preserves tournament calendar dates in the exported CSV', () => {
     Date: '06/16/2026',
   });
 });
+
+it('exports the lines of a team dual but not the dual itself', () => {
+  const { tournamentRecord } = mocksEngine.generateTournamentRecord({
+    drawProfiles: [{ drawSize: 2, eventType: 'TEAM' }],
+    completeAllMatchUps: true,
+  });
+  tournamentEngine.setState(tournamentRecord);
+  const { completedMatchUps = [] } = tournamentEngine.tournamentMatchUps();
+  const lineIds = completedMatchUps
+    .filter(({ matchUpType }) => matchUpType !== 'TEAM')
+    .map(({ matchUpId }) => matchUpId);
+  expect(lineIds.length).toBeGreaterThan(0);
+  expect(lineIds.length).toBeLessThan(completedMatchUps.length);
+  downloadUTRmatches();
+  const { headers, rows } = parseDelimited(vi.mocked(downloadText).mock.lastCall![1]);
+  const exportedIds = rows.map((row) => row[headers.indexOf('Match ID')]);
+  expect(exportedIds.sort()).toEqual(lineIds.sort());
+});
