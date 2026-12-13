@@ -125,6 +125,26 @@ describe('commands over HTTP', () => {
     expect(config.validateStatus(401)).toBe(false); // left to baseApi's refresh-and-retry
   });
 
+  it('names the command’s tournament in X-Tournament-Id, so a routing proxy need not read the body', async () => {
+    post.mockResolvedValue({ status: 200, data: { success: true } });
+    const withTournaments = { ...command('a1'), payload: { ...command('a1').payload, tournamentIds: ['t-1', 't-2'] } };
+    await http.postCommand('executionQueue', withTournaments);
+    expect(post.mock.calls[0][2].headers).toEqual({ 'X-Tournament-Id': 't-1' });
+
+    // A command without a tournament sends no header at all, rather than an empty one.
+    await http.postCommand('executionQueue', command('a2'));
+    expect(post.mock.calls[1][2].headers).toBeUndefined();
+  });
+
+  it('reads the tournament from tournamentIds, then tournamentId, and ignores anything else', () => {
+    expect(http.tournamentIdOf({ tournamentIds: ['a', 'b'] })).toBe('a');
+    expect(http.tournamentIdOf({ tournamentId: 'c' })).toBe('c');
+    expect(http.tournamentIdOf({ tournamentIds: [] })).toBeUndefined();
+    expect(http.tournamentIdOf({ tournamentIds: [42] })).toBeUndefined();
+    expect(http.tournamentIdOf({ tournamentId: '' })).toBeUndefined();
+    expect(http.tournamentIdOf(undefined)).toBeUndefined();
+  });
+
   it('has no chat command: chat goes to courthive-ams, not CFS', () => {
     expect([...http.HTTP_COMMANDS]).toEqual(['executionQueue']);
   });
