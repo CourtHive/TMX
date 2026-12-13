@@ -8,15 +8,21 @@
  *
  * Gated to super-admins by the caller (see tournamentsControls).
  */
+import { confirmModal } from 'components/modals/baseModal/baseModal';
+import { deleteChatMessage } from 'services/chat/amsChatTransport';
+import { tmxToast } from 'services/notifications/tmxToast';
 import {
   startChatMonitor,
   stopChatMonitor,
   onAdminChatUpdate,
   getAdminChatMessages,
+  receiveAdminChatDeleted,
   sendAdminReply,
   type AdminChatMessage,
 } from 'services/chat/adminChatService';
 import { t } from 'i18n';
+
+const DELETE_LABEL = 'chat.delete';
 
 const PANEL_ID = 'chatMonitorPanel';
 const PANEL_WIDTH = 420;
@@ -212,6 +218,31 @@ function buildGroupPill(msg: AdminChatMessage, onClick: () => void): HTMLElement
   return pill;
 }
 
+function monitorDeleteControl(msg: AdminChatMessage): HTMLElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = t(DELETE_LABEL);
+  button.setAttribute('aria-label', t(DELETE_LABEL));
+  button.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
+  button.style.cssText =
+    'background: none; border: none; padding: 0 0 0 6px; cursor: pointer; color: inherit; font-size: 0.68rem;';
+  button.onclick = () =>
+    confirmModal({
+      title: t(DELETE_LABEL),
+      query: t('chat.deleteConfirm'),
+      okIntent: 'is-danger',
+      okAction: () => {
+        const { tournamentId, seq } = msg;
+        if (!tournamentId || seq === undefined) return;
+        void deleteChatMessage({ tournamentId, seq }).then((ok) => {
+          if (ok) receiveAdminChatDeleted({ tournamentId, seq });
+          else tmxToast({ message: t('chat.deleteFailed'), intent: 'is-danger' });
+        });
+      },
+    });
+  return button;
+}
+
 function buildMessageRow(msg: AdminChatMessage): HTMLElement {
   const row = document.createElement('div');
   row.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 6px;';
@@ -226,12 +257,20 @@ function buildMessageRow(msg: AdminChatMessage): HTMLElement {
     'word-break: break-word',
     'font-size: 0.88rem',
   ].join('; ');
-  bubble.textContent = msg.message;
+  if (msg.deleted) {
+    bubble.textContent = t('chat.deleted');
+    bubble.style.fontStyle = 'italic';
+    bubble.style.opacity = '0.7';
+  } else {
+    bubble.textContent = msg.message;
+  }
 
   const meta = document.createElement('div');
   meta.style.cssText = 'font-size: 0.68rem; color: var(--chc-text-secondary, #888); margin-top: 2px; padding: 0 4px;';
   const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   meta.textContent = `${msg.userName}${msg.isAdmin ? ' (admin)' : ''} · ${time}`;
+  // Moderation: the monitor is a super-admin's, and a super-admin may delete any message.
+  if (!msg.deleted && msg.seq !== undefined && msg.tournamentId) meta.appendChild(monitorDeleteControl(msg));
 
   row.appendChild(bubble);
   row.appendChild(meta);

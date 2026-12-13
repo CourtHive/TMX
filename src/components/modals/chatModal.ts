@@ -1,17 +1,30 @@
 /**
  * Tournament chat panel.
  * Floating panel (not a modal) so the user can keep it open while working.
+ *
+ * Under an own message: ✓ Sent once AMS stored it, then "Read by N" with the readers' names on hover; a message one may
+ * delete (one's own; a super-admin, any) offers Delete, and a deleted one reads "Message deleted"
+ * (Mentat/planning/CHAT_READ_RECEIPTS_AND_DELETION.md).
  */
+import { confirmModal } from 'components/modals/baseModal/baseModal';
+import { saveReadReceipts } from 'services/chat/amsChatTransport';
+import { tmxToast } from 'services/notifications/tmxToast';
 import { t } from 'i18n';
 import {
+  canDelete,
+  deleteMessage,
   getMessages,
   getOnlineCount,
+  getReadReceipts,
   onChatUpdate,
+  readersOf,
   retryMessage,
   sendMessage,
   setChatModalOpen,
   type ChatMessage,
 } from 'services/chat/chatService';
+
+const DELETE_LABEL = 'chat.delete';
 
 const PANEL_ID = 'chatPanel';
 const PANEL_WIDTH = 340;
@@ -59,7 +72,8 @@ function clampPosition(pos: PanelPosition): PanelPosition {
 }
 
 /**
- * Delivery state on an own message: \u23f1 sending, \u2713 delivered, \u26a0 not delivered. A failed message's mark
+ * Delivery state on an own message: \u23f1 sending, \u2713 sent (AMS stored it; who read it is the read mark), \u26a0 not
+ * delivered. A failed message's mark
  * names the reason (the server's refusal, or the transport's, e.g. `HTTP 405`) and resends it on click or Enter.
  */
 function deliveryMark(msg: ChatMessage): HTMLElement {
@@ -71,7 +85,7 @@ function deliveryMark(msg: ChatMessage): HTMLElement {
   }
   if (msg.deliveryState === 'accepted') {
     mark.textContent = ' \u00b7 \u2713';
-    mark.title = t('chat.delivered');
+    mark.title = t('chat.sent');
     return mark;
   }
   const reason = msg.deliveryError ? `: ${msg.deliveryError}` : '';
@@ -89,6 +103,67 @@ function deliveryMark(msg: ChatMessage): HTMLElement {
     }
   });
   return mark;
+}
+
+/** "Read by N" under an own message, the readers' names on hover; nothing until someone else has read it. */
+function readMark(msg: ChatMessage): HTMLElement | undefined {
+  const names = readersOf(msg);
+  if (!names.length) return undefined;
+  const mark = document.createElement('span');
+  mark.className = 'chat-read-mark';
+  mark.textContent = ` \u00b7 ${t('chat.readBy', { count: names.length })}`;
+  mark.title = names.join(', ');
+  mark.style.cssText = 'cursor: default; text-decoration: underline dotted;';
+  return mark;
+}
+
+/** Delete, with a confirmation: its text is erased for everyone. */
+function deleteControl(msg: ChatMessage): HTMLElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chat-delete';
+  button.title = t(DELETE_LABEL);
+  button.setAttribute('aria-label', t(DELETE_LABEL));
+  button.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
+  button.style.cssText =
+    'background: none; border: none; padding: 0 0 0 6px; cursor: pointer; color: inherit; font-size: 0.7rem;';
+  button.onclick = () =>
+    confirmModal({
+      title: t(DELETE_LABEL),
+      query: t('chat.deleteConfirm'),
+      okIntent: 'is-danger',
+      okAction: () => {
+        if (msg.seq === undefined) return;
+        void deleteMessage(msg.seq).then((ok) => {
+          if (!ok) tmxToast({ message: t('chat.deleteFailed'), intent: 'is-danger' });
+        });
+      },
+    });
+  return button;
+}
+
+/** The user's choice to send read receipts, saved to AMS; reverts when it could not be saved. */
+function readReceiptsToggle(): HTMLElement {
+  const label = document.createElement('label');
+  label.className = 'chat-read-receipts';
+  label.title = t('chat.readReceiptsHint');
+  label.style.cssText =
+    'display: flex; align-items: center; gap: 6px; padding: 4px 10px 0; font-size: 0.72rem; color: var(--chc-text-secondary, #6b7280); cursor: pointer; user-select: none;';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = getReadReceipts();
+  box.onchange = () => {
+    const wanted = box.checked;
+    void saveReadReceipts(wanted).then((saved) => {
+      if (saved) return;
+      box.checked = !wanted;
+      tmxToast({ message: t('chat.readReceiptsFailed'), intent: 'is-danger' });
+    });
+  };
+  const text = document.createElement('span');
+  text.textContent = t('chat.readReceipts');
+  label.append(box, text);
+  return label;
 }
 
 export function openChatModal(): void {
@@ -135,14 +210,24 @@ export function openChatModal(): void {
         'word-break: break-word',
         'font-size: 0.9rem',
       ].join('; ');
-      bubble.textContent = msg.message;
+      if (msg.deleted) {
+        bubble.textContent = t('chat.deleted');
+        bubble.classList.add('chat-deleted');
+        bubble.style.fontStyle = 'italic';
+        bubble.style.opacity = '0.7';
+      } else {
+        bubble.textContent = msg.message;
+      }
 
       const meta = document.createElement('div');
       meta.style.cssText =
         'font-size: 0.7rem; color: var(--chc-text-secondary, #888); margin-top: 2px; padding: 0 4px;';
       const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       meta.textContent = msg.isOwn ? time : `${msg.userName} \u00b7 ${time}`;
-      if (msg.isOwn && msg.deliveryState) meta.appendChild(deliveryMark(msg));
+      if (msg.isOwn && msg.deliveryState && !msg.deleted) meta.appendChild(deliveryMark(msg));
+      const read = readMark(msg);
+      if (read) meta.appendChild(read);
+      if (canDelete(msg)) meta.appendChild(deleteControl(msg));
       row.appendChild(bubble);
       row.appendChild(meta);
       messagesContainer.appendChild(row);
@@ -283,15 +368,20 @@ export function openChatModal(): void {
 
   inputRow.appendChild(input);
   inputRow.appendChild(sendBtn);
+  const receipts = readReceiptsToggle();
+  panel.appendChild(receipts);
   panel.appendChild(inputRow);
 
   document.body.appendChild(panel);
 
   renderMessages();
   renderPresence();
+  const receiptsBox = receipts.querySelector('input') as HTMLInputElement;
   unsubscribe = onChatUpdate(() => {
     renderMessages();
     renderPresence();
+    // AMS's answer to the preferences load may arrive after the panel opened
+    receiptsBox.checked = getReadReceipts();
   });
   requestAnimationFrame(() => input.focus());
 }
