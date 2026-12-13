@@ -41,9 +41,13 @@ test.describe('packaged application', () => {
     userData = freshUserDataDir();
     packaged = await launchPackagedOverCdp(executablePath!, userData.path);
     window = packaged.page;
-    // The renderer is served from app://tmx: a missing asset is a 404 RESPONSE from the protocol
-    // handler, not a failed request, so both are tracked. The page may have loaded before CDP
-    // attached, so reload once the listeners are in place.
+    // The renderer is served from app://tmx: a file missing from the package fails the request
+    // (`net::ERR_UNEXPECTED`, the handler's fetch rejects), and a path outside `dist/` is a 404
+    // RESPONSE from the handler, so both are tracked. The page may have loaded before CDP
+    // attached, so reload once the listeners are in place — but only after the first load has
+    // finished: reloading a page still loading cancels its in-flight requests, and the listeners
+    // record that cancellation (`index-*.js net::ERR_ABORTED`) as an asset the package lacks.
+    await window.waitForLoadState('load');
     window.on('requestfailed', (request) => {
       const url = request.url();
       if (url.startsWith('app://')) failedFileRequests.push(`${url} (${request.failure()?.errorText})`);
