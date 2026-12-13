@@ -1,4 +1,5 @@
 import { initDevBridge, resetState } from '../helpers/dev-bridge';
+import { useClassicGridCells } from '../helpers/gridCells';
 import { test, expect } from '@playwright/test';
 import { todayLocal } from '../helpers/dates';
 
@@ -9,6 +10,7 @@ test('the live grid supplies compact labels and full descriptions for every sche
   await page.goto('/#/tournaments');
   await initDevBridge(page);
   await resetState(page);
+  await useClassicGridCells(page);
   const matches = await page.evaluate(
     async ({ id, date }) => {
       dev.factory.mocksEngine.generateTournamentRecord({

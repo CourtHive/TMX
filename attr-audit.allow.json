@@ -5,6 +5,7 @@
   "bookings",
   "clone",
   "codes",
+  "containers",
   "delivery",
   "disable",
   "drawsCount",
@@ -14,6 +15,7 @@
   "generate",
   "getTournamentIds",
   "light",
+  "matchUpTypes",
   "ratingTypes",
   "records",
   "route",
@@ -26,6 +28,7 @@
   "tabindex",
   "targets",
   "tieformats",
+  "tiles",
   "timeItem",
   "timeStamp",
   "timeZones"

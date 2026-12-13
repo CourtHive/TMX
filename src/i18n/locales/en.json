@@ -400,7 +400,17 @@
     "time24": "24 Hour Clock",
     "draworderscores": "Scores in Draw Order",
     "schedulecompleted": "Schedule Completed Matches",
-    "courtidentifiers": "court identifiers"
+    "courtidentifiers": "court identifiers",
+    "versions": {
+      "label": "Versions",
+      "serverFactory": "server competition-factory",
+      "unavailable": "unavailable",
+      "mismatch": "The server runs a different competition-factory version from this page",
+      "browser": "Browser",
+      "copy": "Copy versions",
+      "copied": "Versions copied",
+      "copyFailed": "Could not copy the versions"
+    }
   },
   "system": {
     "title": "System",
@@ -1076,6 +1086,8 @@
     "scheduledTitle": "Scheduled MatchUps",
     "scheduledCount_one": "{{count}} scheduled",
     "scheduledCount_other": "{{count}} scheduled",
+    "pastTimeCount_one": "{{count}} past time",
+    "pastTimeCount_other": "{{count}} past time",
     "filterMatchUps": "Filter matchUps",
     "collapseAllGroups": "Collapse all groups",
     "expandAllGroups": "Expand all groups",
@@ -1156,6 +1168,21 @@
     "startOnDropPrompt": "You dropped a match onto the Now strip. Start matches automatically whenever they are dropped onto Now from now on? You can change this any time with the start-on-drop toggle in the schedule header.",
     "unscheduleAllTitle": "Unschedule all?",
     "unscheduleAllConfirm": "Remove the date, time and court for {{count}} match(es)? They return to the unscheduled catalog; their results are untouched.",
+    "cell": {
+      "final": "Final",
+      "retired": "Ret.",
+      "defaulted": "Def.",
+      "walkover": "W/O",
+      "doubleWalkover": "D. W/O",
+      "abandoned": "Abandoned",
+      "cancelled": "Cancelled",
+      "live": "Live",
+      "called": "Called",
+      "waiting": "Waiting",
+      "tbd": "TBD",
+      "bye": "BYE",
+      "winner": "winner"
+    },
     "card": {
       "rest": {
         "onCourt": "on court",
@@ -1175,7 +1202,8 @@
       "time": {
         "ok": "This time looks achievable.",
         "warn": "This time is at risk:",
-        "alert": "This time cannot be met:"
+        "alert": "This time cannot be met:",
+        "late": "Scheduled {{time}}, {{duration}} ago."
       }
     },
     "inspector": {
@@ -2459,6 +2487,8 @@
     "updatedParticipants": "Updated {{count}} existing participant(s)",
     "addedTeamParticipants": "Generated {{count}} team participant(s) from the team column",
     "addedEventEntries": "Entered {{entries}} into {{events}} event(s)",
+    "importIdentityCollision": "Import stopped at data row {{row}} because more than one player could match the same ID. Check the identifier column and retry.",
+    "importTeamSaveFailed": "The individuals are saved, but the teams could not be saved. Retry the import to finish creating the teams.",
     "noNewParticipants": "No new participants found",
     "tmxClassicNotConverted": "TMX Classic file not converted",
     "calendarReceived": "Calendar Received",
@@ -4028,6 +4058,13 @@
     "minWidthHint": "Minimum court column width — cells grow wider when there is room",
     "conflictsWith": " conflicts with ",
     "minRowsHint": "Minimum number of time rows in the schedule grid",
+    "cellLayout": "Cells",
+    "cellLayoutHint": "How each matchUp is drawn in the grid. Auto uses Tiles up to 10 courts and Classic above that.",
+    "cellLayoutAuto": "Auto",
+    "cellLayoutTiles": "Tiles",
+    "cellLayoutCards": "Cards",
+    "cellLayoutDraw": "Draw",
+    "cellLayoutClassic": "Classic",
     "issuesTitle": "Scheduling Issues ({{total}})",
     "issuesWithErrors": "Scheduling issues — at least one is an error",
     "issuesWarningsOnly": "Scheduling issues — warnings only, no errors",

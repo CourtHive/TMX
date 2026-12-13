@@ -31,6 +31,7 @@ import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledC
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
+import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
 import { foldMethodsIntoScenario } from 'services/scheduleScenarios/planMutations';
@@ -38,6 +39,7 @@ import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusa
 import { getActiveRegistrationNamesByCourtId } from './practiceRegistrationStrip';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
+import * as cellLayouts from 'services/schedulePreferences/userCellLayout';
 import { printCourtMatchUpCards } from 'components/modals/printCourtCards';
 import { buildGridActionBar, type GridActionBar } from './gridActionBar';
 import { isRunningDesk } from 'services/authentication/isRunningDesk';
@@ -70,6 +72,8 @@ import {
   filterMatchUpCatalog,
   computeBaseRoundByEvent,
   groupMatchUpCatalog,
+  setCardTimeLate,
+  sharedGender,
   isCompletedStatus,
   buildActiveStripPanel,
   buildMatchUpCard,
@@ -84,6 +88,7 @@ import {
 } from 'courthive-components';
 import type {
   CatalogReorderChange,
+  ScheduleCellLayout,
   SchedulePageConfig,
   SchedulePageControl,
   CatalogMatchUpItem,
@@ -212,6 +217,8 @@ const PLACEMENT_BOTTOM_START = 'bottom-start';
 // adjustable from the footer stepper, NOT a constant.
 const GRID_TIME_COL_WIDTH_PX = 50;
 const STRIP_CELL_HEIGHT_PX = 80;
+/** The space between cells in a fixed layout. The grid and the Now strip must agree, or their columns part. */
+const FIXED_LAYOUT_GAP_PX = 8;
 
 let activeControl: SchedulePageControl | null = null;
 let currentDate = '';
@@ -298,10 +305,23 @@ let currentRefresh: (() => void) | null = null;
 let activeStrip: ActiveStripPanel | null = null;
 let activeStripUnsubscribe: (() => void) | null = null;
 let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
+/**
+ * The layout the grid was last drawn in. The Now strip and the action bar, which are built after it and
+ * have no court count of their own to hand, read it so all three agree.
+ */
+let latestCellLayout: ScheduleCellLayout = 'classic';
+let stripHeightObserver: ResizeObserver | null = null;
+/** A fixed-layout cell's floor: three lines of larger type and its padding. */
+const LAYOUT_CELL_MIN_HEIGHT = '6.5rem';
+/** Lateness is a minutes quantity; the same cadence as the strip and the rest badges. */
+const LATENESS_REFRESH_MS = 30_000;
 // a moved competition clock refreshes the strip at once, not on the next 30s tick
 let activeStripClockUnsubscribe: (() => void) | null = null;
 // matchUps the last auto-call pass held back only for their time; calling one next is time-triggered
 let awaitingAutoCall = new Set<string>();
+// Calls in flight or just answered. Module-scoped, not reset with the grid: an answer can arrive after the grid it
+// was sent from has been torn down and rebuilt, and the new grid must not send the same call meanwhile.
+const autoCallGuard = createAutoCallGuard();
 // Per-court record of which matchUp currently occupies the "Now" strip cell.
 let catalogStateUnsubscribe: (() => void) | null = null;
 
@@ -337,6 +357,7 @@ import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
+import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
@@ -411,6 +432,14 @@ function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void
   const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
   const crowdBadge = createCrowdBadgeFor(matchUpId);
   if (!isLive && !crowdBadge) return;
+
+  // A fixed layout already says "Live" (its status word, and its fill); only the crowd badge is new
+  // information, and it goes on the cell's bottom line.
+  const foot = cellContent.querySelector<HTMLElement>('.spl-gc-foot');
+  if (foot) {
+    if (crowdBadge) foot.append(crowdBadge);
+    return;
+  }
 
   let scoreLine = cellContent.querySelector<HTMLElement>('.spl-grid-cell__score');
   if (!scoreLine) {
@@ -510,7 +539,9 @@ export function renderGridView(
         const cellData = matchUp.payload as any;
         if (!cellData) return null;
         // `payload` already carries any live score (buildActiveStripData), so the cell shows it with LIVE.
-        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), getScheduleCellConfig());
+        // The strip draws the grid's layout in its compact form: the strip's own badge states the status.
+        const stripConfig = getScheduleCellConfig(latestCellLayout, true);
+        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripConfig);
         // The strip is where the call-to-court gesture happens, so the check-in state has to be
         // legible HERE and not only back on the catalog card. Never gated by the prompt mode:
         // `off` means "do not interrupt me", not "show me nothing".
@@ -802,11 +833,23 @@ export function renderGridView(
   const actionBar = buildGridActionBar({
     issues,
     bulkMode: options?.bulkMode ?? false,
-    minCourtWidth: readUserMinCourtWidth(),
+    // In a fixed layout the stepper starts from that layout's floor, so every step it offers does something.
+    minCourtWidth: cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth()),
+    minCourtWidthFloor: cellLayouts.layoutMinCourtWidth(latestCellLayout, 0),
     footerControls: options?.footerControls,
     onMinCourtWidthChange: (width) => {
       writeUserMinCourtWidth(width);
       refresh();
+    },
+    cellLayout: cellLayouts.readUserCellLayout(),
+    onCellLayoutChange: (choice) => {
+      cellLayouts.writeUserCellLayout(choice);
+      // The redraw resolves the new layout; the stepper then takes that layout's floor.
+      refresh();
+      gridActionBar?.setMinCourtWidth(
+        cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth()),
+        cellLayouts.layoutMinCourtWidth(latestCellLayout, 0),
+      );
     },
     onBulkModeChange: options?.onBulkModeChange ?? (() => undefined),
     onClearSchedule: options?.onClearSchedule,
@@ -875,15 +918,33 @@ export function renderGridView(
   // push the initial data snapshot now that the activeControl exists. We also
   // sync the --strip-offset CSS var on the wrapper so the grid's sticky column
   // headers stick BELOW the strip when it's visible, and at top:0 when hidden.
-  const syncStripOffset = (visible: boolean) => {
-    gridWrapper.style.setProperty('--strip-offset', visible ? `${STRIP_CELL_HEIGHT_PX + 2}px` : '0px');
+  // Measured, not assumed: a fixed-layout strip cell is taller than the classic one, and both grow
+  // with the font size setting.
+  //
+  // The height comes from the ResizeObserver's entry, never from reading `offsetHeight` here: the store emits
+  // after every mutation, right after the DOM was changed, and that read forced a synchronous layout of the whole
+  // grid on each one (about a tenth of a Call to court's main-thread time on the Boca-sized grid, 2026-12-13).
+  const stripElement = activeStrip.element;
+  let stripHeight = 0;
+  let stripVisible = false;
+  const syncStripOffset = () => {
+    // before the observer's first measurement, the classic cell's height stands in
+    const height = stripHeight || STRIP_CELL_HEIGHT_PX + 2;
+    gridWrapper.style.setProperty('--strip-offset', stripVisible ? `${height}px` : '0px');
   };
+  stripHeightObserver?.disconnect();
+  stripHeightObserver = new ResizeObserver((entries) => {
+    // rounded as offsetHeight is, so the headers land on the same whole pixel they always did
+    stripHeight = Math.round(entries.at(-1)?.borderBoxSize?.[0]?.blockSize ?? 0);
+    syncStripOffset();
+  });
+  stripHeightObserver.observe(stripElement);
   // The "Now" strip is only meaningful today — force it hidden on any other date,
   // regardless of the user's visibility preference.
   const applyStripVisibility = (nextState: any) => {
-    const visible = !!nextState.activeStripVisible && scheduledDate === todayIso();
-    activeStrip?.update({ ...nextState, activeStripVisible: visible });
-    syncStripOffset(visible);
+    stripVisible = !!nextState.activeStripVisible && scheduledDate === todayIso();
+    activeStrip?.update({ ...nextState, activeStripVisible: stripVisible });
+    syncStripOffset();
   };
   activeStripUnsubscribe = activeControl.getStore().subscribe((nextState) => {
     applyStripVisibility(nextState);
@@ -965,6 +1026,7 @@ function holdDock(): void {
 let disposePresentationActions: (() => void) | null = null;
 let disposeCatalogPopover: (() => void) | null = null;
 let disposeScheduledReorder: (() => void) | null = null;
+let disposeScheduledLateness: (() => void) | null = null;
 
 function injectSidebarControls(container: HTMLElement, refresh: () => void, showInspector: HTMLButtonElement): void {
   const layout = container.querySelector('.spl-layout') as HTMLElement;
@@ -1461,6 +1523,43 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     unschedBadge.textContent = String(unscheduledCount);
   }
 
+  // ── Lateness: a scheduled time that has passed with the matchUp still waiting ──
+  // The rule is `scheduledTimeLate.ts`. The cards age in place on a ticker rather than by rebuilding
+  // the panel: a rebuild cancels a drag in progress and re-grades readiness and rest for every card.
+
+  /** The matchUps behind the listed cards (after search and filters), by id, as last rendered. */
+  let lateSources = new Map<string, any>();
+  let scheduledListedCount = 0;
+
+  /** Not in Plan mode: a plan's times are a projection, and nobody is waiting on a projection. */
+  const lateFor = (matchUpId: string, now: Date, timeZone?: string) =>
+    planContext ? undefined : scheduledTimeLate(lateSources.get(matchUpId), now, timeZone);
+
+  /** "{N} scheduled", then "{N} past time" when any listed matchUp is late — collapsed groups included. */
+  function paintScheduledMeta(now: Date, timeZone?: string): void {
+    let late = 0;
+    for (const matchUpId of lateSources.keys()) if (lateFor(matchUpId, now, timeZone)) late += 1;
+    const parts = [t('schedule.scheduledCount', { count: scheduledListedCount })];
+    if (late) parts.push(t('schedule.pastTimeCount', { count: late }));
+    scheduledMeta.textContent = parts.join(' · ');
+  }
+
+  function refreshScheduledLateness(): void {
+    if (!sidebarVisible || !lateSources.size) return;
+    const { now, timeZone } = lateClock();
+    for (const card of scheduledCardsContainer.querySelectorAll<HTMLElement>('.spl-matchup-card[data-match-up-id]'))
+      setCardTimeLate(card, lateFor(card.dataset.matchUpId ?? '', now, timeZone));
+    paintScheduledMeta(now, timeZone);
+  }
+
+  disposeScheduledLateness?.();
+  const latenessTicker = setInterval(refreshScheduledLateness, LATENESS_REFRESH_MS);
+  const latenessClockUnsubscribe = onCompetitionClockChange(refreshScheduledLateness);
+  disposeScheduledLateness = () => {
+    clearInterval(latenessTicker);
+    latenessClockUnsubscribe();
+  };
+
   function updateScheduledPanel(): void {
     reconcileScheduledSelections();
     // Hidden with the sidebar: built when it is shown again (`onSidebarShown`).
@@ -1509,7 +1608,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // Match the unscheduled catalog meta line ("{N} unscheduled") on the
     // Scheduled side so the panel header carries the same shape and the
     // count reflects the active search + filter.
-    scheduledMeta.textContent = t('schedule.scheduledCount', { count: filtered.length });
+    const listed = new Set(filtered.map((item) => item.matchUpId));
+    lateSources = new Map(scheduled.filter((m: any) => listed.has(m.matchUpId)).map((m: any) => [m.matchUpId, m]));
+    scheduledListedCount = filtered.length;
+    const { now, timeZone } = lateClock();
+    paintScheduledMeta(now, timeZone);
     // Reset first: the two early returns below draw no groups, and the button must not offer to act on
     // the groups of a previous render.
     scheduledVisibleGroupKeys = [];
@@ -1561,7 +1664,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
       chevron.textContent = isCollapsed ? '▶' : '▼';
 
       const ghLabel = document.createElement('span');
+      ghLabel.className = 'sp-group-label';
       ghLabel.textContent = `${gk} (${groupItems.length})`;
+      // A group holding one gender takes its colour, as the unscheduled catalog's headers do.
+      const groupGender = sharedGender(groupItems);
+      if (groupGender) gh.dataset.gender = groupGender;
 
       gh.appendChild(chevron);
       gh.appendChild(ghLabel);
@@ -1600,6 +1707,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
             roundOffset,
             timeStatus: time?.status,
             timeTitle: time?.title,
+            timeLate: lateFor(item.matchUpId, now, timeZone),
             relatedMatchUpIds: (m) => relatedFor(m.matchUpId, currentDate),
             // Same hook as the catalog. The Scheduled panel builds its cards
             // directly rather than through the component's catalog, so the
@@ -1870,6 +1978,10 @@ export function destroyGridView(): void {
   disposeCatalogPopover = null;
   disposeScheduledReorder?.();
   disposeScheduledReorder = null;
+  disposeScheduledLateness?.();
+  disposeScheduledLateness = null;
+  stripHeightObserver?.disconnect();
+  stripHeightObserver = null;
   if (activeStripUnsubscribe) {
     activeStripUnsubscribe();
     activeStripUnsubscribe = null;
@@ -1982,12 +2094,15 @@ export function getGridBulkMode(): boolean {
 }
 
 const SEARCH_HIGHLIGHT_CLASS = 'sch2-search-highlight';
+const LAYOUT_SEARCH_CLASS = 'spl-cell--search-match';
 
 function ensureSearchHighlightStyle(): void {
   if (document.getElementById('sch2-search-style')) return;
   const style = document.createElement('style');
   style.id = 'sch2-search-style';
-  style.textContent = `.${SEARCH_HIGHLIGHT_CLASS} { outline: 2px solid var(--tmx-container-warning); outline-offset: -2px; background: color-mix(in srgb, var(--tmx-container-warning) 15%, transparent) !important; }`;
+  // A fixed-layout cell takes courthive-components' own search-match style instead (LAYOUT_SEARCH_CLASS):
+  // this translucent fill would replace a filled cell's background and leave its light text unreadable.
+  style.textContent = `.${SEARCH_HIGHLIGHT_CLASS}:not(.spl-grid-cell--layout) { outline: 2px solid var(--tmx-container-warning); outline-offset: -2px; background: color-mix(in srgb, var(--tmx-container-warning) 15%, transparent) !important; }`;
   document.head.appendChild(style);
 }
 
@@ -2038,7 +2153,7 @@ export function searchGridCells(text: string): void {
 
   // Remove previous highlights
   const prev = gridRootElement.querySelectorAll(`.${SEARCH_HIGHLIGHT_CLASS}`);
-  for (const el of prev) el.classList.remove(SEARCH_HIGHLIGHT_CLASS);
+  for (const el of prev) el.classList.remove(SEARCH_HIGHLIGHT_CLASS, LAYOUT_SEARCH_CLASS);
 
   const needle = searchNormalize(text);
   if (!needle) return;
@@ -2053,6 +2168,7 @@ export function searchGridCells(text: string): void {
     const matched = (!!matchUpId && identityMatches.has(matchUpId)) || cellSearchText(el).includes(needle);
     if (matched) {
       el.classList.add(SEARCH_HIGHLIGHT_CLASS);
+      if (el.classList.contains('spl-grid-cell--layout')) el.classList.add(LAYOUT_SEARCH_CLASS);
       firstMatch ??= el;
     }
   }
@@ -2105,9 +2221,19 @@ function showStaleDrawBanner(droppedCount: number): void {
  * In immediate mode: sends via mutationRequest (server + local).
  * In bulk mode: runs locally on competitionEngine, queues for batch send.
  */
-function executeMethods(methods: any[], onRefresh: () => void): void {
+/**
+ * `onSettled` runs exactly once, on every path, when the methods have been answered, refused, staged or dropped,
+ * and before the refresh that follows: a caller tracking what it sent (the auto-call guard) sees the outcome first.
+ */
+function executeMethods(methods: any[], onRefresh: () => void, onSettled?: () => void): void {
+  let pendingSettle = onSettled;
+  const settled = () => {
+    const settle = pendingSettle;
+    pendingSettle = undefined;
+    settle?.();
+  };
   // Every grid placement funnels through here: none may land on a court not in use on its date.
-  if (refuseDisabledPlacement(methods, currentDate)) return;
+  if (refuseDisabledPlacement(methods, currentDate)) return settled();
   // A placement on a day its event does not play lands, with a warning (never refused).
   warnInactiveEventDates(methods);
   // Plan mode: a drop edits the SCENARIO, never the official schedule. Fold the
@@ -2118,13 +2244,16 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
     const { scenarioId, tournamentId } = planContext;
     const current = listScheduleScenarios(tournamentId).find((s: any) => s.scenarioId === scenarioId);
     const placements = foldMethodsIntoScenario(current?.placements ?? [], methods, tournamentId);
-    void updateScheduleScenario(tournamentId, scenarioId, { placements }).then((result: any) => {
-      if (result?.error) {
-        scheduleToast({ message: t('schedule.plan.updateFailed'), intent: INTENT_DANGER });
-        return;
-      }
-      onRefresh();
-    });
+    void updateScheduleScenario(tournamentId, scenarioId, { placements })
+      .then((result: any) => {
+        settled();
+        if (result?.error) {
+          scheduleToast({ message: t('schedule.plan.updateFailed'), intent: INTENT_DANGER });
+          return;
+        }
+        onRefresh();
+      })
+      .finally(settled);
     return;
   }
   if (!bulkMode) {
@@ -2139,6 +2268,7 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
         }),
         intent: INTENT_WARNING,
       });
+      settled();
       invalidateMatchUpCaches();
       onRefresh();
       return;
@@ -2156,10 +2286,11 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
               intent: INTENT_DANGER,
             });
         }
-        // Factory state just changed — drop matchUp caches so the refresh
-        // re-fetches against the new truth. dateRange/tournamentInfo are
-        // page-scoped and survive mutations.
-        invalidateMatchUpCaches();
+        settled();
+        // No cache drop here: mutationRequest notifies the moment the engine changes (engineExecution), and
+        // schedule2DataCache drops itself then. Everything read since is post-mutation truth, including the
+        // date selector's recompute that refilled the matchUp cache; dropping it again made every mutation
+        // hydrate the whole tournament twice. A refused mutation left the engine as it was.
         onRefresh();
       },
     });
@@ -2169,6 +2300,7 @@ function executeMethods(methods: any[], onRefresh: () => void): void {
   // Bulk mode: execute locally for visual feedback
   const ids = competitionEngine.getTournamentIds().tournamentIds;
   const result = bulkDraft.stage(methods, competitionEngine, captureTournamentOperation(ids));
+  settled();
   if (result?.error) {
     console.error('[schedule2] local execution error', result);
     scheduleToast({ message: playedOrderRefusalMessage(result) ?? t('gridView.localFailed'), intent: INTENT_DANGER });
@@ -2352,6 +2484,26 @@ function applyScheduleLockDecoration(cellContent: HTMLElement, cellData: any): v
   cellContent.title = reason ? t('schedule.lockedWithReason', { reason }) : t('schedule.lockedTip');
 }
 
+/**
+ * What every cell of a row shares for a layout: the config, the wrapper's style, and the cell data
+ * mapper. One reading of the clock serves the row; lateness is printed by the fixed layouts only, and
+ * never in Plan mode, where the times are a projection.
+ */
+function rowCellContext(layout: ScheduleCellLayout) {
+  const fixedLayout = layout !== 'classic';
+  const { now, timeZone } = lateClock();
+  const cellDataFor = (cellData: any) => {
+    const mapped = mapMatchUpToCellData(withLiveScore(cellData || {}, liveScoreFor));
+    const timeLate = fixedLayout && !planContext ? scheduledTimeLate(cellData, now, timeZone) : undefined;
+    return timeLate ? { ...mapped, timeLate } : mapped;
+  };
+  return {
+    cellConfig: getScheduleCellConfig(layout),
+    wrapperStyle: fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px; font-size: 0.6875rem;',
+    cellDataFor,
+  };
+}
+
 function buildRowCourtCells(params: {
   grid: HTMLElement;
   row: any;
@@ -2362,8 +2514,10 @@ function buildRowCourtCells(params: {
   allRows: any[];
   callbacks: GridCallbacks;
   disabledIds: Set<string>;
+  layout: ScheduleCellLayout;
 }): void {
   const { grid, row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, callbacks, disabledIds } = params;
+  const { cellConfig, cellDataFor, wrapperStyle } = rowCellContext(params.layout);
   for (const visibleCourt of visibleCourts) {
     if (!row) {
       const emptyCell = document.createElement('div');
@@ -2390,15 +2544,12 @@ function buildRowCourtCells(params: {
             reservation: cellData.reservation,
             schedule: cellData.schedule,
           },
-          getScheduleCellConfig(),
+          cellConfig,
         )
-      : buildScheduleGridCell(
-          mapMatchUpToCellData(withLiveScore(cellData || {}, liveScoreFor)),
-          getScheduleCellConfig(),
-        );
+      : buildScheduleGridCell(cellDataFor(cellData), cellConfig);
 
     const cell = document.createElement('div');
-    cell.style.cssText = 'min-height: 60px; font-size: 0.6875rem;';
+    cell.style.cssText = wrapperStyle;
     cell.setAttribute(DATA_COURT_ID, courtId);
     cell.setAttribute(DATA_VENUE_ID, venueId);
     cell.setAttribute(DATA_COURT_ORDER, String(courtOrder));
@@ -2867,7 +3018,6 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // density once anyone has nudged the Rows stepper in the header.
     const extensionMinRows = readScheduleDisplayConfig().minCourtGridRows;
     const minCourtGridRows = extensionMinRows ?? DEFAULT_MIN_COURT_GRID_ROWS;
-    const MIN_COURT_WIDTH = readUserMinCourtWidth();
     const scheduleResult = getScheduleGridData(date, { minCourtGridRows });
 
     // Shallow-clone each row so the reserved-cell injection below never mutates the CACHED schedule
@@ -2904,6 +3054,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     }
     const courtsData = visibleCourts.map((vc) => vc.court);
     const courtCount = courtsData.length;
+    // The cell layout follows the courts on screen unless the user has chosen one; a fixed layout
+    // needs wider columns than the classic cell, and draws its own cards in place of ruled lines.
+    const layout = cellLayouts.resolveCellLayout(courtCount);
+    latestCellLayout = layout;
+    const fixedLayout = layout !== 'classic';
+    const MIN_COURT_WIDTH = cellLayouts.layoutMinCourtWidth(layout, readUserMinCourtWidth());
 
     // Calculate placeholder columns to fill remaining space (always at least 1 for "Add venue")
     const emptyCalc = MINIMUM_SCHEDULE_COLUMNS - courtCount;
@@ -2914,10 +3070,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     const displayRows = rows.length || MIN_PLACEHOLDER_ROWS;
 
     const grid = document.createElement('div');
+    grid.dataset.cellLayout = layout;
     grid.style.cssText = [
       'display: grid',
-      'gap: 1px',
-      'background: var(--sp-line, #e5e7eb)',
+      // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
+      fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
+      fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
       `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
@@ -2953,7 +3111,10 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'justify-content: center',
     ].join('; ');
 
-    const EMPTY_CELL = 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
+    // A placeholder column has no court: in a fixed layout it is bare ground, so only real slots are drawn.
+    const EMPTY_CELL = fixedLayout
+      ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};`
+      : 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
 
     const onVisibilityChanged = () => {
       destroyVisibilityTip();
@@ -3012,6 +3173,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
         allRows: rows,
         callbacks,
         disabledIds,
+        layout,
       });
 
       // Placeholder cells for empty columns
@@ -3225,7 +3387,9 @@ function buildActiveStripData(date: string): ActiveStripPanelData {
   const emptyCalc = MINIMUM_SCHEDULE_COLUMNS - courtCount;
   const emptyCount = emptyCalc <= 0 ? 1 : emptyCalc;
   const totalColumns = courtCount + emptyCount;
-  const minCourtWidthPx = readUserMinCourtWidth();
+  // The same floor the grid below uses, so the strip's columns stay over the grid's.
+  latestCellLayout = cellLayouts.resolveCellLayout(courtCount);
+  const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth());
   const gridTemplateColumns = `${GRID_TIME_COL_WIDTH_PX}px repeat(${totalColumns}, minmax(${minCourtWidthPx}px, 1fr))`;
   const minWidth = `${GRID_TIME_COL_WIDTH_PX + totalColumns * minCourtWidthPx}px`;
 
@@ -3394,6 +3558,8 @@ function refreshActiveStrip(date: string): void {
   const data = buildActiveStripData(date);
   latestStripData = data;
   activeStrip?.setData(data);
+  // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
+  if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
   // "Now" only means something today: never auto-call on another date.
   if (date === todayIso()) runAutoCallPass(data.grid.columns, date);
 }
@@ -3421,9 +3587,12 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
   const now = competitionNow();
   // Compared against `scheduledTime`, which is a venue wall clock — so "now"
   // has to be one too, or the desk auto-calls on the operator's clock.
-  const { calls, awaiting } = planAutoCalls(columns as any, venueClock(now));
+  const { calls: planned, awaiting } = planAutoCalls(columns as any, venueClock(now));
   const awaitedBefore = awaitingAutoCall;
   awaitingAutoCall = new Set(awaiting);
+  // The plan reads the local engine, which a server-first call reaches only when the server answers: without this,
+  // every refresh in that window sent the same call again (autoCallInFlight.ts).
+  const calls = autoCallGuard.admit(planned, Date.now());
   if (!calls.length) return;
 
   // A match the last pass held back for its time was called by the clock, not by its court freeing:
@@ -3437,7 +3606,9 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
       params: { matchUpId: call.matchUpId, drawId: call.drawId, calledAt: new Date(stampMs).toISOString() },
     };
   });
-  executeMethods(methods, currentRefresh);
+  const calledIds = calls.map((call) => call.matchUpId);
+  autoCallGuard.begin(calledIds, Date.now());
+  executeMethods(methods, currentRefresh, () => autoCallGuard.settle(calledIds, Date.now()));
 }
 
 /** Offer exactly the courts in the displayed grid. A block banner covers the Now slot even on an idle court. */

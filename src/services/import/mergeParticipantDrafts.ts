@@ -19,9 +19,8 @@
  *     and identifiers from the most-recent submission are typically what
  *     the user wants
  *
- * The merged draft does NOT carry a participantId — the caller is expected
- * to recompute it from `merged.participantName` after the merge so the ID
- * tracks the merged name, not whichever draft happened to be processed first.
+ * The caller resolves the merged draft's ID against mapped identifiers, legacy
+ * name-derived IDs and the tournament's retired-ID mappings.
  */
 
 // `teamAttributes` lives under `person.biographicalInformation` and the import
@@ -44,9 +43,7 @@ export function mergeParticipantDrafts(drafts: any[]): any {
 
   for (const draft of drafts) deepMergeInto(merged, draft);
 
-  // Drop the participantId carried over from the last draft so the caller is
-  // forced to recompute it from the merged participantName. Avoids subtle
-  // mismatches when the merged name differs from any individual draft's name.
+  // Group identity is resolved separately from field precedence.
   delete merged.participantId;
   return merged;
 }
