@@ -158,6 +158,16 @@ jobs:
         if: steps.scope.outputs.light != 'true'
         run: pnpm exec electron-builder --config electron-builder.json5 --dir
 
+      # Chromium's setuid sandbox helper must be owned by root with the setuid bit, as an install sets
+      # it; an unpacked --dir build does not, and the packaged app then aborts at launch ("The SUID
+      # sandbox helper binary was found, but is not configured correctly", SIGTRAP). Set it as an
+      # install would, so packaged-app.spec.ts runs the app sandboxed, as shipped, not --no-sandbox.
+      - name: Configure the packaged sandbox helper
+        if: steps.scope.outputs.light != 'true'
+        run: |
+          sudo chown root:root release/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 release/linux-unpacked/chrome-sandbox
+
       # Electron always opens a real window; there is no headless mode for the
       # app shell, so Linux CI needs a virtual framebuffer. TMX_E2E_REQUIRE_PACKAGE
       # makes packaged-app.spec.ts fail, not skip, if it cannot find the package.
