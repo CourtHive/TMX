@@ -18,7 +18,7 @@ export function factoryWriteError() {
   return undefined;
 }
 
-async function fetchServerFactoryVersion(base: string): Promise<string | undefined> {
+export async function fetchServerFactoryVersion(base: string): Promise<string | undefined> {
   const url = `${base}/factory/version`;
   try {
     const res = await serverFetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) });

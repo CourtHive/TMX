@@ -6,3 +6,9 @@ declare module 'virtual:tournament-schema-validator' {
   const validate: ValidateFunction;
   export default validate;
 }
+
+// Installed versions of the CourtHive libraries that export none of their own (`bundledLibraryVersions`, vite.shared.ts).
+declare module 'virtual:bundled-library-versions' {
+  const versions: Record<string, string>;
+  export default versions;
+}
