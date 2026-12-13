@@ -321,25 +321,29 @@ export async function loginAsProviderMember(
   options?: SyntheticLoginOptions,
 ): Promise<void> {
   await isolateUnlessLiveCfs(page, options);
-  await page.evaluate((pid: string) => {
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-    const payload = btoa(
-      JSON.stringify({
-        roles: ['client'],
-        sub: 'e2e-provider-member',
-        providerAssociations: [
-          {
-            providerId: pid,
-            providerRole: 'DIRECTOR',
-            organisationName: 'E2E Provider',
-            organisationAbbreviation: 'E2EP',
-          },
-        ],
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    );
-    localStorage.setItem('tmxToken', `${header}.${payload}.fake-signature`);
-  }, providerId);
+  await page.evaluate(
+    ({ pid, email }: { pid: string; email?: string }) => {
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+      const payload = btoa(
+        JSON.stringify({
+          roles: ['client'],
+          sub: 'e2e-provider-member',
+          ...(email && { email }),
+          providerAssociations: [
+            {
+              providerId: pid,
+              providerRole: 'DIRECTOR',
+              organisationName: 'E2E Provider',
+              organisationAbbreviation: 'E2EP',
+            },
+          ],
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        }),
+      );
+      localStorage.setItem('tmxToken', `${header}.${payload}.fake-signature`);
+    },
+    { pid: providerId, email: options?.email },
+  );
 }
 
 /**

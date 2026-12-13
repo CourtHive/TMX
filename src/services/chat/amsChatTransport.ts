@@ -13,12 +13,15 @@ import { serverFetch } from 'services/network/serverNetwork';
  *  - live       the relay's `/chat`, joined with a room token minted from AMS on every connect. A relay restart or a
  *               dropped link reconnects, re-mints, rejoins and reloads history: nothing sent meanwhile is lost.
  *  - presence   the relay's `chatPresence` for the joined room.
+ *  - reads      `POST {AMS}/chat/tournaments/:id/read { seq }`, and every reader's position with history and live as the
+ *               relay's `chatRead`; the user's choice at `GET`/`PUT {AMS}/chat/preferences`.
+ *  - delete     `DELETE {AMS}/chat/tournaments/:id/messages/:seq`, live as the relay's `chatDeleted` (room and monitor).
+ *               Both: Mentat/planning/CHAT_READ_RECEIPTS_AND_DELETION.md.
  *  - monitor    the super-admin view: `GET {AMS}/chat/monitor`, and the relay's admin feed on a monitor token.
  *
  * A caller AMS refuses (not a member of the tournament's provider, chat off) gets no token, so no live room; a send
  * still goes, and comes back rejected with the reason, which the panel shows on "⚠ Retry".
  */
-import { receiveAdminChatFeed, receiveAdminChatHistory, setAdminMonitorFns } from 'services/chat/adminChatService';
 import { toChatOutcome } from 'services/messaging/transport/httpCommands';
 import { authHeaders, getAmsBaseUrl } from 'services/apis/facilitiesApi';
 import { relaySocketTarget } from 'services/messaging/scoreRelay';
@@ -27,20 +30,32 @@ import type { Socket } from 'socket.io-client';
 import { createServerSocket } from 'services/network/serverNetwork';
 import { tools } from 'competition-factory';
 import {
+  receiveAdminChatDeleted,
+  receiveAdminChatFeed,
+  receiveAdminChatHistory,
+  setAdminMonitorFns,
+} from 'services/chat/adminChatService';
+import {
   receiveAccepted,
+  receiveDeleted,
   receiveHistory,
   receiveMessage,
+  receiveRead,
   receiveRejected,
+  setChatDeleteFn,
   setChatGapFn,
+  setChatReadFn,
   setChatSendFn,
   setOnlineCount,
+  setReadReceipts,
 } from 'services/chat/chatService';
 
 const slog = (...args: any[]) => debugConfig.get().socketLog && console.log(...args);
+const NO_RESPONSE = 'no response';
 
 type AmsAnswer = { status: number; data: any } | undefined;
 
-async function amsRequest(method: 'GET' | 'POST', path: string, body?: unknown): Promise<AmsAnswer> {
+async function amsRequest(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<AmsAnswer> {
   try {
     const response = await serverFetch(`${getAmsBaseUrl()}${path}`, {
       method,
@@ -54,9 +69,45 @@ async function amsRequest(method: 'GET' | 'POST', path: string, body?: unknown):
   }
 }
 
+const tournamentPath = (tournamentId: string) => `/chat/tournaments/${encodeURIComponent(tournamentId)}`;
+
 function historyPath(tournamentId: string, since?: number): string {
-  const path = `/chat/tournaments/${encodeURIComponent(tournamentId)}/messages`;
+  const path = `${tournamentPath(tournamentId)}/messages`;
   return since === undefined ? path : `${path}?since=${since}`;
+}
+
+// ── reads, deletion, preferences ──
+
+/** This tab's position; fire and forget (a lost report is made good by the next one, or the next history load). */
+function reportRead({ tournamentId, seq }: { tournamentId: string; seq: number }): void {
+  void amsRequest('POST', `${tournamentPath(tournamentId)}/read`, { seq });
+}
+
+/** Delete a message (its sender; a super-admin, any, which the monitor offers). Resolves with whether AMS did. */
+export async function deleteChatMessage({
+  tournamentId,
+  seq,
+}: {
+  tournamentId: string;
+  seq: number;
+}): Promise<boolean> {
+  const answer = await amsRequest('DELETE', `${tournamentPath(tournamentId)}/messages/${seq}`);
+  if (answer?.status !== 200) slog('[chat] delete %s/%s: %s', tournamentId, seq, answer?.status ?? NO_RESPONSE);
+  return answer?.status === 200;
+}
+
+async function loadReadReceipts(): Promise<void> {
+  const answer = await amsRequest('GET', '/chat/preferences');
+  if (answer?.status === 200 && typeof answer.data?.readReceipts === 'boolean')
+    setReadReceipts(answer.data.readReceipts);
+}
+
+/** The user turns their read receipts on or off. Resolves with whether AMS stored it. */
+export async function saveReadReceipts(on: boolean): Promise<boolean> {
+  const answer = await amsRequest('PUT', '/chat/preferences', { readReceipts: on });
+  const stored = answer?.status === 200 && answer.data?.readReceipts === on;
+  if (stored) setReadReceipts(on);
+  return stored;
 }
 
 // ── send ──
@@ -87,12 +138,13 @@ async function loadHistory(tournamentId: string, since?: number): Promise<void> 
   const answer = await amsRequest('GET', historyPath(tournamentId, since));
   if (roomTournamentId !== tournamentId) return;
   if (answer?.status !== 200) {
-    slog('[chat] history for %s: %s', tournamentId, answer?.status ?? 'no response');
+    slog('[chat] history for %s: %s', tournamentId, answer?.status ?? NO_RESPONSE);
     return;
   }
   receiveHistory({
     tournamentId,
     messages: answer.data?.messages ?? [],
+    ...(Array.isArray(answer.data?.reads) && { reads: answer.data.reads }),
     ...(since === undefined ? {} : { gap: true }),
   });
 }
@@ -106,7 +158,7 @@ async function joinRoom(socket: Socket, tournamentId: string): Promise<void> {
   if (socket !== roomSocket) return;
   const token = answer?.status === 200 ? answer.data?.token : undefined;
   if (!token) {
-    slog('[chat] no room token for %s (%s): no live room', tournamentId, answer?.status ?? 'no response');
+    slog('[chat] no room token for %s (%s): no live room', tournamentId, answer?.status ?? NO_RESPONSE);
     return;
   }
   socket.emit('joinChat', { token }, (reply: { ok: boolean; error?: string }) => {
@@ -131,6 +183,7 @@ export function enterChat(tournamentId: string): void {
   leaveChat();
   roomTournamentId = tournamentId;
   void loadHistory(tournamentId);
+  void loadReadReceipts();
 
   const target = relaySocketTarget();
   if (!target) return;
@@ -145,6 +198,12 @@ export function enterChat(tournamentId: string): void {
     if (message?.tournamentId === roomTournamentId) receiveMessage(message);
   });
   socket.on('chatPresence', (presence: any) => setOnlineCount(presence));
+  socket.on('chatRead', (read: any) => {
+    if (read?.tournamentId === roomTournamentId) receiveRead(read);
+  });
+  socket.on('chatDeleted', (deleted: any) => {
+    if (deleted?.tournamentId === roomTournamentId) receiveDeleted(deleted);
+  });
 }
 
 export function leaveChat(): void {
@@ -182,6 +241,7 @@ async function startMonitor(): Promise<void> {
   monitorSocket = socket;
   socket.on('connect', () => void joinMonitorFeed(socket));
   socket.on('adminChatFeed', receiveAdminChatFeed);
+  socket.on('chatDeleted', receiveAdminChatDeleted);
 }
 
 function stopMonitor(): void {
@@ -202,6 +262,8 @@ function monitorReply(data: { tournamentId: string; message: string }): void {
 export function installAmsChat(): void {
   setChatSendFn(send);
   setChatGapFn(gapFill);
+  setChatReadFn(reportRead);
+  setChatDeleteFn(deleteChatMessage);
   setAdminMonitorFns({ join: () => void startMonitor(), leave: stopMonitor, reply: monitorReply });
 }
 

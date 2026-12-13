@@ -19,6 +19,8 @@ export interface AdminChatMessage {
   providerId?: string;
   providerAbbr?: string;
   tournamentName?: string;
+  /** Deleted by its sender or a super-admin: no text, shown as "Message deleted". */
+  deleted?: boolean;
 }
 
 type AdminChatListener = () => void;
@@ -77,6 +79,15 @@ export function sendAdminReply(params: {
   const message = params.message.trim();
   if (!message) return;
   monitorFns?.reply({ ...params, message });
+}
+
+/** The relay's `chatDeleted` on the admin feed: the message keeps its place, not its text. */
+export function receiveAdminChatDeleted(data: { tournamentId?: string; seq?: number }): void {
+  const msg = messages.find((m) => m.seq === data?.seq && m.tournamentId === data?.tournamentId);
+  if (!msg || msg.deleted) return;
+  msg.deleted = true;
+  msg.message = '';
+  notify();
 }
 
 export function receiveAdminChatHistory(data: { messages: AdminChatMessage[] }): void {

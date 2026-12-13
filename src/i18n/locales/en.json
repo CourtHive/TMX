@@ -3845,10 +3845,18 @@
     "monitorTitle": "Chat Monitor — all tournaments",
     "selectGroup": "Select a group pill to reply into that tournament",
     "sending": "Sending",
-    "delivered": "Delivered",
+    "sent": "Sent",
     "notDelivered": "Not delivered",
     "retry": "Retry",
-    "clickToRetry": "Click to send it again."
+    "clickToRetry": "Click to send it again.",
+    "readBy": "Read by {{count}}",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this message for everyone? Its text is erased.",
+    "deleted": "Message deleted",
+    "deleteFailed": "The message could not be deleted.",
+    "readReceipts": "Send read receipts",
+    "readReceiptsHint": "Let others see when you have read their messages.",
+    "readReceiptsFailed": "Your read receipts setting could not be saved."
   },
   "drawActions": {
     "pagePlayoff": "Page Playoff",

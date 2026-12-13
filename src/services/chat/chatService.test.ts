@@ -14,8 +14,13 @@ vi.mock('services/factory/engine', () => ({
   tournamentEngine: { getTournament: () => ({ tournamentRecord }) },
 }));
 
+// tmxConstants reaches into the factory, which this file mocks down to tools.UUID
+vi.mock('constants/tmxConstants', () => ({ SUPER_ADMIN: 'superadmin' }));
+
+const ME = 'me@test.com';
+const login: any = { email: ME, userId: 'me-id', roles: [] };
 vi.mock('services/authentication/loginState', () => ({
-  getLoginState: () => ({ email: 'me@test.com' }),
+  getLoginState: () => login,
 }));
 
 // Vitest runs in Node — provide an in-memory localStorage.
@@ -44,6 +49,16 @@ import {
   setChatSendFn,
   setChatGapFn,
   clearChat,
+  canDelete,
+  deleteMessage,
+  readersOf,
+  receiveDeleted,
+  receiveRead,
+  READ_REPORT_DELAY_MS,
+  setChatDeleteFn,
+  setChatModalOpen,
+  setChatReadFn,
+  setReadReceipts,
 } from './chatService';
 
 describe('chatService persistence', () => {
@@ -161,7 +176,7 @@ describe('chatService persistence', () => {
     receiveHistory({
       tournamentId: 't1',
       messages: [
-        { userName: 'me@test.com', message: 'mine', timestamp: 50, seq: 4, clientMsgId: 'cid-1' },
+        { userName: ME, message: 'mine', timestamp: 50, seq: 4, clientMsgId: 'cid-1' },
         { userName: 'x', message: 'theirs', timestamp: 60, seq: 6 },
       ],
     });
@@ -189,5 +204,143 @@ describe('chatService persistence', () => {
     localStorage.setItem('tmx_chat_lastSeenSeq', JSON.stringify({ t1: 9 }));
     receiveHistory({ tournamentId: 't1', messages: [{ userName: 'x', message: 'r', timestamp: 1, seq: 10 }] });
     expect(gap).not.toHaveBeenCalled();
+  });
+});
+
+describe('chatService read receipts and deletion', () => {
+  const own = (seq: number) => ({ userName: ME, message: `mine ${seq}`, timestamp: seq, seq });
+  const theirs = (seq: number) => ({ userName: 'b@test.com', message: `theirs ${seq}`, timestamp: seq, seq });
+  const reads = (...positions: [string, string, number][]) =>
+    positions.map(([readerId, name, seq]) => ({ readerId, name, seq }));
+  const bySeq = (seq: number) => getMessages().find((m) => m.seq === seq)!;
+
+  beforeEach(() => {
+    localStorage.clear();
+    login.roles = [];
+    setChatModalOpen(false);
+    setReadReceipts(true);
+    clearChat();
+    setChatReadFn(undefined);
+    setChatDeleteFn(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    setChatModalOpen(false);
+  });
+
+  it('counts the others who have read an own message, by name, never its sender', () => {
+    receiveHistory({
+      tournamentId: 't1',
+      messages: [own(10), theirs(11), own(12)],
+      reads: reads(['b', 'Bea', 12], ['c', 'clubx', 10], ['me-id', 'Me', 12]),
+    });
+    expect(readersOf(bySeq(10))).toEqual(['Bea', 'clubx']);
+    expect(readersOf(bySeq(12))).toEqual(['Bea']);
+    expect(readersOf(bySeq(11)), 'not an own message').toEqual([]);
+  });
+
+  it('an own message from history is stored, so it shows as sent', () => {
+    receiveHistory({ tournamentId: 't1', messages: [own(10), theirs(11)] });
+    expect(bySeq(10).deliveryState).toBe('accepted');
+    expect(bySeq(11).deliveryState).toBeUndefined();
+  });
+
+  it('a live read only raises a position, takes a new name, and a withdrawal removes the reader', () => {
+    receiveHistory({ tournamentId: 't1', messages: [own(10), own(12)], reads: reads(['b', 'Bea', 12]) });
+    receiveRead({ tournamentId: 't1', readerId: 'b', name: 'Bea B', seq: 10 });
+    expect(readersOf(bySeq(12))).toEqual(['Bea B']);
+    receiveRead({ tournamentId: 'other', readerId: 'c', name: 'Cy', seq: 12 });
+    expect(readersOf(bySeq(12)), 'another tournament').toEqual(['Bea B']);
+    receiveRead({ tournamentId: 't1', readerId: 'b', name: 'Bea B', seq: null });
+    expect(readersOf(bySeq(10))).toEqual([]);
+  });
+
+  it('a full history replaces the readers this tab knew; a gap fill adds to them', () => {
+    receiveHistory({ tournamentId: 't1', messages: [own(10)], reads: reads(['b', 'Bea', 10]) });
+    receiveHistory({ tournamentId: 't1', messages: [], reads: reads(['c', 'Cy', 10]), gap: true });
+    expect(readersOf(bySeq(10))).toEqual(['Bea', 'Cy']);
+    receiveHistory({ tournamentId: 't1', messages: [], reads: reads(['c', 'Cy', 10]) });
+    expect(readersOf(bySeq(10))).toEqual(['Cy']);
+  });
+
+  it('a deleted message keeps its place and loses its text, live, from history, and when already held', () => {
+    receiveHistory({ tournamentId: 't1', messages: [theirs(10), theirs(11)] });
+    receiveDeleted({ tournamentId: 't1', seq: 10 });
+    expect(bySeq(10)).toMatchObject({ deleted: true, message: '' });
+    receiveHistory({ tournamentId: 't1', messages: [{ ...theirs(11), message: undefined, deleted: true }] });
+    expect(bySeq(11)).toMatchObject({ deleted: true, message: '' });
+    receiveHistory({ tournamentId: 't1', messages: [{ ...theirs(12), message: undefined, deleted: true }] });
+    expect(bySeq(12)).toMatchObject({ deleted: true, message: '' });
+    expect(getMessages().map((m) => m.seq)).toEqual([10, 11, 12]);
+    expect(readersOf(bySeq(10)), 'a deleted message has no receipts').toEqual([]);
+  });
+
+  it('one may delete one’s own stored message; a super-admin, any', () => {
+    receiveHistory({ tournamentId: 't1', messages: [own(10), theirs(11)] });
+    expect(canDelete(bySeq(10))).toBe(true);
+    expect(canDelete(bySeq(11))).toBe(false);
+    login.roles = ['superadmin'];
+    expect(canDelete(bySeq(11))).toBe(true);
+    receiveDeleted({ tournamentId: 't1', seq: 11 });
+    expect(canDelete(bySeq(11)), 'already deleted').toBe(false);
+  });
+
+  it('deleting marks the message only when AMS deleted it', async () => {
+    receiveHistory({ tournamentId: 't1', messages: [own(10), own(11)] });
+    const asked: any[] = [];
+    setChatDeleteFn(async (data) => {
+      asked.push(data);
+      return data.seq === 10;
+    });
+    expect(await deleteMessage(10)).toBe(true);
+    expect(await deleteMessage(11)).toBe(false);
+    expect(asked).toEqual([
+      { tournamentId: 't1', seq: 10 },
+      { tournamentId: 't1', seq: 11 },
+    ]);
+    expect(bySeq(10).deleted).toBe(true);
+    expect(bySeq(11).deleted).toBeUndefined();
+  });
+
+  it('reports the newest seq once settled, only while the panel is open, and only when it grew', () => {
+    vi.useFakeTimers();
+    const reported: any[] = [];
+    setChatReadFn((data) => reported.push(data));
+    receiveHistory({ tournamentId: 't1', messages: [theirs(10), theirs(11)] });
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS);
+    expect(reported, 'panel closed').toEqual([]);
+
+    setChatModalOpen(true);
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS - 1);
+    expect(reported, 'still settling').toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(reported).toEqual([{ tournamentId: 't1', seq: 11 }]);
+
+    setChatModalOpen(true);
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS);
+    expect(reported, 'nothing new').toHaveLength(1);
+
+    receiveMessage(theirs(12));
+    receiveMessage(theirs(13));
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS);
+    expect(reported, 'a burst sends one report').toEqual([
+      { tournamentId: 't1', seq: 11 },
+      { tournamentId: 't1', seq: 13 },
+    ]);
+  });
+
+  it('reports nothing with receipts off, and reports again when they are turned back on', () => {
+    vi.useFakeTimers();
+    const reported: any[] = [];
+    setChatReadFn((data) => reported.push(data));
+    setReadReceipts(false);
+    receiveHistory({ tournamentId: 't1', messages: [theirs(10)] });
+    setChatModalOpen(true);
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS);
+    expect(reported).toEqual([]);
+    setReadReceipts(true);
+    vi.advanceTimersByTime(READ_REPORT_DELAY_MS);
+    expect(reported).toEqual([{ tournamentId: 't1', seq: 10 }]);
   });
 });

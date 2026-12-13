@@ -10,15 +10,21 @@ const chat = vi.hoisted(() => ({
   receiveHistory: vi.fn(),
   receiveMessage: vi.fn(),
   receiveRejected: vi.fn(),
+  receiveRead: vi.fn(),
+  receiveDeleted: vi.fn(),
   setChatGapFn: vi.fn(),
   setChatSendFn: vi.fn(),
+  setChatReadFn: vi.fn(),
+  setChatDeleteFn: vi.fn(),
   setOnlineCount: vi.fn(),
+  setReadReceipts: vi.fn(),
 }));
 vi.mock('services/chat/chatService', () => chat);
 
 const admin = vi.hoisted(() => ({
   receiveAdminChatFeed: vi.fn(),
   receiveAdminChatHistory: vi.fn(),
+  receiveAdminChatDeleted: vi.fn(),
   setAdminMonitorFns: vi.fn(),
 }));
 vi.mock('services/chat/adminChatService', () => admin);
@@ -47,7 +53,7 @@ vi.mock('services/network/serverNetwork', async (importOriginal) => ({
   createServerSocket: vi.fn(() => socket.instance),
 }));
 
-import { closeAmsChat, enterChat, installAmsChat } from './amsChatTransport';
+import { closeAmsChat, deleteChatMessage, enterChat, installAmsChat, saveReadReceipts } from './amsChatTransport';
 import { createServerSocket as io } from 'services/network/serverNetwork';
 
 const fetchMock = vi.fn();
@@ -63,6 +69,7 @@ function installedSend(): (data: any) => void {
 
 const ROOM_TOKEN = '/chat/room-token';
 const RELAY = 'http://relay.test';
+const RELAY_PATH = '/relay/socket.io/';
 const message = { tournamentId: 't1', message: 'hello', clientMsgId: 'c1', userName: 'a@x', providerId: 'FORGED' };
 
 beforeEach(() => {
@@ -130,12 +137,12 @@ describe('enterChat', () => {
   });
 
   it('on every connect: mints a room token, joins with it, and reloads history once joined', async () => {
-    relay.target = { origin: RELAY, path: '/relay/socket.io/' };
+    relay.target = { origin: RELAY, path: RELAY_PATH };
     fetchMock.mockImplementation((url: string) =>
       url.endsWith(ROOM_TOKEN) ? answer(200, { token: 'room-token' }) : answer(200, { messages: [] }),
     );
     enterChat('t1');
-    expect(io).toHaveBeenCalledWith('http://relay.test/chat', expect.objectContaining({ path: '/relay/socket.io/' }));
+    expect(io).toHaveBeenCalledWith('http://relay.test/chat', expect.objectContaining({ path: RELAY_PATH }));
 
     for (const round of [1, 2]) {
       socket.handlers.get('connect')!();
@@ -171,5 +178,77 @@ describe('enterChat', () => {
     socket.handlers.get('chatPresence')!({ tournamentId: 't1', count: 2 });
     expect(chat.receiveMessage.mock.calls).toEqual([[{ tournamentId: 't1', seq: 3 }]]);
     expect(chat.setOnlineCount).toHaveBeenCalledWith({ tournamentId: 't1', count: 2 });
+  });
+});
+
+describe('reads, deletion and preferences', () => {
+  const route = (responses: Record<string, unknown>) =>
+    fetchMock.mockImplementation((url: string) => {
+      const path = url.replace('http://ams.test', '');
+      return path in responses ? answer(200, responses[path]) : answer(404, {});
+    });
+
+  it('reports a read to AMS, under the tournament, with only the seq', async () => {
+    fetchMock.mockReturnValue(answer(200, {}));
+    installAmsChat();
+    chat.setChatReadFn.mock.calls.at(-1)![0]({ tournamentId: 't 1', seq: 12 });
+    await settle();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://ams.test/chat/tournaments/t%201/read');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ seq: 12 });
+  });
+
+  it('deletes through AMS, and says whether AMS did', async () => {
+    fetchMock.mockReturnValueOnce(answer(200, { deleted: { seq: 7 } })).mockReturnValueOnce(answer(403, {}));
+    expect(await deleteChatMessage({ tournamentId: 't1', seq: 7 })).toBe(true);
+    expect(await deleteChatMessage({ tournamentId: 't1', seq: 8 })).toBe(false);
+    expect(fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      'DELETE http://ams.test/chat/tournaments/t1/messages/7',
+      'DELETE http://ams.test/chat/tournaments/t1/messages/8',
+    ]);
+  });
+
+  it('passes every reader’s position on with history, and loads the user’s choice on entering', async () => {
+    const messages = [{ seq: 1, message: 'earlier' }];
+    const reads = [{ readerId: 'b', name: 'Bea', seq: 1 }];
+    route({ '/chat/tournaments/t1/messages': { messages, reads }, '/chat/preferences': { readReceipts: false } });
+    enterChat('t1');
+    await settle();
+    expect(chat.receiveHistory).toHaveBeenCalledWith({ tournamentId: 't1', messages, reads });
+    expect(chat.setReadReceipts).toHaveBeenCalledWith(false);
+  });
+
+  it('an older AMS (no preferences, no reads) changes nothing', async () => {
+    route({ '/chat/tournaments/t1/messages': { messages: [] } });
+    enterChat('t1');
+    await settle();
+    expect(chat.receiveHistory).toHaveBeenCalledWith({ tournamentId: 't1', messages: [] });
+    expect(chat.setReadReceipts).not.toHaveBeenCalled();
+  });
+
+  it('saves the choice to AMS, and takes it only when AMS stored it', async () => {
+    fetchMock.mockReturnValueOnce(answer(200, { readReceipts: false })).mockReturnValueOnce(answer(500, {}));
+    expect(await saveReadReceipts(false)).toBe(true);
+    expect(chat.setReadReceipts).toHaveBeenCalledWith(false);
+    expect(await saveReadReceipts(true)).toBe(false);
+    expect(chat.setReadReceipts).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(`${init.method} ${url}`).toBe('PUT http://ams.test/chat/preferences');
+    expect(JSON.parse(init.body)).toEqual({ readReceipts: false });
+  });
+
+  it("hands the relay's chatRead and chatDeleted for the room's tournament to chatService, and no other", async () => {
+    relay.target = { origin: RELAY, path: RELAY_PATH };
+    route({ '/chat/tournaments/t1/messages': { messages: [] } });
+    enterChat('t1');
+    await settle();
+    const read = { tournamentId: 't1', readerId: 'b', name: 'Bea', seq: 3 };
+    socket.handlers.get('chatRead')!(read);
+    socket.handlers.get('chatRead')!({ ...read, tournamentId: 'other' });
+    socket.handlers.get('chatDeleted')!({ tournamentId: 't1', seq: 3 });
+    socket.handlers.get('chatDeleted')!({ tournamentId: 'other', seq: 3 });
+    expect(chat.receiveRead.mock.calls).toEqual([[read]]);
+    expect(chat.receiveDeleted.mock.calls).toEqual([[{ tournamentId: 't1', seq: 3 }]]);
   });
 });
