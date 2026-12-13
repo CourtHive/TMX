@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.4.0](https://github.com/CourtHive/TMX/compare/v9.3.0...v9.4.0) (2026-12-13)
+
+
+### Features
+
+* **chat:** read receipts and deleting a message ([#2233](https://github.com/CourtHive/TMX/issues/2233)) ([520b997](https://github.com/CourtHive/TMX/commit/520b997ec9a3646b31044a4712bd548c6ba573b7))
+
 ## [9.3.0](https://github.com/CourtHive/TMX/compare/v9.2.2...v9.3.0) (2026-12-13)
 
 
