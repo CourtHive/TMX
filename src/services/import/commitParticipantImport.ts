@@ -32,16 +32,16 @@
 
 import { ADD_EVENT_ENTRIES, ADD_PARTICIPANTS, MODIFY_PARTICIPANT } from 'constants/mutationConstants';
 import { resolveImportedParticipantId } from './resolveImportedParticipantId';
+import { fixtures, tools, type Participant } from 'competition-factory';
 import { TargetField, TargetFieldKind } from './participantFieldModel';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { mergeParticipantDrafts } from './mergeParticipantDrafts';
 import { resolveParticipantRole } from './resolveParticipantRole';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { fixtures, tools, type Participant } from 'competition-factory';
+import type { ExecutionResult } from 'types/services';
 import { parseRatingCell } from './parseRatingCell';
 import { applyUtrProfile } from './utrProfile';
-import type { ExecutionResult } from 'types/services';
 import { hashCode } from 'functions/hashCode';
 import { t } from 'i18n';
 
