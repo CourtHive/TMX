@@ -100,6 +100,17 @@ const ROUTES: Record<string, Route> = {
   },
 };
 
+/**
+ * The tournament a command is about, sent as `X-Tournament-Id` so a routing proxy in front of the server can place the
+ * request without reading its body. The first of `tournamentIds`, as the proxy takes it; none for a command without
+ * one. It names a tournament this client already holds: it is not topology.
+ */
+export const TOURNAMENT_ID_HEADER = 'X-Tournament-Id';
+export function tournamentIdOf(body: any): string | undefined {
+  const id = Array.isArray(body?.tournamentIds) ? body.tournamentIds[0] : body?.tournamentId;
+  return typeof id === 'string' && id ? id : undefined;
+}
+
 /** The events that go over HTTP: every command. */
 export const HTTP_COMMANDS: ReadonlySet<string> = new Set(Object.keys(ROUTES));
 
@@ -142,8 +153,11 @@ async function send(event: string, data: any): Promise<CommandOutcome> {
     return { unreachable: `held behind an earlier command (${heldBehind})`, ...(deliver && { deliver }) };
   }
   let response: any;
+  const body = route.body(data);
+  const tournamentId = tournamentIdOf(body);
   try {
-    response = await baseApi.post(route.path, route.body(data), {
+    response = await baseApi.post(route.path, body, {
+      ...(tournamentId && { headers: { [TOURNAMENT_ID_HEADER]: tournamentId } }),
       timeout: 20_000,
       // Refusals are answers, not transport errors: resolve them so they become the reply. A 401
       // still rejects, so baseApi's interceptor gets its one silent refresh-and-retry.
