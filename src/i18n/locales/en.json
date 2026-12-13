@@ -2477,6 +2477,8 @@
     "updatedParticipants": "Updated {{count}} existing participant(s)",
     "addedTeamParticipants": "Generated {{count}} team participant(s) from the team column",
     "addedEventEntries": "Entered {{entries}} into {{events}} event(s)",
+    "importIdentityCollision": "Import stopped at data row {{row}} because more than one player could match the same ID. Check the identifier column and retry.",
+    "importTeamSaveFailed": "The individuals are saved, but the teams could not be saved. Retry the import to finish creating the teams.",
     "noNewParticipants": "No new participants found",
     "tmxClassicNotConverted": "TMX Classic file not converted",
     "calendarReceived": "Calendar Received",

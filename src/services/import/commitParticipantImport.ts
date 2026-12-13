@@ -38,10 +38,10 @@ import { mergeParticipantDrafts } from './mergeParticipantDrafts';
 import { resolveParticipantRole } from './resolveParticipantRole';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
-import { fixtures, tools } from 'competition-factory';
+import { fixtures, tools, type Participant } from 'competition-factory';
 import { parseRatingCell } from './parseRatingCell';
 import { applyUtrProfile } from './utrProfile';
-import { isFunction } from 'functions/typeOf';
+import type { ExecutionResult } from 'types/services';
 import { hashCode } from 'functions/hashCode';
 import { t } from 'i18n';
 
@@ -95,6 +95,9 @@ export type CommitImportResult = {
    *  Zero when no `teamKey` column was mapped, or when every group of
    *  individuals already had a corresponding team participant. */
   teamsAdded: number;
+  /** The individuals were saved, but the team step must be retried. */
+  partial?: true;
+  teamError?: unknown;
   raw?: any;
 };
 
@@ -103,6 +106,8 @@ const MALE_PREFIXES = new Set(['M', 'B']);
 const VALID_SEX_VALUES = new Set(['MALE', 'FEMALE']);
 const TRUTHY_WHEELCHAIR_VALUES = new Set(['true', 'yes', 'y', '1', 'wheelchair']);
 
+const IDENTITY_COLLISION = 'ambiguous participant identity';
+const INVALID_RETIRED_ID = 'invalid retired participant mapping';
 const REASON_UNKNOWN_COUNTRY = 'unknown country code';
 
 // `headers` stays on `CommitImportArgs` — callers pass it and it is reserved for the preview /
@@ -125,19 +130,28 @@ export function commitParticipantImport({
   });
 
   const eventEntries = buildEventEntryDispatch(rows, mapping, rowParticipantIds);
-  const invalidIdentity = warnings.some((warning) => warning.reason === 'invalid retired participant mapping');
+  const invalidIdentity = warnings.find(({ reason }) => reason === INVALID_RETIRED_ID || reason === IDENTITY_COLLISION);
   if (invalidIdentity) {
-    tmxToast({ message: t('participantMerge.invalidImport'), intent: 'is-danger' });
-    if (isFunction(callback))
-      callback({ success: false, addedCount: 0, warnings, mergeCount, eventEntries: [], teamsAdded: 0 });
+    const message =
+      invalidIdentity.reason === IDENTITY_COLLISION
+        ? t('toasts.importIdentityCollision', { row: invalidIdentity.rowIndex + 1 })
+        : t('participantMerge.invalidImport');
+    tmxToast({ message, intent: 'is-danger' });
+    callback?.({ success: false, addedCount: 0, warnings, mergeCount, eventEntries: [], teamsAdded: 0 });
     return;
   }
 
+  const hasTeamRows = Object.entries(mapping).some(
+    ([index, field]) =>
+      field.kind === 'teamKey' && rows.some((row, i) => rowParticipantIds.has(i) && row[Number(index)]?.trim()),
+  );
   if (!participants.length && !updates.length && !eventEntries.length) {
-    tmxToast({ message: t('toasts.noNewParticipants'), intent: 'is-primary' });
-    if (isFunction(callback)) {
-      callback({ success: false, addedCount: 0, warnings, mergeCount, eventEntries: [], teamsAdded: 0 });
+    if (hasTeamRows) {
+      dispatchTeamGeneration((team) => finish({ success: true }, team));
+      return;
     }
+    tmxToast({ message: t('toasts.noNewParticipants'), intent: 'is-primary' });
+    callback?.({ success: false, addedCount: 0, warnings, mergeCount, eventEntries: [], teamsAdded: 0 });
     return;
   }
 
@@ -161,87 +175,70 @@ export function commitParticipantImport({
   }
   methods.push(...additionalMethods);
 
-  const teamKeyMapped = Object.values(mapping).some((field) => field?.kind === 'teamKey');
-
   mutationRequest({
     methods,
-    callback: (result: any) => {
-      const addedCount = result?.results?.[0]?.addedCount ?? participants.length;
-      const updatedCount = updates.length;
-      if (result?.success) {
-        const message = buildSuccessMessage(addedCount, updatedCount, eventEntries);
-        tmxToast({ message, intent: 'is-success' });
+    callback: (result) => {
+      if (result?.success && hasTeamRows) {
+        dispatchTeamGeneration((team) => finish(result, team));
       } else {
-        console.error('participant import failed', result);
+        finish(result);
       }
-
-      // Second-pass: when the user mapped a column to `teamKey`, generate
-      // TEAM participants from the value of `teamAttributes.teamName`. Skip
-      // when the persons-mutation failed (no new individuals to group) or no
-      // teamKey column was mapped.
-      if (result?.success && teamKeyMapped) {
-        dispatchTeamGeneration({
-          onComplete: (teamResult) => finish(result, teamResult),
-        });
-        return;
-      }
-
-      finish(result, undefined);
     },
   });
 
-  function finish(personResult: any, teamResult: any): void {
-    if (!isFunction(callback)) return;
-    const addedCount = personResult?.results?.[0]?.addedCount ?? participants.length;
-    const teamsAdded = teamResult?.teamsAdded ?? 0;
-    const finalResult: CommitImportResult = {
-      success: !!personResult?.success,
+  function finish(personResult: ExecutionResult, team?: TeamImportResult): void {
+    const addedCount = personResult?.success ? (personResult.results?.[0]?.addedCount ?? participants.length) : 0;
+    const teamsAdded = team?.teamsAdded ?? 0;
+    const partial = team?.success === false;
+    if (partial) {
+      tmxToast({ message: t('toasts.importTeamSaveFailed'), intent: 'is-danger' });
+    } else if (personResult?.success) {
+      const personMessage = buildSuccessMessage(addedCount, updates.length, eventEntries);
+      const teamMessage = teamsAdded ? t('toasts.addedTeamParticipants', { count: teamsAdded }) : '';
+      tmxToast({
+        message: [personMessage, teamMessage].filter(Boolean).join('. ') || t('toasts.noNewParticipants'),
+        intent: 'is-success',
+      });
+    } else {
+      console.error('participant import failed', personResult);
+    }
+    callback?.({
+      success: !!personResult?.success && !partial,
+      ...(partial && { partial: true, teamError: team.error }),
       addedCount,
       warnings,
       mergeCount,
       eventEntries,
       teamsAdded,
       raw: personResult,
-    };
-    callback(finalResult);
+    } satisfies CommitImportResult);
   }
 }
 
-/**
- * Triggers the factory's `createTeamsFromParticipantAttributes` against the
- * `teamAttributes.teamName` accessor, then issues a follow-up `ADD_PARTICIPANTS`
- * mutation for the newly computed TEAM participants. Runs once, after the
- * individual persons have landed, so the factory has the full participant
- * universe to group over (including any pre-existing individuals on the same
- * team).
- */
-function dispatchTeamGeneration({ onComplete }: { onComplete: (result: any) => void }): void {
-  // Engine return is a discriminated union covering the error / participantsAdded /
-  // newParticipants variants; we explicitly request `addParticipants: false` to land
-  // in the `newParticipants` branch but the union type widens to `any` here so we
-  // can read whichever fields are present without redundant narrowing.
-  const result: any = tournamentEngine.createTeamsFromParticipantAttributes({
+type TeamImportResult = { success: true; teamsAdded: number } | { success: false; teamsAdded: 0; error: unknown };
+
+function dispatchTeamGeneration(onComplete: (result: TeamImportResult) => void): void {
+  const result = tournamentEngine.createTeamsFromParticipantAttributes({
     accessor: 'person.biographicalInformation.teamAttributes.teamName',
     addParticipants: false,
   });
-  const newParticipants = result?.newParticipants;
-  if (!Array.isArray(newParticipants) || !newParticipants.length) {
-    onComplete({ teamsAdded: 0 });
+  if (!('newParticipants' in result)) {
+    onComplete({ success: false, teamsAdded: 0, error: result.error ?? result });
+    return;
+  }
+  const newParticipants = result.newParticipants ?? [];
+  if (!newParticipants.length) {
+    onComplete({ success: true, teamsAdded: 0 });
     return;
   }
   mutationRequest({
     methods: [{ method: ADD_PARTICIPANTS, params: { participants: newParticipants } }],
-    callback: (teamResult: any) => {
-      if (teamResult?.success) {
-        tmxToast({
-          message: t('toasts.addedTeamParticipants', { count: newParticipants.length }),
-          intent: 'is-success',
-        });
-      } else {
-        console.error('team generation failed', teamResult);
-      }
-      onComplete({ teamsAdded: teamResult?.success ? newParticipants.length : 0 });
-    },
+    callback: (teamResult) =>
+      onComplete(
+        teamResult?.success
+          ? { success: true, teamsAdded: newParticipants.length }
+          : { success: false, teamsAdded: 0, error: teamResult?.error },
+      ),
   });
 }
 
@@ -294,12 +291,10 @@ export function previewParticipantImport({
   updateExisting = false,
 }: Pick<CommitImportArgs, 'rows' | 'mapping' | 'dedupeKey' | 'updateExisting'>) {
   const validNationalityCodes = new Set<string>(fixtures.countries.flatMap((f: any) => [f.ioc, f.iso]).filter(Boolean));
-  const existingIds = new Set<string>(
-    (tournamentEngine.q.participants() ?? []).map(({ participantId }: any) => participantId),
-  );
+  const existing = new Map((tournamentEngine.q.participants() ?? []).map((p) => [p.participantId, p] as const));
   const warnings: ImportRowWarning[] = [];
   return {
-    ...parseGroupAndResolve({ rows, mapping, validNationalityCodes, dedupeKey, updateExisting, existingIds, warnings }),
+    ...parseGroupAndResolve({ rows, mapping, validNationalityCodes, dedupeKey, updateExisting, existing, warnings }),
     warnings,
   };
 }
@@ -316,7 +311,7 @@ function parseGroupAndResolve({
   validNationalityCodes,
   dedupeKey,
   updateExisting,
-  existingIds,
+  existing,
   warnings,
 }: {
   rows: string[][];
@@ -324,15 +319,15 @@ function parseGroupAndResolve({
   validNationalityCodes: Set<string>;
   dedupeKey: DedupeKey | null;
   updateExisting: boolean;
-  existingIds: Set<string>;
+  existing: ReadonlyMap<string, Participant>;
   warnings: ImportRowWarning[];
 }): ResolvedDrafts {
   // Phase 1 — parse every input row into a participant draft independently.
-  const rowDrafts: Array<{ rowIdx: number; draft: any; groupKey: string }> = [];
+  const rowDrafts: ImportDraft[] = [];
   for (let r = 0; r < rows.length; r++) {
     const built = buildParticipantFromRow(rows[r], mapping, validNationalityCodes, r, warnings);
     if (!built) continue;
-    rowDrafts.push({ rowIdx: r, draft: built, groupKey: computeDedupeGroupKey(built, dedupeKey, r) });
+    rowDrafts.push({ ...built, rowIdx: r, groupKey: computeDedupeGroupKey(built, dedupeKey, r) });
   }
 
   // Phase 2 — group drafts by the chosen identifier (or unique sentinel when
@@ -352,6 +347,7 @@ function parseGroupAndResolve({
   const updates: any[] = [];
   const rowParticipantIds = new Map<number, string>();
   let mergeCount = 0;
+  const claimedIds = new Set<string>();
 
   for (const key of groupOrder) {
     const group = groups.get(key)!;
@@ -359,28 +355,19 @@ function parseGroupAndResolve({
     if (!mergedDraft) continue;
     if (group.length > 1) mergeCount += group.length - 1;
 
-    // ParticipantId resolution:
-    //   - Single-row groups (or no-merge mode) keep the per-row ID computed in
-    //     `buildParticipantFromRow`, which already honors any column the user
-    //     mapped to `participantId` (hashed via `XXX-${hashCode(...)}`).
-    //   - Multi-row merged groups need a single deterministic ID; recompute it
-    //     from the merged participantName so it stays stable across re-imports
-    //     even though the merger drops the per-draft IDs.
-    const importedParticipantId =
-      group.length === 1 && group[0].draft.participantId
-        ? group[0].draft.participantId
-        : `XXX-${hashCode(mergedDraft.participantName)}`;
-    const finalParticipantId = resolveImportedParticipantId(importedParticipantId);
-    if (!finalParticipantId) {
+    const identity = resolveGroupIdentity(group, mergedDraft, existing, dedupeKey);
+    const { importedParticipantId, finalParticipantId } = identity;
+    if (identity.error || !finalParticipantId || claimedIds.has(finalParticipantId)) {
       warnings.push({
         rowIndex: group[0].rowIdx,
         field: 'participantId',
         originalValue: importedParticipantId,
-        reason: 'invalid retired participant mapping',
+        reason: identity.error ?? IDENTITY_COLLISION,
       });
       resolved.push({ participant: mergedDraft, status: 'invalid' });
       continue;
     }
+    claimedIds.add(finalParticipantId);
     mergedDraft.participantId = finalParticipantId;
 
     for (const item of group) rowParticipantIds.set(item.rowIdx, finalParticipantId);
@@ -388,39 +375,78 @@ function parseGroupAndResolve({
     const status =
       finalParticipantId !== importedParticipantId
         ? 'redirected'
-        : existingIds.has(finalParticipantId)
+        : existing.has(finalParticipantId)
           ? updateExisting
             ? 'update'
             : 'unchanged'
           : 'new';
     resolved.push({ participant: mergedDraft, status });
-    routeDraft({ mergedDraft, finalParticipantId, existingIds, updateExisting, participants, updates });
+    const participant = tools.definedAttributes(mergedDraft);
+    if (!existing.has(finalParticipantId)) participants.push(participant);
+    else if (updateExisting) updates.push(participant);
   }
 
   return { participants, updates, mergeCount, rowParticipantIds, resolved };
 }
 
-function routeDraft({
-  mergedDraft,
-  finalParticipantId,
-  existingIds,
-  updateExisting,
-  participants,
-  updates,
-}: {
-  mergedDraft: any;
-  finalParticipantId: string;
-  existingIds: Set<string>;
-  updateExisting: boolean;
-  participants: any[];
-  updates: any[];
-}): void {
-  if (existingIds.has(finalParticipantId)) {
-    if (updateExisting) updates.push(tools.definedAttributes(mergedDraft));
-    return;
+type ImportDraft = { rowIdx: number; draft: Participant; mappedId?: string; groupKey: string };
+
+function resolveGroupIdentity(
+  group: ImportDraft[],
+  merged: Participant,
+  existing: ReadonlyMap<string, Participant>,
+  dedupeKey: DedupeKey | null,
+): { importedParticipantId: string; finalParticipantId?: string; error?: string } {
+  // Historical single rows used the mapped ID. Historical merged rows used the display name.
+  // Check both against the original roster, including retired-ID redirects, before assigning a new ID.
+  const nameId = importId(merged.participantName!);
+  const mappedIds = new Set(group.flatMap((row) => (row.mappedId ? [importId(row.mappedId)] : [])));
+  const preferred = mappedIds.size === 1 ? [...mappedIds][0] : nameId;
+  const matched = new Map<string, string>();
+  let preferredResolved: string | undefined;
+  for (const source of new Set([preferred, ...mappedIds, nameId])) {
+    const id = resolveImportedParticipantId(source);
+    if (!id) return { importedParticipantId: source, error: INVALID_RETIRED_ID };
+    if (source === preferred) preferredResolved = id;
+    if ((existing.has(id) || source !== id) && !matched.has(id)) matched.set(id, source);
   }
-  participants.push(tools.definedAttributes(mergedDraft));
-  existingIds.add(finalParticipantId);
+  if (matched.size > 1) return { importedParticipantId: preferred, error: IDENTITY_COLLISION };
+  const [match] = matched;
+  const finalParticipantId = match?.[0] ?? preferredResolved;
+  const importedParticipantId = match?.[1] ?? preferred;
+  const previous = finalParticipantId && existing.get(finalParticipantId);
+  if (
+    previous &&
+    importedParticipantId === finalParticipantId &&
+    conflictingIdentity(previous, merged, dedupeKey, importedParticipantId === nameId)
+  ) {
+    return { importedParticipantId, error: IDENTITY_COLLISION };
+  }
+  return { importedParticipantId, finalParticipantId };
+}
+
+function conflictingIdentity(
+  previous: Participant,
+  incoming: Participant,
+  dedupeKey: DedupeKey | null,
+  nameMatch: boolean,
+) {
+  // The old IDs are short hashes. An existing name hash is weak evidence by itself.
+  // For a mapped ID, allow corrected contact details or a name change, but flag contradictions in both.
+  const evidenceKey = dedupeKey && dedupeKey !== 'participantId' ? dedupeKey : 'email';
+  const before = readDedupeValue(previous, evidenceKey)?.trim().toLowerCase();
+  const after = readDedupeValue(incoming, evidenceKey)?.trim().toLowerCase();
+  const differentKey = !!before && !!after && before !== after;
+  const differentName = (['standardGivenName', 'standardFamilyName'] as const).some((field) => {
+    const oldName = previous.person?.[field]?.trim().toLowerCase();
+    const newName = incoming.person?.[field]?.trim().toLowerCase();
+    return !!oldName && !!newName && oldName !== newName;
+  });
+  return nameMatch ? differentKey || differentName : differentKey && differentName;
+}
+
+function importId(source: string): string {
+  return `XXX-${hashCode(source)}`;
 }
 
 /**
@@ -432,14 +458,23 @@ function routeDraft({
  * without an identifier always end up in their own group instead of being merged
  * together under a shared empty key.
  */
-function computeDedupeGroupKey(draft: any, dedupeKey: DedupeKey | null, rowIdx: number): string {
+function computeDedupeGroupKey(
+  { draft, mappedId }: Pick<ImportDraft, 'draft' | 'mappedId'>,
+  dedupeKey: DedupeKey | null,
+  rowIdx: number,
+): string {
   if (dedupeKey == null) return `__no_merge_${rowIdx}__`;
+  if (dedupeKey === 'participantId') return mappedId ? 'mapped:' + mappedId : `__no_id_${rowIdx}__`;
   const raw = readDedupeValue(draft, dedupeKey);
   if (!raw) return `__no_${dedupeKey}_${rowIdx}__`;
   return String(raw).trim().toLowerCase();
 }
 
-function readDedupeValue(draft: any, dedupeKey: DedupeKey): string | undefined {
+function readDedupeValue(
+  draft: Participant | undefined,
+  dedupeKey: Exclude<DedupeKey, 'participantId'>,
+): string | undefined {
+  if (!draft) return undefined;
   switch (dedupeKey) {
     case 'email':
       return draft.person?.contacts?.[0]?.emailAddress;
@@ -453,17 +488,13 @@ function readDedupeValue(draft: any, dedupeKey: DedupeKey): string | undefined {
       return findOtherId(draft, 'USTA');
     case 'itfId':
       return findOtherId(draft, 'ITF');
-    case 'participantId':
-      return draft.participantId;
-    default:
-      return undefined;
   }
 }
 
-function findOtherId(draft: any, organisationName: string): string | undefined {
+function findOtherId(draft: Participant, organisationName: string): string | undefined {
   const ids = draft.person?.personOtherIds;
   if (!Array.isArray(ids)) return undefined;
-  const match = ids.find((id: any) => id?.uniqueOrganisationName === organisationName);
+  const match = ids.find((id) => id?.uniqueOrganisationName === organisationName);
   return match?.personId;
 }
 
@@ -478,7 +509,7 @@ function buildParticipantFromRow(
   validNationalityCodes: Set<string>,
   rowIndex: number,
   warnings: ImportRowWarning[],
-): any | undefined {
+): Pick<ImportDraft, 'draft' | 'mappedId'> | undefined {
   const { collected, ratingItems } = parseRowCells(row, mapping, rowIndex, warnings);
 
   const participant: any = {
@@ -498,15 +529,8 @@ function buildParticipantFromRow(
   applyTeamAffiliation(participant, collected);
   applyParticipantRole(participant, collected, rowIndex, warnings);
 
-  // ParticipantId source: when a column is mapped to `participantId`, hash that
-  // column's value (so e.g. "Submission ID" or any unique-per-row column gives
-  // each row a distinct, deterministic ID). Otherwise fall back to hashing the
-  // participant's display name. The post-merge step in commitParticipantImport
-  // recomputes the ID from the merged identity, so this per-row ID is provisional.
-  const idSource = collected.participantId || participant.participantName;
-  participant.participantId = `XXX-${hashCode(idSource)}`;
-
-  return participant;
+  participant.participantId = importId(collected.participantId || participant.participantName);
+  return { draft: participant, mappedId: collected.participantId };
 }
 
 function parseRowCells(
