@@ -2,6 +2,7 @@
  * Column definitions for events table.
  * Defines columns for event display including name, type, counts, and actions.
  */
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { navigateToEvent } from '../common/navigateToEvent';
 import { tournamentEngine } from 'services/factory/engine';
 import { headerMenu } from '../common/headerMenu';
@@ -29,7 +30,7 @@ export function getEventColumns(getLightMode?: () => boolean): any[] {
   return [
     {
       cellClick: (_: any, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       hozAlign: LEFT,

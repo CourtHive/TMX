@@ -8,6 +8,7 @@ import { formatDrawTypeLabel } from 'pages/tournament/tabs/eventsTab/describeDra
 import { headerSortElement } from 'components/tables/common/sorters/headerSortElement';
 import { mapDrawDefinition } from 'pages/tournament/tabs/eventsTab/mapDrawDefinition';
 import { drawEntriesClick } from 'components/tables/eventsTable/drawEntriesClick';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
@@ -119,7 +120,7 @@ export function renderDrawsTable({ eventId, target }: { eventId: string; target:
     },
     {
       cellClick: (_: any, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       hozAlign: LEFT,

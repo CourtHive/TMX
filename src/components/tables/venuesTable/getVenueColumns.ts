@@ -1,3 +1,4 @@
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { disabledNameFormatter } from '../common/formatters/disabledName';
 import { toggleOpenClose, openClose } from '../common/formatters/openClose';
 import { isVenueDisabled } from 'functions/courtUse';
@@ -33,7 +34,7 @@ export function getVenuesColumns(nestedTables: any): any[] {
   return [
     {
       cellClick: (_: any, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       responsive: false,

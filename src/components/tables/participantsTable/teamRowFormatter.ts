@@ -1,4 +1,5 @@
 import { removeFromTeam } from 'pages/tournament/tabs/participantTab/controlBar/removeFromTeam';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { formatParticipant } from '../common/formatters/participantFormatter';
 import { selectParticipant } from 'components/modals/selectParticipant';
 import { positionActionConstants, tools } from 'competition-factory';
@@ -65,7 +66,7 @@ export const teamRowFormatter = (row: any): void => {
     columns: [
       {
         cellClick: (_: any, cell: any) => cell.getRow().toggleSelect(),
-        titleFormatter: 'rowSelection',
+        ...SELECT_ALL_FILTERED,
         formatter: 'rowSelection',
         headerSort: false,
         responsive: false,

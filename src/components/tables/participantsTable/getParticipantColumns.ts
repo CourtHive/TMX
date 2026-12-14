@@ -4,6 +4,7 @@
  * Rating columns are generated dynamically from participant data.
  */
 import { participantProfileModal } from 'components/modals/participantProfileModal';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { formatParticipant } from '../common/formatters/participantFormatter';
 import { penaltiesModal } from 'components/modals/penalties/penaltiesModal';
 import { contactFormatter } from '../common/formatters/contactFormatter';
@@ -67,7 +68,7 @@ export function getParticipantColumns({
   return applyColumnVisibility([
     {
       cellClick: (_: Event, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       responsive: false,
