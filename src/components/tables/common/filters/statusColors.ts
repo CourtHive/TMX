@@ -18,6 +18,8 @@ export const TODAY_COLORS = {
   complete: 'var(--chc-status-success, #16a34a)',
   live: 'var(--chc-status-info, #3b82f6)',
   suspended: 'var(--chc-status-warning, #d97706)',
+  // a match stopped part-way that must be put back on court: the one bucket that asks for the director's attention
+  incomplete: 'var(--chc-status-error, #dc2626)',
   called: 'var(--chc-status-violet, #7c3aed)',
   // teal-700, not teal-600 (#0d9488): white on teal-600 read 3.74:1 on the filled "To be played" chip (journey 219)
   readyToScore: 'var(--chc-status-teal, #0f766e)',
@@ -29,6 +31,7 @@ export const STATUS_BUCKET_COLORS: Record<string, ChipColor> = {
   toBePlayed: { color: TODAY_COLORS.readyToScore, ink: 'var(--tmx-on-dark-fill)' },
   live: { color: TODAY_COLORS.live, ink: STATUS_INK },
   suspended: { color: TODAY_COLORS.suspended, ink: STATUS_INK },
+  incomplete: { color: TODAY_COLORS.incomplete, ink: STATUS_INK },
   complete: { color: TODAY_COLORS.complete, ink: STATUS_INK },
 };
 

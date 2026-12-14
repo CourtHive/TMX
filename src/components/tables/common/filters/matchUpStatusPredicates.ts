@@ -18,7 +18,15 @@ const WALKOVER_STATUSES = new Set(['WALKOVER', 'DOUBLE_WALKOVER', 'DEFAULTED', '
 const COMPLETE_STATUSES = new Set(['DOUBLE_WALKOVER', 'DOUBLE_DEFAULT', 'CANCELLED', 'ABANDONED']);
 
 // Today-view partition buckets (order defines the segment layout).
-export const TODAY_BUCKETS = ['complete', 'live', 'suspended', 'called', 'readyToScore', 'notReady'] as const;
+export const TODAY_BUCKETS = [
+  'complete',
+  'live',
+  'suspended',
+  'incomplete',
+  'called',
+  'readyToScore',
+  'notReady',
+] as const;
 export type TodayBucket = (typeof TODAY_BUCKETS)[number];
 
 /** Prefix distinguishing bar-driven status tokens from popover tokens. */
@@ -53,7 +61,11 @@ function isCalledForScheduledDay(rowData: any): boolean {
 
 /**
  * Mutually-exclusive classification of a matchUp into a Today-view bucket.
- * Precedence: complete → suspended → live → called → readyToScore → notReady.
+ * Precedence: complete → incomplete → suspended → live → called → readyToScore → notReady.
+ *
+ * `incomplete` (CA 2026-12-14, Battle of Boca): a match stopped part-way that has to be resumed — rain, light. It
+ * carries a partial score and no winner, so without its own bucket it fell through to `live`, and the director could
+ * not find the matches to put back on court the next morning.
  *
  * `called` splits the ready-to-score population: matches already sent on court
  * (a `calledAt` stamp for their scheduled day) versus those still waiting to be
@@ -62,6 +74,7 @@ function isCalledForScheduledDay(rowData: any): boolean {
 export function classifyTodayBucket(rowData: any): TodayBucket {
   const status = statusOf(rowData);
   if (isComplete(rowData)) return 'complete';
+  if (status === 'INCOMPLETE') return 'incomplete';
   if (status === 'SUSPENDED') return 'suspended';
   if (status === 'IN_PROGRESS' || (rowData.score && !rowData.winningSide)) return 'live';
   if (rowData.readyToScore) return isCalledForScheduledDay(rowData) ? 'called' : 'readyToScore';
@@ -69,15 +82,15 @@ export function classifyTodayBucket(rowData: any): TodayBucket {
 }
 
 /**
- * The status chips (CA 2026-11-08): four buckets every matchUp falls in exactly one of, so chips combine without
- * counting a match twice. The Today partition, with called, ready to score and not ready folded into "to be played".
+ * The status chips (CA 2026-11-08): buckets every matchUp falls in exactly one of, so chips combine without counting a
+ * match twice. The Today partition, with called, ready to score and not ready folded into "to be played".
  */
-export const STATUS_BUCKETS = ['toBePlayed', 'live', 'suspended', 'complete'] as const;
+export const STATUS_BUCKETS = ['toBePlayed', 'live', 'suspended', 'incomplete', 'complete'] as const;
 export type StatusBucket = (typeof STATUS_BUCKETS)[number];
 
 export function statusBucketOf(rowData: any): StatusBucket {
   const bucket = classifyTodayBucket(rowData);
-  if (bucket === 'complete' || bucket === 'live' || bucket === 'suspended') return bucket;
+  if (bucket === 'complete' || bucket === 'live' || bucket === 'suspended' || bucket === 'incomplete') return bucket;
   return 'toBePlayed';
 }
 
@@ -90,6 +103,7 @@ export function popoverStatusPredicate(rowData: any, filterValue: string): boole
   if (filterValue === 'scheduleLocked') return !!rowData.scheduleLocked;
   if (filterValue === 'toBePlayed') return status === 'TO_BE_PLAYED' || status === 'SUSPENDED';
   if (filterValue === 'suspended') return status === 'SUSPENDED';
+  if (filterValue === 'incomplete') return status === 'INCOMPLETE';
   if (filterValue === 'readyToScore') {
     return rowData.readyToScore && !rowData.score && !rowData.winningSide && !COMPLETE_STATUSES.has(status ?? '');
   }

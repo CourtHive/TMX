@@ -16,6 +16,7 @@ import { getMatchUpTypeFilter } from 'components/tables/common/filters/matchUpTy
 import { getMatchUpDateFilter } from 'components/tables/common/filters/matchUpDateFilter';
 import { createSearchFilter } from 'components/tables/common/filters/createSearchFilter';
 import { getActionsItem } from 'pages/tournament/tabs/matchUpsTab/abandonMatchUpsAction';
+import { getMoveToTodayItem } from 'pages/tournament/tabs/matchUpsTab/moveToTodayAction';
 import { getBulkStatusItem } from 'pages/tournament/tabs/matchUpsTab/bulkStatusAction';
 import { mountMatchUpBars } from 'pages/tournament/tabs/matchUpsTab/matchUpBars';
 import { preferencesConfig } from 'config/preferencesConfig';
@@ -151,6 +152,8 @@ export function renderMatchUpTab(): void {
     },
     // Weather day: one no-score status on every selected matchUp, refused whole if any row would be refused
     getBulkStatusItem(table, replaceTableData),
+    // Matches left on an earlier day without a result (an INCOMPLETE evening): date them today, off court, score kept
+    getMoveToTodayItem(table, replaceTableData),
     {
       onKeyDown: (e: any) => e.keyCode === 8 && e.target.value.length === 1 && setSearchFilter(''),
       onChange: (e: any) => setSearchFilter(e.target.value),

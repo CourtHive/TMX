@@ -25,6 +25,13 @@ const DAY = '2026-08-16';
 const PRIOR_DAY = '2026-08-15';
 
 describe('classifyTodayBucket', () => {
+  // CA 2026-12-14 (Battle of Boca): a partial score and no winner used to read as live
+  it('buckets an INCOMPLETE matchUp as incomplete, with or without a partial score', () => {
+    expect(classifyTodayBucket(row({ matchUpStatus: 'INCOMPLETE', score: '5-3 0-4' }))).toBe('incomplete');
+    expect(classifyTodayBucket(row({ matchUpStatus: 'INCOMPLETE' }))).toBe('incomplete');
+    expect(classifyTodayBucket(row({ scoreDetail: { matchUpStatus: 'INCOMPLETE' }, score: '1-1' }))).toBe('incomplete');
+  });
+
   it('buckets a completed matchUp as complete', () => {
     expect(classifyTodayBucket(row({ matchUpStatus: 'COMPLETED', winningSide: 'side1', complete: true }))).toBe(
       'complete',
@@ -92,6 +99,11 @@ describe('classifyTodayBucket', () => {
 });
 
 describe('popoverStatusPredicate', () => {
+  it('matches INCOMPLETE on "incomplete" only', () => {
+    expect(popoverStatusPredicate(row({ matchUpStatus: 'INCOMPLETE', score: '1-1' }), 'incomplete')).toBe(true);
+    expect(popoverStatusPredicate(row({ matchUpStatus: 'SUSPENDED' }), 'incomplete')).toBe(false);
+  });
+
   it('folds SUSPENDED into "to be played"', () => {
     expect(popoverStatusPredicate(row({ matchUpStatus: 'SUSPENDED' }), 'toBePlayed')).toBe(true);
     expect(popoverStatusPredicate(row({ matchUpStatus: 'TO_BE_PLAYED' }), 'toBePlayed')).toBe(true);

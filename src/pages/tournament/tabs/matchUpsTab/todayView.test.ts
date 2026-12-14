@@ -40,12 +40,14 @@ describe('countMatchUpStatuses', () => {
       row({ readyToScore: true }),
       row({ matchUpStatus: 'COMPLETED', winningSide: 'side1', complete: true }),
       row({ matchUpStatus: 'IN_PROGRESS' }),
+      row({ matchUpStatus: 'INCOMPLETE', score: '2-4 1-3' }),
       row(),
     ];
     expect(countMatchUpStatuses(items)).toEqual({
       complete: 1,
       live: 1,
       suspended: 0,
+      incomplete: 1,
       called: 2,
       readyToScore: 1,
       notReady: 1,
@@ -68,6 +70,7 @@ describe('countMatchUpStatuses', () => {
       complete: 0,
       live: 0,
       suspended: 0,
+      incomplete: 0,
       called: 0,
       readyToScore: 0,
       notReady: 0,
