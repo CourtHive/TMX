@@ -49,6 +49,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
+import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
 import { openScheduleLockMenu } from './scheduleLockActions';
@@ -3238,7 +3239,7 @@ function extractParticipantIds(matchUp: any): string[] {
  * matchUps, already drawn as cells, and no consumer of this wants them.
  */
 function loadDayBlocks(date: string): any[] {
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   if (!tournamentRecord) return [];
 
   let engine: any;
@@ -3264,7 +3265,7 @@ function loadDayBlocks(date: string): any[] {
  * cells in the grid.
  */
 function buildCurrentCourtBlocks(date: string, dayBlocks: any[]): Record<string, ActiveStripCourtBlock> {
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   if (!tournamentRecord) return {};
 
   const blocks = dayBlocks;
@@ -3581,7 +3582,7 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
   // scheduling demo is a local record, so this client is its desk; other
   // anonymous local records do not auto-call. Deferred: a per-provider on/off
   // toggle (default ON for provider staff) + calling roles.
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   const demoTournament = isDemoClockEligible();
   if (!isRunningDesk({ loginState: getLoginState(), tournamentRecord, demoTournament })) return;
   const now = competitionNow();

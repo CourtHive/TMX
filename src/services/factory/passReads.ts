@@ -14,6 +14,15 @@ import { readOncePerPass } from 'functions/renderPass';
  * One home for the keys, so two callers can never share a key for different questions.
  */
 
+/**
+ * The active tournament record, one deep copy for the pass. `getTournament` copies the whole record, about 3 ms on a
+ * 361-matchUp tournament at 4x CPU, and the schedule's strip refresh read it three times in one pass (day blocks,
+ * court blocks, the auto-call desk check). Every reader only reads it: nothing may write into the shared copy.
+ */
+export function readTournamentRecord(): any {
+  return readOncePerPass('tournamentEngine.getTournament', () => tournamentEngine.getTournament()?.tournamentRecord);
+}
+
 export function readPublishState(): any {
   return readOncePerPass('tournamentEngine.q.publishState', () => tournamentEngine.q?.publishState?.());
 }
