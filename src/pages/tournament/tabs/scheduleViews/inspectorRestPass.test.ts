@@ -8,6 +8,7 @@ const engineWork = vi.hoisted(() => ({
   allMatchUps: vi.fn(),
   venueFrame: vi.fn(),
   analyze: vi.fn(),
+  wallClock: vi.fn(),
   // What the cache holds, reset per test; unscheduled matchUps are measured on the viewed day.
   cached: [] as any[],
   refuse: false,
@@ -39,7 +40,10 @@ vi.mock('functions/venueTimeFrame', () => ({
   },
   venueCalendarDate: () => VIEWED_DATE,
   venueClock: () => '10:00',
-  venueWallClockToMs: () => Date.parse(`${VIEWED_DATE}T10:00:00Z`),
+  venueWallClockToMs: (...args: any[]) => {
+    engineWork.wallClock(...args);
+    return Date.parse(`${VIEWED_DATE}T10:00:00Z`);
+  },
 }));
 vi.mock('i18n', () => ({ t: (key: string) => key }));
 
@@ -72,6 +76,7 @@ describe('the rest evaluator is built once per pass', () => {
     engineWork.allMatchUps.mockClear();
     engineWork.venueFrame.mockClear();
     engineWork.analyze.mockClear();
+    engineWork.wallClock.mockClear();
     engineWork.cached = UNSCHEDULED;
     engineWork.refuse = false;
   });
@@ -104,6 +109,17 @@ describe('the rest evaluator is built once per pass', () => {
     expect(engineWork.allMatchUps).toHaveBeenCalledTimes(1);
     expect(engineWork.analyze).toHaveBeenCalledTimes(1);
     expect(requestsOf(0)).toHaveLength(100);
+  });
+
+  it('works out the as-of once per day, not once per card', () => {
+    const evaluate = makeRestEvaluator();
+    for (const { matchUpId } of UNSCHEDULED) evaluate(matchUpId, VIEWED_DATE);
+
+    // three cards, one day: one zone conversion, and every request carries that one as-of
+    expect(engineWork.wallClock).toHaveBeenCalledTimes(1);
+    const asOfs = new Set(requestsOf(0).map((request: any) => request.asOf));
+    expect(requestsOf(0)).toHaveLength(UNSCHEDULED.length);
+    expect(asOfs.size).toBe(1);
   });
 
   it('measures a matchUp scheduled on another day on that day, in a request of its own', () => {
