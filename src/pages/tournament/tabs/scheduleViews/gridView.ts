@@ -3035,7 +3035,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     mergeReservedCellsIntoRows(rows, getReservedCellsForDate(date, primaryTournamentId), allCourtsData, courtPrefix);
 
     // Run proConflicts and annotate cell data with issue styling info
-    if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix);
+    if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix, date);
 
     // Court visibility: compute matchUp counts, then filter to visible courts
     const matchUpCounts = getCourtMatchUpCounts(rows, allCourtsData, courtPrefix);
@@ -4689,6 +4689,24 @@ function buildMatchUpIssueMap(courtIssues: any, rowIssues: any): Map<string, any
 }
 
 /**
+ * The conflicts to annotate the grid's cells with.
+ *
+ * The official schedule reuses the date's cached run, which the court headers, the row labels and the issues list
+ * already read: one `proConflicts` per refresh instead of two. It is also the run that sees a double-booked slot:
+ * the grid holds one matchUp per slot, so a run over the cells never sees the second matchUp and reported a
+ * participant conflict where the headers reported the court double-booking. With one matchUp per slot the two runs
+ * return the same issues.
+ *
+ * Plan mode keeps its own run: its cells are a scenario's projection, and the cached run reads the tournament.
+ */
+function cellConflicts(allCellData: any[], scheduledDate: string): { courtIssues: any; rowIssues: any } {
+  const none = { courtIssues: {}, rowIssues: {} };
+  if (planContext) return unwrapOr(competitionEngine.proConflicts({ matchUps: allCellData }), none);
+  const cached = getCachedProConflicts(scheduledDate);
+  return cached.evaluated ? { courtIssues: cached.courtIssues ?? {}, rowIssues: cached.rowIssues ?? {} } : none;
+}
+
+/**
  * Run proConflicts and annotate cellData objects with scheduleState, issueType,
  * and issueIds so that buildScheduleGridCell applies the correct CSS classes.
  *
@@ -4704,7 +4722,7 @@ function buildMatchUpIssueMap(courtIssues: any, rowIssues: any): Map<string, any
  * unless it is removed. That is why the else-branch already existed, and it is why a
  * suppressed warning must take the same branch rather than simply being skipped.
  */
-function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string): void {
+function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string, scheduledDate: string): void {
   // Collect all matchUp cellData objects from the grid
   const allCellData: any[] = [];
   for (const row of rows) {
@@ -4716,10 +4734,7 @@ function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string):
 
   if (!allCellData.length) return;
 
-  const { courtIssues, rowIssues } = unwrapOr(competitionEngine.proConflicts({ matchUps: allCellData }), {
-    courtIssues: {},
-    rowIssues: {},
-  });
+  const { courtIssues, rowIssues } = cellConflicts(allCellData, scheduledDate);
 
   const matchUpIssueMap = buildMatchUpIssueMap(courtIssues, rowIssues);
   // a matchUp on a day its event does not play: decorated only when proConflicts gave it nothing
