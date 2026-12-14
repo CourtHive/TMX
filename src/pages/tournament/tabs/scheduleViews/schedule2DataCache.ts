@@ -1,9 +1,18 @@
 import { onTournamentContextChanged } from 'services/tournament/tournamentContextObservers';
 import { readCompetitionDateRange, readTournamentInfo } from 'services/factory/passReads';
+import type { AppliedMutation } from 'services/mutation/mutationObservers';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { competitionEngine } from 'services/factory/engine';
 import { dropPassValues } from 'functions/renderPass';
 import { unwrapOr } from 'competition-factory';
+import {
+  ADD_MATCHUP_SCHEDULE_ITEMS,
+  SET_MATCHUP_SCHEDULE_LOCK,
+  BULK_SCHEDULE_MATCHUPS,
+  SET_MATCHUP_CALLED_AT,
+  PRO_COLUMN_RESOLVE,
+  SET_MATCHUP_STATUS,
+} from 'constants/mutationConstants';
 
 /**
  * Page-scoped factory-call cache for the schedule2 surface.
@@ -139,15 +148,47 @@ export function invalidateAllScheduleCaches(): void {
   tournamentInfoCache = null;
 }
 
+/**
+ * Methods that change matchUps (their schedule, call, lock or result) and nothing the date range or tournament info
+ * is read from: the tournaments' dates, `activeDates`, venues, events or publish state.
+ *
+ * An allowlist, so a method missing from it costs one extra read of the date range and tournament info, never a
+ * stale date strip. Anything unlisted, and a notification with no methods (a remote mutation, a reload), drops
+ * everything.
+ */
+const MATCHUP_ONLY_METHODS = new Set<string>([
+  ADD_MATCHUP_SCHEDULE_ITEMS,
+  SET_MATCHUP_SCHEDULE_LOCK,
+  BULK_SCHEDULE_MATCHUPS,
+  SET_MATCHUP_CALLED_AT,
+  PRO_COLUMN_RESOLVE,
+  SET_MATCHUP_STATUS,
+]);
+
+/**
+ * What a mutation can have changed. Every mutation drops the matchUp caches; only one that may have changed
+ * tournament-level data also drops the date range and tournament info (8 and 9 ms per Call to court on a
+ * 361-matchUp tournament at 4x CPU, re-read for nothing after a call or a move).
+ */
+export function invalidateForMutation(applied?: AppliedMutation): void {
+  const methods = applied?.methods;
+  if (methods?.length && methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) {
+    invalidateMatchUpCaches();
+    return;
+  }
+  invalidateAllScheduleCaches();
+}
+
 // Self-maintaining freshness: any mutation routed through mutationRequest
 // (the central client mutation path) drops the matchUp caches so the next
 // schedule read pulls fresh truth. This is what makes score entry from the
 // scoring modal — which calls mutationRequest directly rather than the
 // schedule's executeMethods — reflect immediately on the grid. Tournament
-// metadata caches are also dropped: remote edits and full reloads do not require navigation.
+// metadata caches are dropped too unless every method was matchUp-only
+// (invalidateForMutation): remote edits and full reloads arrive without methods.
 // A module-scoped subscription is fine: when schedule2 isn't mounted the
 // caches are already empty, so the clear is a cheap no-op.
-onMutationApplied(invalidateAllScheduleCaches);
+onMutationApplied(invalidateForMutation);
 
 // Self-healing across tournament switches: the loader fires
 // notifyTournamentContextChanged when the active tournament changes (only then,

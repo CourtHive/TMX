@@ -186,6 +186,45 @@ describe('schedule2DataCache', () => {
       expect(getCompetitionDateRangeMock).toHaveBeenCalledTimes(2);
       expect(getTournamentInfoMock).toHaveBeenCalledTimes(2);
     });
+
+    it('keeps the date range and tournament info after a matchUp-only mutation, and still refetches matchUps', () => {
+      getCachedAllMatchUps();
+      getCachedCompetitionDateRange();
+      getCachedTournamentInfo();
+
+      // a Call to court, and a drop that also stamps the call: nothing at tournament level can have changed
+      notifyMutationApplied({ methods: [{ method: 'setMatchUpCalledAt' }] });
+      notifyMutationApplied({ methods: [{ method: 'addMatchUpScheduleItems' }, { method: 'setMatchUpCalledAt' }] });
+
+      getCachedAllMatchUps();
+      getCachedCompetitionDateRange();
+      getCachedTournamentInfo();
+      expect(allTournamentMatchUpsMock).toHaveBeenCalledTimes(2);
+      expect(getCompetitionDateRangeMock).toHaveBeenCalledTimes(1);
+      expect(getTournamentInfoMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops everything when any method in the batch may change tournament-level data', () => {
+      getCachedCompetitionDateRange();
+      getCachedTournamentInfo();
+
+      // setEventDates is not matchUp-only; one such method in the batch is enough
+      notifyMutationApplied({ methods: [{ method: 'setMatchUpCalledAt' }, { method: 'setEventDates' }] });
+
+      getCachedCompetitionDateRange();
+      getCachedTournamentInfo();
+      expect(getCompetitionDateRangeMock).toHaveBeenCalledTimes(2);
+      expect(getTournamentInfoMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops everything for a notification that names no methods (a remote mutation, a reload)', () => {
+      getCachedCompetitionDateRange();
+
+      notifyMutationApplied({ methods: [] });
+
+      getCachedCompetitionDateRange();
+      expect(getCompetitionDateRangeMock).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('refresh-cycle scenario', () => {
