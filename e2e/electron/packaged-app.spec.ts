@@ -28,6 +28,12 @@ import { freshUserDataDir } from './helpers/userDataDir';
  */
 
 const executablePath = findPackagedExecutable();
+// CI packages the app before this suite and sets TMX_E2E_REQUIRE_PACKAGE, so a package that lands where
+// findPackagedExecutable does not look fails here instead of skipping. Skipping is how this spec went unrun in CI
+// until 2026-12-13, while it failed on every local run.
+if (process.env.TMX_E2E_REQUIRE_PACKAGE && !executablePath) {
+  throw new Error('TMX_E2E_REQUIRE_PACKAGE is set but release/ holds no packaged app this spec can launch');
+}
 
 test.describe('packaged application', () => {
   test.skip(!executablePath, 'no package in release/ — run `pnpm electron:package` first');
@@ -41,9 +47,9 @@ test.describe('packaged application', () => {
     userData = freshUserDataDir();
     packaged = await launchPackagedOverCdp(executablePath!, userData.path);
     window = packaged.page;
-    // The renderer is served from app://tmx: a file missing from the package fails the request
-    // (`net::ERR_UNEXPECTED`, the handler's fetch rejects), and a path outside `dist/` is a 404
-    // RESPONSE from the handler, so both are tracked. The page may have loaded before CDP
+    // The renderer is served from app://tmx: a file missing from the package, or a path outside
+    // `dist/`, is a 404 RESPONSE from the protocol handler; a request that fails outright is tracked
+    // as well. The page may have loaded before CDP
     // attached, so reload once the listeners are in place — but only after the first load has
     // finished: reloading a page still loading cancels its in-flight requests, and the listeners
     // record that cancellation (`index-*.js net::ERR_ABORTED`) as an asset the package lacks.
