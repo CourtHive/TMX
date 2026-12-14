@@ -47,6 +47,7 @@ function listElement(intro: string, lines: string[]): HTMLElement {
 }
 
 function refusalReason(refusal: BulkRefusal, matchUpStatus: string): string {
+  if (refusal.reason === 'bye') return t('matchUpsActions.bulkStatus.bye');
   if (refusal.reason === 'notScorable') return t('matchUpsActions.bulkStatus.notScorable');
   if (refusal.reason === 'statusDisabled') {
     return t('modals.scoring.statusUnavailable', { status: statusLabel(matchUpStatus) });

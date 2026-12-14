@@ -4003,6 +4003,7 @@
       "refusedTitle": "{{status}} cannot be set",
       "refusedExplain_one": "Nothing was changed. {{count}} selected match would be refused:",
       "refusedExplain_other": "Nothing was changed. {{count}} selected matches would be refused:",
+      "bye": "a bye",
       "notScorable": "not ready to score",
       "refusedByFactory": "refused"
     }

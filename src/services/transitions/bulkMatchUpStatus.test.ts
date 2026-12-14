@@ -23,11 +23,11 @@ const completed = (winningSide: number): NonNullable<MatchUpOutcome> => ({
   },
 });
 
-function setup() {
+function setup(drawProfile: Record<string, unknown> = { drawSize: 8 }) {
   const {
     drawIds: [drawId],
     eventIds: [eventId],
-  } = mocksEngine.generateTournamentRecord({ drawProfiles: [{ drawSize: 8 }], setState: true, nonRandom: 1 } as any);
+  } = mocksEngine.generateTournamentRecord({ drawProfiles: [drawProfile], setState: true, nonRandom: 1 } as any);
   const round = (roundNumber: number): any[] =>
     tournamentEngine.allDrawMatchUps({ drawId, inContext: true, matchUpFilters: { roundNumbers: [roundNumber] } })
       .matchUps ?? [];
@@ -64,22 +64,47 @@ describe('precheckBulkMatchUpStatus', () => {
     expect(tournamentEngine.findMatchUp({ matchUpId: third.matchUpId }).matchUp?.matchUpStatus).toEqual('TO_BE_PLAYED');
   });
 
-  it('reports every refused row, including one matchUpActions does not offer scoring on', () => {
+  it('reports every refused row, including a DOUBLE_WALKOVER on one matchUpActions does not offer scoring on', () => {
     const { round, row, score } = setup();
     const [first, second, third] = round(1);
     score(first.matchUpId, 1);
     score(second.matchUpId, 1);
     score(round(2)[0].matchUpId, 1);
-    const waiting = round(2)[1]; // no participants yet: no SCORE action
+    const waiting = round(2)[1]; // no participants yet: no SCORE action, and a double walkover needs both sides
 
     const precheck = precheckBulkMatchUpStatus({
-      matchUpStatus: 'CANCELLED',
+      matchUpStatus: 'DOUBLE_WALKOVER',
       rows: [row(first), row(third), row(waiting)],
     });
 
     expect(precheck.methods).toBeUndefined();
     const byId = Object.fromEntries(precheck.refusals.map((refusal) => [refusal.row.matchUpId, refusal.reason]));
     expect(byId).toEqual({ [first.matchUpId]: 'refused', [waiting.matchUpId]: 'notScorable' });
+  });
+
+  it.each(['ABANDONED', 'CANCELLED'])(
+    '%s calls off the rounds still waiting for their participants, quarterfinals to final',
+    (matchUpStatus) => {
+      const { round, row, find } = setup();
+      // round 1 unplayed: no later matchUp has a participant, and none is offered SCORE
+      const waiting = [...round(2), ...round(3)];
+      const rows = [...round(1), ...waiting].map(row);
+
+      const precheck = precheckBulkMatchUpStatus({ matchUpStatus, rows });
+      expect(precheck.refusals).toEqual([]);
+      expect((tournamentEngine.executionQueue(precheck.methods as any) as any).success).toEqual(true);
+      expect(new Set(rows.map(({ matchUpId }) => find(matchUpId)?.matchUpStatus))).toEqual(new Set([matchUpStatus]));
+    },
+  );
+
+  it('names a BYE as a bye, and sends nothing', () => {
+    const { round, row } = setup({ drawSize: 8, participantsCount: 6 });
+    const bye = round(1).find((matchUp) => matchUp.matchUpStatus === 'BYE');
+    expect(bye).toBeDefined();
+
+    const precheck = precheckBulkMatchUpStatus({ matchUpStatus: 'CANCELLED', rows: [row(bye)] });
+    expect(precheck.methods).toBeUndefined();
+    expect(precheck.refusals.map(({ reason }) => reason)).toEqual(['bye']);
   });
 
   it('a valid batch is sent as one bulkMatchUpStatusUpdate and applied through executionQueue', () => {
