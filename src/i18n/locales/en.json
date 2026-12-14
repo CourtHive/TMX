@@ -4004,6 +4004,8 @@
       "refusedExplain_one": "Nothing was changed. {{count}} selected match would be refused:",
       "refusedExplain_other": "Nothing was changed. {{count}} selected matches would be refused:",
       "bye": "a bye",
+      "hasResult": "already has a result",
+      "hasScore": "has a score this status would clear (Abandoned keeps it)",
       "notScorable": "not ready to score",
       "refusedByFactory": "refused"
     }

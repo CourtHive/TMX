@@ -45,12 +45,9 @@ const recordNow = () => structuredClone(tournamentEngine.getTournament().tournam
 describe('precheckBulkMatchUpStatus', () => {
   it('refuses the whole batch when one row would be refused, names that row, and writes nothing', () => {
     const { round, row, score } = setup();
-    const [first, second, third] = round(1);
-    // `first` is decided and its winner has played round 2: matchUpActions still offers SCORE on it, but the mutation
-    // refuses a status change under an active downstream. Only the dry run can know that.
+    const [first, , third] = round(1);
+    // `first` is decided: a bulk status never overwrites a result (CA 2026-12-14), though the factory would accept it
     score(first.matchUpId, 1);
-    score(second.matchUpId, 1);
-    score(round(2)[0].matchUpId, 1);
     const before = recordNow();
 
     const precheck = precheckBulkMatchUpStatus({ matchUpStatus: 'ABANDONED', rows: [row(third), row(first)] });
@@ -58,8 +55,7 @@ describe('precheckBulkMatchUpStatus', () => {
     expect(precheck.methods).toBeUndefined();
     expect(precheck.refusals).toHaveLength(1);
     expect(precheck.refusals[0].row.matchUpId).toEqual(first.matchUpId);
-    expect(precheck.refusals[0].reason).toEqual('refused');
-    expect(precheck.refusals[0].message).toBeTruthy();
+    expect(precheck.refusals[0].reason).toEqual('hasResult');
     expect(recordNow()).toEqual(before);
     expect(tournamentEngine.findMatchUp({ matchUpId: third.matchUpId }).matchUp?.matchUpStatus).toEqual('TO_BE_PLAYED');
   });
@@ -79,7 +75,71 @@ describe('precheckBulkMatchUpStatus', () => {
 
     expect(precheck.methods).toBeUndefined();
     const byId = Object.fromEntries(precheck.refusals.map((refusal) => [refusal.row.matchUpId, refusal.reason]));
-    expect(byId).toEqual({ [first.matchUpId]: 'refused', [waiting.matchUpId]: 'notScorable' });
+    expect(byId).toEqual({ [first.matchUpId]: 'hasResult', [waiting.matchUpId]: 'notScorable' });
+  });
+
+  it.each(['ABANDONED', 'CANCELLED', 'DOUBLE_WALKOVER'])('%s never writes to a matchUp that has a winner', (status) => {
+    const { round, row, score, find } = setup();
+    const [first] = round(1);
+    const stale = row(first); // the table row was built before the result: it carries no winner
+    score(first.matchUpId, 2);
+
+    const precheck = precheckBulkMatchUpStatus({ matchUpStatus: status, rows: [stale] });
+    expect(precheck.methods).toBeUndefined();
+    expect(precheck.refusals.map(({ reason }) => reason)).toEqual(['hasResult']);
+    expect(find(first.matchUpId)?.winningSide).toEqual(2);
+  });
+
+  it('a partial score: CANCELLED and DOUBLE_WALKOVER would clear it and are refused; ABANDONED keeps it', () => {
+    const { drawId, round, row, find } = setup();
+    const [first] = round(1);
+    const partial: any = tournamentEngine.setMatchUpStatus({
+      drawId,
+      matchUpId: first.matchUpId,
+      outcome: {
+        matchUpStatus: 'INCOMPLETE',
+        score: {
+          sets: [
+            { setNumber: 1, side1Score: 6, side2Score: 4, winningSide: 1 },
+            { setNumber: 2, side1Score: 3, side2Score: 2 },
+          ],
+        },
+      } as any,
+    });
+    expect(partial.success).toEqual(true);
+
+    for (const status of ['CANCELLED', 'DOUBLE_WALKOVER']) {
+      const refused = precheckBulkMatchUpStatus({ matchUpStatus: status, rows: [row(first)] });
+      expect(refused.refusals.map(({ reason }) => reason)).toEqual(['hasScore']);
+    }
+
+    const abandon = precheckBulkMatchUpStatus({ matchUpStatus: 'ABANDONED', rows: [row(first)] });
+    expect(abandon.refusals).toEqual([]);
+    expect((tournamentEngine.executionQueue(abandon.methods as any) as any).success).toEqual(true);
+    expect(find(first.matchUpId)?.matchUpStatus).toEqual('ABANDONED');
+    expect(find(first.matchUpId)?.score?.scoreStringSide1).toEqual('6-4 3-2');
+  });
+
+  it('a row the dry run refuses is set aside and the rest asked again, so every refusal is reported', () => {
+    const { round, row } = setup();
+    const [first, second, third] = round(1);
+    // No undecided matchUp in a plain draw is refused by the mutation once the checks above have passed, so the
+    // factory's refusal of the first directive is substituted here; what is tested is this module's handling of it.
+    const dryRun = vi
+      .spyOn(tournamentEngine, 'dryRun')
+      .mockImplementationOnce(
+        () => ({ wouldSucceed: false, results: [{ error: { message: 'refused by the factory' } }] }) as any,
+      );
+
+    const precheck = precheckBulkMatchUpStatus({ matchUpStatus: 'ABANDONED', rows: [first, second, third].map(row) });
+    dryRun.mockRestore();
+
+    expect(precheck.methods).toBeUndefined();
+    expect(precheck.refusals).toEqual([
+      expect.objectContaining({ reason: 'refused', message: 'refused by the factory', row: row(first) }),
+    ]);
+    // asked again without the refused row: the other two would go
+    expect(precheck.outcomes.map(({ matchUpId }) => matchUpId)).toEqual([second.matchUpId, third.matchUpId]);
   });
 
   it.each(['ABANDONED', 'CANCELLED'])(
@@ -164,13 +224,12 @@ describe('precheckBulkMatchUpStatus', () => {
   });
 
   it('two DOUBLE_WALKOVERs feeding one matchUp are asked in batch order and land as entered one after the other', () => {
-    const { drawId, round, row, score, find } = setup();
+    const { drawId, round, row, find } = setup();
     const [, , third, fourth] = round(1);
-    score(fourth.matchUpId, 2);
     const target = round(2)[1];
     const snapshot = recordNow();
 
-    // `fourth` is decided; its DOUBLE_WALKOVER is asked against the record the one for `third` ahead of it leaves
+    // `fourth`'s DOUBLE_WALKOVER is asked against the record the one for `third` ahead of it leaves
     const precheck = precheckBulkMatchUpStatus({ matchUpStatus: 'DOUBLE_WALKOVER', rows: [row(third), row(fourth)] });
     expect(recordNow()).toEqual(snapshot);
     expect(precheck.refusals).toEqual([]);
