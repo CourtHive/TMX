@@ -211,10 +211,14 @@ export async function mutationRequest(params: MutationParams): Promise<void> {
   const factoryEngine = factory[engine];
   if (!factoryEngine) return completion();
 
+  // `getState` deep-copies every record the engine holds. Without a `tournamentRecord` to load (every call from the
+  // grid), the gate and the checks below read the same state, so one copy serves both; with one, the checks read the
+  // state after loading it. Everything below only reads these copies.
+  const readRecords = () => factoryEngine.getState()?.tournamentRecords ?? {};
+  const stateBeforeLoad = tournamentRecord ? undefined : readRecords();
+
   // Provider-level mutation gating (defense-in-depth — server mirrors this in executionQueue)
-  const gateRecords = tournamentRecord
-    ? [tournamentRecord]
-    : Object.values(factoryEngine.getState()?.tournamentRecords ?? {});
+  const gateRecords = tournamentRecord ? [tournamentRecord] : Object.values(stateBeforeLoad ?? {});
   const currentPermissions = providerConfig.effectivePermissions({ standalone: isStandaloneLocal(gateRecords) });
   const blocked = methods.find((m) => !isMutationAllowed(m.method, currentPermissions));
   if (blocked) {
@@ -224,7 +228,7 @@ export async function mutationRequest(params: MutationParams): Promise<void> {
   if (tournamentRecord) factoryEngine.setState(tournamentRecord);
 
   const getProviderId = (tournamentRecord: any) => tournamentRecord?.parentOrganisation?.organisationId;
-  const tournamentRecords = factoryEngine.getState()?.tournamentRecords ?? {};
+  const tournamentRecords = stateBeforeLoad ?? readRecords();
 
   const { offline, invalidOffline } = checkOfflineState(tournamentRecords);
   if (invalidOffline) return reject('toasts.notAllOffline');
