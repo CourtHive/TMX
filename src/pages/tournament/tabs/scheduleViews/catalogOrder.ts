@@ -158,7 +158,7 @@ export interface SequencedStructure {
  * Qualifying structures are counted on their own, so a draw's main structure is position 0 whether or
  * not the draw has a qualifying stage, and sits beside every other draw's main structure.
  */
-export function structureSequences(structures: SequencedStructure[]): Map<string, number> {
+export function structureSequences(structures: readonly SequencedStructure[]): Map<string, number> {
   const sequences = new Map<string, number>();
   let qualifying = 0;
   let rest = 0;
@@ -185,7 +185,7 @@ export interface DrawMatchUp {
  */
 export function matchUpStructureSequences(
   matchUps: (DrawMatchUp & { matchUpId: string })[],
-  structuresOf: (drawId: string) => SequencedStructure[],
+  structuresOf: (drawId: string) => readonly SequencedStructure[],
 ): Map<string, number> {
   const byStructure = new Map<string, number>();
   for (const drawId of new Set(matchUps.map((m) => m.drawId).filter((id): id is string => !!id))) {

@@ -4468,9 +4468,20 @@ function effectiveMatchUpSchedule(m: any, placements: { [matchUpId: string]: any
   return completed ? m.schedule : override;
 }
 
-/** A draw's top-level structures, for `matchUpStructureSequences`. */
-function drawStructures(drawId: string): any[] {
-  return competitionEngine.getEvent({ drawId })?.drawDefinition?.structures ?? [];
+/**
+ * A draw's top-level structures, for `matchUpStructureSequences`, read from the live records (`readOnly`): `getEvent`
+ * deep-copied the whole event, every matchUp included, to read a structure order (5.6 ms per Call to court on a
+ * 361-matchUp tournament at 4x CPU). The sequencing only sorts a copy of the list.
+ */
+function drawStructures(drawId: string): readonly any[] {
+  const { tournamentRecords } = competitionEngine.getState({ readOnly: true }) ?? {};
+  for (const record of Object.values(tournamentRecords ?? {}) as any[]) {
+    for (const event of record.events ?? []) {
+      const drawDefinition = (event.drawDefinitions ?? []).find((draw: any) => draw.drawId === drawId);
+      if (drawDefinition) return drawDefinition.structures ?? [];
+    }
+  }
+  return [];
 }
 
 /**
