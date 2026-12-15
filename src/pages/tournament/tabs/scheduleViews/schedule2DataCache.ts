@@ -68,6 +68,14 @@ const proConflictsByDate = new Map<string, any>();
 const conflictGraphByDate = new Map<string, any>();
 let competitionDateRangeCache: any = null;
 let tournamentInfoCache: any = null;
+/**
+ * The hydrated participants the last matchUp read used (`returnParticipants`), handed back to the next one, so a read
+ * after the first hydrates no participant (competition-factory, after 8.3.2): a re-read of one matchUp 3.0 to 1.6 ms,
+ * of one draw 3.1 to 1.9, a full read 11.3 to 9.2 (616 matchUps, 1,200 participants). The factory takes back only a
+ * list it returned that still holds every participant of the tournament; an edit to a participant it cannot see, so
+ * the list is kept only across mutations that change no participant (`invalidateForMutation`).
+ */
+let heldParticipants: any[] | undefined;
 
 interface ScheduleMatchUpsParams {
   minCourtGridRows?: number;
@@ -75,8 +83,22 @@ interface ScheduleMatchUpsParams {
 
 export function getCachedAllMatchUps(): any {
   if (allMatchUpsCache && (staleMatchUpIds.size || staleDrawIds.size)) refreshStaleMatchUps();
-  allMatchUpsCache ??= competitionEngine.allTournamentMatchUps({ inContext: true });
+  allMatchUpsCache ??= readMatchUps();
   return allMatchUpsCache;
+}
+
+/** An in-context read of the matchUps the filters select (every matchUp without), from the held participants. */
+function readMatchUps(matchUpFilters?: Record<string, string[]>): any {
+  const { participants, ...result }: any = competitionEngine.allTournamentMatchUps({
+    ...(matchUpFilters && { matchUpFilters }),
+    ...(heldParticipants && { participants: heldParticipants }),
+    returnParticipants: true,
+    inContext: true,
+  });
+  heldParticipants = participants;
+  // a read of every matchUp hydrated the participants as they are now: a participant notice raised before it is in it
+  if (!matchUpFilters) noticeScope.participantsChanged = false;
+  return result;
 }
 
 /**
@@ -116,7 +138,7 @@ function refreshStaleMatchUps(): void {
   );
   staleMatchUpIds = new Set();
   if (!matchUpIds.length) return;
-  const fresh = competitionEngine.allTournamentMatchUps({ inContext: true, matchUpFilters: { matchUpIds } }).matchUps;
+  const fresh = readMatchUps({ matchUpIds }).matchUps;
   const freshById = new Map<string, any>((fresh ?? []).map((m: any) => [m.matchUpId, m]));
   const cachedIds = new Set(current.map((m: any) => m.matchUpId));
   if (!matchUpIds.every((id) => freshById.has(id) && cachedIds.has(id))) {
@@ -132,10 +154,7 @@ function refreshStaleMatchUps(): void {
  * adds or removes a matchUp.
  */
 function refreshStaleDraws(drawIds: Set<string>, cached: any[]): boolean {
-  const fresh = competitionEngine.allTournamentMatchUps({
-    inContext: true,
-    matchUpFilters: { drawIds: [...drawIds] },
-  }).matchUps;
+  const fresh = readMatchUps({ drawIds: [...drawIds] }).matchUps;
   if (!fresh) return false;
   let matchUps = cached;
   for (const drawId of drawIds) {
@@ -227,6 +246,12 @@ export function getCachedTournamentInfo(): any {
  * metadata (date range, tournamentInfo) has a separate full invalidation path.
  */
 export function invalidateMatchUpCaches(): void {
+  dropMatchUpCaches({ keepParticipants: false });
+}
+
+/** Drop the matchUps and what is derived from them; the held participants too unless participants are unchanged. */
+function dropMatchUpCaches({ keepParticipants }: { keepParticipants: boolean }): void {
+  if (!keepParticipants) heldParticipants = undefined;
   allMatchUpsCache = null;
   matchUpByIdCache = null;
   staleMatchUpIds = new Set();
@@ -333,11 +358,15 @@ const NOTICE_SCOPED_METHODS = new Set<string>([
 ]);
 
 /** What the engine's notices named since the last mutation was applied. */
-let noticeScope = { matchUpIds: new Set<string>(), drawIds: new Set<string>(), received: false };
+let noticeScope = newNoticeScope();
+
+function newNoticeScope() {
+  return { matchUpIds: new Set<string>(), drawIds: new Set<string>(), received: false, participantsChanged: false };
+}
 
 function takeNoticeScope(): typeof noticeScope {
   const scope = noticeScope;
-  noticeScope = { matchUpIds: new Set(), drawIds: new Set(), received: false };
+  noticeScope = newNoticeScope();
   return scope;
 }
 
@@ -359,6 +388,23 @@ onFactoryNotice(MODIFY_POSITION_ASSIGNMENTS, (payload: any) => {
 });
 
 /**
+ * Notices of a change to participants. A participant is copied onto the side of every matchUp it plays, so such a
+ * change is in matchUps no notice names: the matchUp caches drop whole, and the held participants with them.
+ */
+const PARTICIPANT_TOPICS = [
+  factoryConstants.topicConstants.ADD_PARTICIPANTS,
+  factoryConstants.topicConstants.MODIFY_PARTICIPANTS,
+  factoryConstants.topicConstants.DELETE_PARTICIPANTS,
+  factoryConstants.topicConstants.ADD_SCALE_ITEMS,
+  factoryConstants.topicConstants.MERGE_INDIVIDUAL_PARTICIPANTS,
+];
+for (const topic of PARTICIPANT_TOPICS) {
+  onFactoryNotice(topic, () => {
+    noticeScope.participantsChanged = true;
+  });
+}
+
+/**
  * What a mutation can have changed. A schedule-only mutation re-reads just the matchUps it named (a full re-hydration
  * of every matchUp was 33 ms per Call to court on a 361-matchUp tournament at 4x CPU). Any other matchUp-only mutation
  * drops the matchUp caches; only one that may have changed tournament-level data also drops the date range and
@@ -367,6 +413,14 @@ onFactoryNotice(MODIFY_POSITION_ASSIGNMENTS, (payload: any) => {
 export function invalidateForMutation(applied?: AppliedMutation): void {
   const methods = applied?.methods;
   const scope = takeNoticeScope();
+  if (scope.participantsChanged) {
+    // a change to a participant reaches every matchUp the participant plays: nothing is patched or kept
+    if (methods?.length && methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) invalidateMatchUpCaches();
+    else invalidateAllScheduleCaches();
+    return;
+  }
+  // Below, every path that keeps or patches the matchUps is a mutation of matchUps alone (the allowlists), and no
+  // participant notice was raised: the held participants are kept.
   const scheduled = scheduleOnlyMatchUpIds(methods);
   if (scheduled) {
     // schedule fields move no matchUp between status groups: the named matchUps are re-read where they sit
@@ -377,7 +431,7 @@ export function invalidateForMutation(applied?: AppliedMutation): void {
   // disabled, or a refusal the queue reported as applied) nothing says which matchUps moved: everything is re-read.
   if (methods?.length && scope.received && methods.every(({ method }) => NOTICE_SCOPED_METHODS.has(method))) {
     if (!scope.drawIds.size) {
-      invalidateMatchUpCaches();
+      dropMatchUpCaches({ keepParticipants: true });
       return;
     }
     patchMatchUps([], scope.drawIds);
@@ -389,7 +443,7 @@ export function invalidateForMutation(applied?: AppliedMutation): void {
     return;
   }
   if (methods?.length && methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) {
-    invalidateMatchUpCaches();
+    dropMatchUpCaches({ keepParticipants: true });
     return;
   }
   invalidateAllScheduleCaches();
