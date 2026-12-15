@@ -5,6 +5,7 @@
  * checkbox column powers the bulk-action buttons in the control bar
  * (registrationActions.ts is the wiring).
  */
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { escapeHtml } from 'utilities/escapeHtml';
 
@@ -80,7 +81,7 @@ export function createRegistrationsTable(params: CreateRegistrationsTableParams)
       });
     },
     columns: [
-      { formatter: 'rowSelection', titleFormatter: 'rowSelection', hozAlign: 'center', headerSort: false, width: 40 },
+      { formatter: 'rowSelection', ...SELECT_ALL_FILTERED, hozAlign: 'center', headerSort: false, width: 40 },
       { title: t('registrations.applicant'), field: 'applicantName', widthGrow: 2, headerFilter: 'input' },
       { title: t('schedule.status'), field: 'status', formatter: statusPillFormatter, width: 130 },
       { title: t('evt'), field: 'eventCount', hozAlign: 'right', width: 80 },

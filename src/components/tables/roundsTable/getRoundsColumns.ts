@@ -4,6 +4,7 @@
  */
 import { competitiveProfileSorter } from '../common/sorters/competitiveProfileSorter';
 import { participantMatchUpActions } from '../../popovers/participantMatchUpActions';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { formatParticipant } from '../common/formatters/participantFormatter';
 import { profileFormatter } from '../common/formatters/profileFormatter';
 import { participantSorter } from '../common/sorters/participantSorter';
@@ -52,7 +53,7 @@ export function getRoundsColumns({ data, replaceTableData }: { data: any[]; repl
   return [
     {
       cellClick: (_e: Event, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       responsive: false,
