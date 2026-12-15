@@ -123,7 +123,7 @@ describe('scheduled group-by', () => {
   });
 
   it('round-trips every valid group-by value', () => {
-    for (const v of ['event', 'draw', 'round', 'structure'] as const) {
+    for (const v of ['event', 'draw', 'round', 'structure', 'time', 'status'] as const) {
       writeScheduledGroupBy(v);
       expect(readScheduledGroupBy()).toBe(v);
     }
