@@ -70,9 +70,10 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await tournament.navigateToMatchUps();
     await expect(strip(page)).toBeVisible();
 
-    // to be played, live, suspended, complete; no filter, so every chip at rest (none pressed, CA 2026-11-20)
+    // to be played, live, suspended, incomplete (#2248), complete; no filter, so every chip at rest (none pressed,
+    // CA 2026-11-20)
     await expect(stripChip(page, 'today').locator('.tmx-status-strip-count')).toHaveText('0');
-    await expect.poll(() => counts(page)).toEqual([5, 1, 1, 8]);
+    await expect.poll(() => counts(page)).toEqual([5, 1, 1, 0, 8]);
     await expect(strip(page).locator('[aria-pressed="true"]')).toHaveCount(0);
     await expect.poll(() => rowCount(page)).toBe(15);
     for (const theme of ['light', 'dark']) {
@@ -86,7 +87,7 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
     await expect.poll(() => rowCount(page)).toBe(5);
     await expect(stripChip(page, 'toBePlayed')).toHaveAttribute('aria-pressed', 'true');
     await expect(stripChip(page, 'complete')).toHaveAttribute('aria-pressed', 'false');
-    await expect.poll(() => counts(page)).toEqual([5, 1, 1, 8]);
+    await expect.poll(() => counts(page)).toEqual([5, 1, 1, 0, 8]);
     await expect(page.locator('#matchUpsFilterButton .filter-badge')).toBeVisible();
     await strip(page).screenshot({ path: test.info().outputPath('strip-to-be-played.png') });
 
@@ -96,8 +97,9 @@ test.describe('Journey 200 — the status strip in the matchUps footer', () => {
 
     // the popover's Status chips are the same filter
     await page.locator('#matchUpsFilterButton').click();
+    // exact: 'Complete' is also inside 'Incomplete'
     const statusChip = (label: string) =>
-      page.locator('.filter-popover-chips[aria-label="Status"] .filter-popover-chip', { hasText: label });
+      page.locator('.filter-popover-chips[aria-label="Status"]').getByRole('button', { name: label, exact: true });
     await expect(statusChip('To be played')).toHaveAttribute('aria-pressed', 'true');
     await expect(statusChip('Live')).toHaveAttribute('aria-pressed', 'true');
     await expect(statusChip('Complete')).toHaveAttribute('aria-pressed', 'false');

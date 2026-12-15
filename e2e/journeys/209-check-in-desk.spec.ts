@@ -97,6 +97,7 @@ test.describe('Journey 209 — the Check-In desk', () => {
       toBePlayed: { on: true, count: '1' },
       live: { on: false, count: '1' },
       suspended: { on: false, count: '0' },
+      incomplete: { on: false, count: '0' },
       complete: { on: false, count: '1' },
     });
     await expect(page.locator(`${CARD}[data-match-up-id="${seeded.liveMatchUpId}"]`)).toHaveCount(0);
