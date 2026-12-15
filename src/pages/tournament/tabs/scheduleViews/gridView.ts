@@ -1233,6 +1233,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     ['draw', t('schedule.groupBy.draw')],
     ['round', t('schedule.groupBy.round')],
     ['structure', t('schedule.groupBy.structure')],
+    ['status', t('schedule.groupBy.status')],
   ] as const) {
     const opt = document.createElement('option');
     opt.value = val;

@@ -46,7 +46,7 @@ const SCHEDULED_FILTERS_KEY = 'schedule2:scheduled-filters';
 const INSPECTOR_VISIBLE_KEY = 'schedule2:inspector-visible';
 const GRID_WARNING_BARS_KEY = 'schedule2:grid-warning-bars';
 
-const VALID_GROUPBY: MatchUpCatalogGroupBy[] = ['event', 'draw', 'round', 'structure', 'time'];
+const VALID_GROUPBY: MatchUpCatalogGroupBy[] = ['event', 'draw', 'round', 'structure', 'time', 'status'];
 
 // ── Sidebar tab ──
 

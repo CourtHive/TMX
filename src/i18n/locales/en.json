@@ -1103,7 +1103,8 @@
       "event": "By Event",
       "draw": "By Draw",
       "round": "By Round",
-      "structure": "By Structure"
+      "structure": "By Structure",
+      "status": "By Status"
     },
     "noTimeSet": "No time set",
     "showAll": "Show all",
