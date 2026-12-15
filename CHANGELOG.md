@@ -1,5 +1,17 @@
 # Changelog
 
+## [9.6.1](https://github.com/CourtHive/TMX/compare/v9.6.0...v9.6.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.3.1 ([#2264](https://github.com/CourtHive/TMX/issues/2264)) ([67c054b](https://github.com/CourtHive/TMX/commit/67c054b35c03af1ffb8ba7952c51d1c3285e6b6a))
+
+
+### Performance
+
+* **schedule:** read the live record where readers only read ([#2265](https://github.com/CourtHive/TMX/issues/2265)) ([e3276df](https://github.com/CourtHive/TMX/commit/e3276dfcc90b6e5c6bf9a676de210ff5c846f4e6))
+
 ## [9.6.0](https://github.com/CourtHive/TMX/compare/v9.5.0...v9.6.0) (2026-12-15)
 
 
