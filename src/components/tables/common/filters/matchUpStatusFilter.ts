@@ -1,7 +1,7 @@
 /**
  * MatchUp status filter for filterPopoverButton, in two parts (CA 2026-11-08):
  *
- *   - status chips: To be played / Live / Suspended / Complete, a partition, any combination on. The same chips
+ *   - status chips: To be played / Live / Suspended / Incomplete / Complete, a partition, any combination on. The same chips
  *     sit in the matchUps table's footer with counts (statusQuickStrip), one click from the table
  *   - the detail dropdown: what the chips do not say — ready to score, retired, irregular ending, abandoned,
  *     cancelled, and schedule locked. It ANDs with the chips
@@ -22,6 +22,7 @@ const BUCKET_LABELS: Record<string, string> = {
   toBePlayed: 'pages.matchUps.toBePlayed',
   live: 'pages.matchUps.live',
   suspended: 'pages.matchUps.suspended',
+  incomplete: 'pages.matchUps.incomplete',
   complete: 'pages.matchUps.complete',
 };
 

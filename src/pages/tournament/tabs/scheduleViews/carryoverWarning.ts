@@ -1,10 +1,16 @@
 /**
  * The carryover WARNING beside the schedule date selector (CA 2026-11-22, Battle of Boca).
  *
- * Shown only while a past day still holds unresulted matchUps that leave matchUps upstream of them with no date they
- * may take (`carryoverAnalysis.ts`). The button opens a modal naming them and offering to clear their placement, so
- * the stuck rounds can be scheduled today. Clearing is the operator's choice in the modal, never automatic: the
- * placement is the director's work (see the "never destroy operator scheduling" rule).
+ * Shown while any past day still holds an unresulted matchUp (`carryoverAnalysis.ts`). Until 2026-12-14 it showed
+ * only for BLOCKING carryover — matchUps that leave matchUps upstream of them with no date they may take — and so
+ * hid the commonest case: matches stopped part-way on Sunday evening (INCOMPLETE, SUSPENDED), whose feeders are all
+ * decided. Those block nothing, but they are still dated Sunday, so Monday's sidebar lists them in neither panel (CA
+ * 2026-12-14, Battle of Boca). Moved to today they appear in the Scheduled panel; cleared, in Unscheduled.
+ *
+ * The modal names every carryover matchUp, blocking first, and offers two actions on the ones selected: MOVE TO
+ * TODAY (date them today, clear yesterday's court and time, keep the score) and CLEAR (remove the placement
+ * entirely). Both are the operator's choice in the modal, never automatic: the placement is the director's work
+ * (see the "never destroy operator scheduling" rule).
  *
  * The clear is the interim answer. A PLAN view that compares releasing today's matchUps as players and courts free up
  * with waiting for the carryover to finish is the intended successor (Mentat/planning/boca-rain-plan.html).
@@ -12,9 +18,9 @@
  * Like the date selector, the control owns its `onMutationApplied` subscription and re-evaluates after every applied
  * mutation, coalesced to one pass per tick.
  */
+import { analyzeCarryover, moveToTodaySchedule, type CarryoverItem } from './carryoverAnalysis';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
 import { openModal, closeModal } from 'components/modals/baseModal/baseModal';
-import { analyzeCarryover, type CarryoverItem } from './carryoverAnalysis';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { openRecoveryModal } from './recovery/recoveryModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
@@ -37,6 +43,7 @@ export interface CarryoverWarning {
 }
 
 const CLEAR_BUTTON_ID = 'carryoverClearSelected';
+const MOVE_BUTTON_ID = 'carryoverMoveSelected';
 const CLEAR_PLACEMENT = { courtId: '', venueId: '', courtOrder: '', scheduledDate: '', scheduledTime: '' };
 
 function evaluate() {
@@ -57,15 +64,14 @@ export function buildCarryoverWarning(): CarryoverWarning {
   const render = (): void => {
     pending = false;
     if (destroyed) return;
-    const { blocking, heldBackMatchUpIds } = evaluate();
-    button.hidden = blocking.length === 0;
+    const { carryover, blocking, heldBackMatchUpIds } = evaluate();
+    button.hidden = carryover.length === 0;
     if (button.hidden) return;
     const label = t('schedule.carryover.warning');
-    button.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>${label}</span><span class="tmx-carryover-count">${blocking.length}</span>`;
-    const title = t('schedule.carryover.tooltip', {
-      count: blocking.length,
-      blocked: heldBackMatchUpIds.length,
-    });
+    button.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>${label}</span><span class="tmx-carryover-count">${carryover.length}</span>`;
+    const title = blocking.length
+      ? t('schedule.carryover.tooltip', { count: blocking.length, blocked: heldBackMatchUpIds.length })
+      : t('schedule.carryover.tooltipUnfinished', { count: carryover.length });
     button.title = title;
     button.setAttribute('aria-label', `${label}: ${title}`);
   };
@@ -131,7 +137,7 @@ function rowFor(item: CarryoverItem, checked: boolean, onToggle: (id: string, on
 
 export function openCarryoverModal(): void {
   const { carryover, blocking, heldBackMatchUpIds } = evaluate();
-  if (!blocking.length) return;
+  if (!carryover.length) return;
 
   // blocking carryover is selected by default, except a match already started; the rest is offered unselected
   const selected = new Set(
@@ -140,11 +146,16 @@ export function openCarryoverModal(): void {
   const others = carryover.filter((item) => !item.heldBackMatchUpIds.length);
 
   let modalHandle: any;
-  const syncClearButton = () =>
+  const syncClearButton = () => {
     modalHandle?.setButtonState(CLEAR_BUTTON_ID, {
       disabled: selected.size === 0,
       label: t('schedule.carryover.clearSelected', { count: selected.size }),
     });
+    modalHandle?.setButtonState(MOVE_BUTTON_ID, {
+      disabled: selected.size === 0,
+      label: t('schedule.carryover.moveSelected', { count: selected.size }),
+    });
+  };
   const onToggle = (id: string, on: boolean) => {
     if (on) selected.add(id);
     else selected.delete(id);
@@ -154,14 +165,16 @@ export function openCarryoverModal(): void {
   const content = (elem: HTMLElement) => {
     elem.classList.add('tmx-carryover-modal');
     const intro = document.createElement('p');
-    intro.textContent = t('schedule.carryover.explanation', {
-      count: blocking.length,
-      blocked: heldBackMatchUpIds.length,
-    });
-    const why = document.createElement('p');
-    why.className = 'tmx-carryover-why';
-    why.textContent = t('schedule.carryover.why');
-    elem.append(intro, why);
+    intro.textContent = blocking.length
+      ? t('schedule.carryover.explanation', { count: blocking.length, blocked: heldBackMatchUpIds.length })
+      : t('schedule.carryover.explanationUnfinished', { count: carryover.length });
+    elem.appendChild(intro);
+    if (blocking.length) {
+      const why = document.createElement('p');
+      why.className = 'tmx-carryover-why';
+      why.textContent = t('schedule.carryover.why');
+      elem.appendChild(why);
+    }
 
     const section = (heading: string, items: CarryoverItem[], checked: (item: CarryoverItem) => boolean) => {
       if (!items.length) return;
@@ -174,35 +187,34 @@ export function openCarryoverModal(): void {
       elem.append(title, list);
     };
     section(t('schedule.carryover.blockingHeading'), blocking, (item) => selected.has(item.matchUpId));
-    section(t('schedule.carryover.otherHeading'), others, () => false);
+    // "Also unfinished" reads after the blocking list; alone, the list is just the unfinished matches
+    const othersHeading = blocking.length ? 'schedule.carryover.otherHeading' : 'schedule.carryover.unfinishedHeading';
+    section(t(othersHeading), others, () => false);
 
-    const note = document.createElement('p');
-    note.className = 'tmx-carryover-why';
-    note.textContent = t('schedule.carryover.clearNote');
-    elem.appendChild(note);
+    for (const key of ['schedule.carryover.moveNote', 'schedule.carryover.clearNote']) {
+      const note = document.createElement('p');
+      note.className = 'tmx-carryover-why';
+      note.textContent = t(key);
+      elem.appendChild(note);
+    }
   };
 
-  const onClear = () => {
+  const applySchedule = (schedule: Record<string, string>, doneKey: string) => {
     const matchUpIds = [...selected];
     closeModal();
     if (!matchUpIds.length) return;
     mutationRequest({
-      methods: [
-        {
-          method: BULK_SCHEDULE_MATCHUPS,
-          params: { matchUpIds, schedule: CLEAR_PLACEMENT, removePriorValues: true },
-        },
-      ],
+      methods: [{ method: BULK_SCHEDULE_MATCHUPS, params: { matchUpIds, schedule, removePriorValues: true } }],
       callback: (result: any) => {
         if (!result?.success) return;
-        scheduleToast({
-          message: t('schedule.carryover.cleared', { count: matchUpIds.length }),
-          intent: 'is-success',
-        });
+        scheduleToast({ message: t(doneKey, { count: matchUpIds.length }), intent: 'is-success' });
         context.refreshActiveTable?.();
       },
     });
   };
+  const onClear = () => applySchedule(CLEAR_PLACEMENT, 'schedule.carryover.cleared');
+  // keeps the score and status; yesterday's court and time mean nothing on today's grid
+  const onMove = () => applySchedule(moveToTodaySchedule(venueToday()), 'schedule.carryover.moved');
 
   modalHandle = openModal({
     title: t('schedule.carryover.title'),
@@ -229,6 +241,13 @@ export function openCarryoverModal(): void {
         intent: 'is-danger',
         id: CLEAR_BUTTON_ID,
         onClick: onClear,
+      },
+      {
+        label: t('schedule.carryover.moveSelected', { count: selected.size }),
+        disabled: selected.size === 0,
+        intent: 'is-info',
+        id: MOVE_BUTTON_ID,
+        onClick: onMove,
       },
     ],
   });

@@ -50,6 +50,8 @@ export const UI_ENFORCED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'canEnterScores',
   'canImportParticipants',
   'canModifyEventFormat',
+  // the matchUps table's "Move to today" (CA 2026-12-14)
+  'canModifySchedule',
   'canUseBulkScheduling',
   'canUseDraftPositioning',
   'canUseManualPositioning',

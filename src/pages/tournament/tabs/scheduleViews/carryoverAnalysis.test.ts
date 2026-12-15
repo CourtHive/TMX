@@ -1,5 +1,5 @@
 import { mocksEngine, tournamentEngine } from 'competition-factory';
-import { analyzeCarryover, isConcluded } from './carryoverAnalysis';
+import { analyzeCarryover, isConcluded, moveToTodaySchedule, partitionMoveToToday } from './carryoverAnalysis';
 import { describe, expect, it } from 'vitest';
 
 const START = '2026-11-20';
@@ -112,6 +112,42 @@ describe('analyzeCarryover', () => {
     expect(item.underWay).toEqual(true);
   });
 
+  // CA 2026-12-14 (Battle of Boca): stopped on Sunday evening, feeders all decided — holds nothing back, but is still
+  // dated Sunday, so Monday's sidebar never lists it. The warning now opens on it; moving it keeps the score.
+  it('lists an INCOMPLETE carryover as under way and not blocking; moving it to today keeps its score', () => {
+    const { drawId, matchUp, schedule, analyze } = setup();
+    const first = matchUp(1, 3);
+    schedule(first, YESTERDAY, '18:00');
+    const stopped: any = tournamentEngine.setMatchUpStatus({
+      outcome: {
+        matchUpStatus: 'INCOMPLETE',
+        score: { sets: [{ setNumber: 1, side1Score: 2, side2Score: 1 }] },
+      },
+      matchUpId: first.matchUpId,
+      drawId,
+    });
+    expect(stopped.success).toEqual(true);
+
+    const { carryover, blocking } = analyze();
+    expect(carryover.map((item) => item.matchUpId)).toEqual([first.matchUpId]);
+    expect(blocking).toEqual([]);
+    expect(carryover[0].underWay).toEqual(true);
+
+    const moved: any = tournamentEngine.bulkScheduleMatchUps({
+      matchUpIds: [first.matchUpId],
+      schedule: moveToTodaySchedule(TODAY),
+      removePriorValues: true,
+    });
+    expect(moved.success).toEqual(true);
+    expect(analyze().carryover).toEqual([]);
+
+    const after = matchUp(1, 3);
+    expect(after.schedule.scheduledDate).toEqual(TODAY);
+    expect(after.schedule.scheduledTime).toBeFalsy();
+    expect(after.matchUpStatus).toEqual('INCOMPLETE');
+    expect(after.score.sets[0]).toMatchObject({ side1Score: 2, side2Score: 1 });
+  });
+
   it('orders the carryover by day, then time', () => {
     const { matchUp, schedule, analyze } = setup();
     schedule(matchUp(1, 2), YESTERDAY, '11:00');
@@ -133,5 +169,41 @@ describe('isConcluded', () => {
     expect(isConcluded({ matchUpStatus: 'BYE' })).toEqual(true);
     expect(isConcluded({ matchUpStatus: 'TO_BE_PLAYED' })).toEqual(false);
     expect(isConcluded({ matchUpStatus: 'IN_PROGRESS' })).toEqual(false);
+  });
+});
+
+describe('partitionMoveToToday', () => {
+  const row = (over: any = {}) => ({ matchUpStatus: 'INCOMPLETE', scheduledDate: YESTERDAY, ...over });
+
+  it('moves unresulted rows dated before today and names the rest', () => {
+    const rows = [
+      row({ matchUpId: 'incomplete' }),
+      row({ matchUpId: 'suspended', matchUpStatus: 'SUSPENDED' }),
+      row({ matchUpId: 'unplayed', matchUpStatus: 'TO_BE_PLAYED', scheduledDate: START }),
+      row({ matchUpId: 'done', matchUpStatus: 'COMPLETED', winningSide: 'side1' }),
+      row({ matchUpId: 'retired', matchUpStatus: 'RETIRED' }),
+      row({ matchUpId: 'today', scheduledDate: TODAY }),
+      row({ matchUpId: 'undated', scheduledDate: undefined }),
+      row({ matchUpId: 'locked', scheduleLocked: true }),
+    ];
+    const { movable, skipped } = partitionMoveToToday(rows, TODAY);
+    expect(movable.map((r) => r.matchUpId)).toEqual(['incomplete', 'suspended', 'unplayed']);
+    expect(skipped.map(({ row, reason }) => [row.matchUpId, reason])).toEqual([
+      ['done', 'concluded'],
+      ['retired', 'concluded'],
+      ['today', 'notPastDated'],
+      ['undated', 'notPastDated'],
+      ['locked', 'locked'],
+    ]);
+  });
+
+  it('writes today and clears the earlier court, order and time', () => {
+    expect(moveToTodaySchedule(TODAY)).toEqual({
+      scheduledDate: TODAY,
+      courtId: '',
+      venueId: '',
+      courtOrder: '',
+      scheduledTime: '',
+    });
   });
 });
