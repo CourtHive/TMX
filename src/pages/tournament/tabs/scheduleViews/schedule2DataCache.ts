@@ -2,10 +2,13 @@ import { onTournamentContextChanged } from 'services/tournament/tournamentContex
 import { readCompetitionDateRange, readTournamentInfo } from 'services/factory/passReads';
 import type { AppliedMutation } from 'services/mutation/mutationObservers';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
+import { onFactoryNotice } from 'services/factory/factoryNotices';
 import { competitionEngine } from 'services/factory/engine';
 import { dropPassValues } from 'functions/renderPass';
-import { unwrapOr } from 'competition-factory';
+import { factoryConstants, unwrapOr } from 'competition-factory';
 import {
+  REMOVE_DRAW_POSITION_ASSIGNMENT,
+  ASSIGN_DRAW_POSITION_BYE,
   ADD_MATCHUP_SCHEDULE_ITEMS,
   SET_MATCHUP_SCHEDULE_LOCK,
   BULK_SCHEDULE_MATCHUPS,
@@ -48,8 +51,21 @@ let allMatchUpsCache: any = null;
 let matchUpByIdCache: Map<string, any> | null = null;
 /** matchUps a schedule-only mutation changed since `allMatchUpsCache` was read: re-read on the next read of it. */
 let staleMatchUpIds = new Set<string>();
+/**
+ * Draws a result or a position change touched: re-read whole, in the factory's order. The factory lists a draw's
+ * matchUps grouped by status (abandoned, completed, upcoming, pending, BYE), so a result moves a matchUp within its
+ * draw's run; a draw read in place keeps the cache in the order a full read gives.
+ */
+let staleDrawIds = new Set<string>();
 const scheduleMatchUpsByKey = new Map<string, any>();
 const proConflictsByDate = new Map<string, any>();
+/**
+ * The dependency graph each date's `proConflicts` returned, passed back on the next run (competition-factory 8.3.2).
+ * The graph is structural: results, position changes and schedule changes leave it as it was, so it survives the
+ * patch paths and is dropped with everything else when a mutation may have changed a draw. The factory rebuilds a
+ * graph that does not hold every matchUp checked.
+ */
+const conflictGraphByDate = new Map<string, any>();
 let competitionDateRangeCache: any = null;
 let tournamentInfoCache: any = null;
 
@@ -58,7 +74,7 @@ interface ScheduleMatchUpsParams {
 }
 
 export function getCachedAllMatchUps(): any {
-  if (allMatchUpsCache && staleMatchUpIds.size) refreshStaleMatchUps();
+  if (allMatchUpsCache && (staleMatchUpIds.size || staleDrawIds.size)) refreshStaleMatchUps();
   allMatchUpsCache ??= competitionEngine.allTournamentMatchUps({ inContext: true });
   return allMatchUpsCache;
 }
@@ -84,17 +100,56 @@ function withTieRelatives(matchUpIds: string[], cached: any[]): string[] {
  */
 function refreshStaleMatchUps(): void {
   const cached: any[] = allMatchUpsCache?.matchUps ?? [];
-  const matchUpIds = withTieRelatives([...staleMatchUpIds], cached);
-  staleMatchUpIds = new Set();
+  const drawIds = staleDrawIds;
+  staleDrawIds = new Set();
   matchUpByIdCache = null;
+  if (drawIds.size && !refreshStaleDraws(drawIds, cached)) {
+    staleMatchUpIds = new Set();
+    allMatchUpsCache = null;
+    return;
+  }
+  const current: any[] = allMatchUpsCache?.matchUps ?? [];
+  const drawOf = new Map<string, string>(current.map((m: any) => [m.matchUpId, m.drawId]));
+  const matchUpIds = withTieRelatives(
+    [...staleMatchUpIds].filter((id) => !drawIds.has(drawOf.get(id) ?? '')),
+    current,
+  );
+  staleMatchUpIds = new Set();
+  if (!matchUpIds.length) return;
   const fresh = competitionEngine.allTournamentMatchUps({ inContext: true, matchUpFilters: { matchUpIds } }).matchUps;
   const freshById = new Map<string, any>((fresh ?? []).map((m: any) => [m.matchUpId, m]));
-  const cachedIds = new Set(cached.map((m: any) => m.matchUpId));
+  const cachedIds = new Set(current.map((m: any) => m.matchUpId));
   if (!matchUpIds.every((id) => freshById.has(id) && cachedIds.has(id))) {
     allMatchUpsCache = null;
     return;
   }
-  allMatchUpsCache = { ...allMatchUpsCache, matchUps: cached.map((m: any) => freshById.get(m.matchUpId) ?? m) };
+  allMatchUpsCache = { ...allMatchUpsCache, matchUps: current.map((m: any) => freshById.get(m.matchUpId) ?? m) };
+}
+
+/**
+ * Re-read whole draws and put each in place of its run in the cache. False (and the cache is then read whole) unless
+ * every draw comes back with the same matchUps it held, as one contiguous run: a result or a position change never
+ * adds or removes a matchUp.
+ */
+function refreshStaleDraws(drawIds: Set<string>, cached: any[]): boolean {
+  const fresh = competitionEngine.allTournamentMatchUps({
+    inContext: true,
+    matchUpFilters: { drawIds: [...drawIds] },
+  }).matchUps;
+  if (!fresh) return false;
+  let matchUps = cached;
+  for (const drawId of drawIds) {
+    const replacement = fresh.filter((m: any) => m.drawId === drawId);
+    const first = matchUps.findIndex((m: any) => m.drawId === drawId);
+    const run = matchUps.filter((m: any) => m.drawId === drawId);
+    const contiguous = first >= 0 && matchUps.slice(first, first + run.length).every((m: any) => m.drawId === drawId);
+    const replacementIds = new Set(replacement.map((m: any) => m.matchUpId));
+    const sameMatchUps = run.length === replacement.length && run.every((m: any) => replacementIds.has(m.matchUpId));
+    if (!contiguous || !sameMatchUps) return false;
+    matchUps = [...matchUps.slice(0, first), ...replacement, ...matchUps.slice(first + run.length)];
+  }
+  allMatchUpsCache = { ...allMatchUpsCache, matchUps };
+  return true;
 }
 
 /** The cached `inContext` matchUps by id, so a per-card lookup is not a scan of every matchUp. */
@@ -116,9 +171,11 @@ export function getCachedProConflicts(scheduledDate: string): any {
   const scheduledMatchUps = (getCachedAllMatchUps().matchUps ?? []).filter(
     (m: any) => m.schedule?.courtId && m.schedule?.scheduledDate === scheduledDate,
   );
-  const result = scheduledMatchUps.length
-    ? unwrapOr(competitionEngine.proConflicts({ matchUps: scheduledMatchUps }), null)
+  const dependencyGraph = conflictGraphByDate.get(scheduledDate);
+  const result: any = scheduledMatchUps.length
+    ? unwrapOr(competitionEngine.proConflicts({ matchUps: scheduledMatchUps, dependencyGraph }), null)
     : null;
+  if (result?.dependencyGraph) conflictGraphByDate.set(scheduledDate, result.dependencyGraph);
   const entry = { ...result, scheduledMatchUps, evaluated: !!result };
   proConflictsByDate.set(scheduledDate, entry);
   return entry;
@@ -166,8 +223,10 @@ export function invalidateMatchUpCaches(): void {
   allMatchUpsCache = null;
   matchUpByIdCache = null;
   staleMatchUpIds = new Set();
+  staleDrawIds = new Set();
   scheduleMatchUpsByKey.clear();
   proConflictsByDate.clear();
+  conflictGraphByDate.clear();
 }
 
 /**
@@ -179,6 +238,7 @@ export function invalidateAllScheduleCaches(): void {
   // The date range and tournament info fill through pass reads; a reset must not be answered by a
   // pass value read earlier in the same task.
   dropPassValues();
+  takeNoticeScope();
   invalidateMatchUpCaches();
   competitionDateRangeCache = null;
   tournamentInfoCache = null;
@@ -239,16 +299,57 @@ export function scheduleOnlyMatchUpIds(methods: AppliedMutation['methods']): str
 }
 
 /**
- * A schedule-only mutation: mark the matchUps it named for re-reading and drop what is derived from the whole date
- * (the grid's rows, the conflicts), which those matchUps feed into.
+ * Mark matchUps and structures for re-reading and drop what is derived from the whole date (the grid's rows, the
+ * conflicts), which those matchUps feed into.
  */
-function patchScheduledMatchUps(matchUpIds: string[]): void {
+function patchMatchUps(matchUpIds: Iterable<string>, drawIds: Iterable<string> = []): void {
   matchUpByIdCache = null;
   scheduleMatchUpsByKey.clear();
   proConflictsByDate.clear();
   if (!allMatchUpsCache) return;
   for (const matchUpId of matchUpIds) staleMatchUpIds.add(matchUpId);
+  for (const drawId of drawIds) staleDrawIds.add(drawId);
 }
+
+/**
+ * Methods whose changes the engine's notices name in full (measured 2026-12-15 on elimination, feed-in, round robin,
+ * Curtis, BYE-heavy and team draws): a result names, in MODIFY_MATCHUP, every matchUp it moves a participant into;
+ * a consolation feed or a position change names its structure in MODIFY_POSITION_ASSIGNMENTS, whose matchUps all
+ * re-read. Not participant edits (a rename is noticed only as MODIFY_PARTICIPANTS, untested here), nor anything that
+ * renames a structure or a round (noticed only as MODIFY_DRAW_DEFINITION, which every matchUp change also raises).
+ */
+const NOTICE_SCOPED_METHODS = new Set<string>([
+  SET_MATCHUP_STATUS,
+  ASSIGN_DRAW_POSITION_BYE,
+  REMOVE_DRAW_POSITION_ASSIGNMENT,
+  'swapDrawPositionAssignments',
+]);
+
+/** What the engine's notices named since the last mutation was applied. */
+let noticeScope = { matchUpIds: new Set<string>(), drawIds: new Set<string>(), received: false };
+
+function takeNoticeScope(): typeof noticeScope {
+  const scope = noticeScope;
+  noticeScope = { matchUpIds: new Set(), drawIds: new Set(), received: false };
+  return scope;
+}
+
+const { MODIFY_MATCHUP, MODIFY_POSITION_ASSIGNMENTS } = factoryConstants.topicConstants;
+onFactoryNotice(MODIFY_MATCHUP, (payload: any) => {
+  noticeScope.received = true;
+  for (const notice of [payload].flat()) {
+    const matchUpId = notice?.matchUp?.matchUpId;
+    if (matchUpId) noticeScope.matchUpIds.add(matchUpId);
+    const drawId = notice?.drawId ?? notice?.matchUp?.drawId;
+    if (drawId) noticeScope.drawIds.add(drawId);
+  }
+});
+onFactoryNotice(MODIFY_POSITION_ASSIGNMENTS, (payload: any) => {
+  noticeScope.received = true;
+  for (const notice of [payload].flat()) {
+    if (notice?.drawId) noticeScope.drawIds.add(notice.drawId);
+  }
+});
 
 /**
  * What a mutation can have changed. A schedule-only mutation re-reads just the matchUps it named (a full re-hydration
@@ -258,9 +359,26 @@ function patchScheduledMatchUps(matchUpIds: string[]): void {
  */
 export function invalidateForMutation(applied?: AppliedMutation): void {
   const methods = applied?.methods;
+  const scope = takeNoticeScope();
   const scheduled = scheduleOnlyMatchUpIds(methods);
   if (scheduled) {
-    patchScheduledMatchUps(scheduled);
+    // schedule fields move no matchUp between status groups: the named matchUps are re-read where they sit
+    patchMatchUps([...scheduled, ...scope.matchUpIds]);
+    return;
+  }
+  // A result or a position change re-reads what the engine's notices named. With no notice at all (notifications
+  // disabled, or a refusal the queue reported as applied) nothing says which matchUps moved: everything is re-read.
+  if (methods?.length && scope.received && methods.every(({ method }) => NOTICE_SCOPED_METHODS.has(method))) {
+    if (!scope.drawIds.size) {
+      invalidateMatchUpCaches();
+      return;
+    }
+    patchMatchUps([], scope.drawIds);
+    if (!methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) {
+      dropPassValues();
+      competitionDateRangeCache = null;
+      tournamentInfoCache = null;
+    }
     return;
   }
   if (methods?.length && methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) {
