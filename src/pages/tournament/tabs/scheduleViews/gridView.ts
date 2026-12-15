@@ -2511,11 +2511,10 @@ function buildRowCourtCells(params: {
   courtPrefix: string;
   emptyCellStyle: string;
   allRows: any[];
-  callbacks: GridCallbacks;
   disabledIds: Set<string>;
   layout: ScheduleCellLayout;
 }): void {
-  const { grid, row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, callbacks, disabledIds } = params;
+  const { grid, row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, disabledIds } = params;
   const { cellConfig, cellDataFor, wrapperStyle } = rowCellContext(params.layout);
   for (const visibleCourt of visibleCourts) {
     if (!row) {
@@ -2582,33 +2581,24 @@ function buildRowCourtCells(params: {
     cell.appendChild(cellContent);
 
     if (cellData?.matchUpId) {
-      attachCellDragSource(cell, cellData);
+      cell.draggable = true;
+      cell.title = `${cellData.eventName || ''} ${cellData.roundName || ''}`.trim();
     }
 
     // Greyed, not hidden: the matchUps already on a court not in use stay visible where they are.
-    if (disabledIds.has(courtInfo?.courtId)) {
-      decorateDisabledCell(cell);
-    } else if (!cellData?.isBlocked) {
-      attachCellDropTarget(cell);
-    }
+    const disabled = disabledIds.has(courtInfo?.courtId);
+    if (disabled) decorateDisabledCell(cell);
 
-    cell.addEventListener('click', (e: MouseEvent) => {
-      if (cell.draggable && cell.style.opacity === '0.4') return;
-
-      handleSchedule2CellClick(e, {
-        cellData,
-        courtId,
-        venueId,
-        courtOrder,
-        scheduledDate: currentDate,
-        allRows,
-        courtPrefix,
-        rowIndex: ri,
-        onRefresh: callbacks.onRefresh,
-        executeMethods: callbacks.executeMethods,
-        matchUpListProvider: () => getFilteredMatchUpList(currentDate, activeControl),
-        findCatalogItem: (mid: string) => buildCatalog(currentDate).find((m) => m.matchUpId === mid),
-      });
+    // Click, drag and drop are handled once, on the grid root (`delegateGridEvents`), from this context.
+    gridCellContexts.set(cell, {
+      droppable: !disabled && !cellData?.isBlocked,
+      rowIndex: ri,
+      courtPrefix,
+      courtOrder,
+      cellData,
+      allRows,
+      courtId,
+      venueId,
     });
     cell.style.cursor = cell.draggable ? 'grab' : 'pointer';
 
@@ -2639,65 +2629,154 @@ function getFilteredMatchUpList(date: string, control: SchedulePageControl | nul
     }));
 }
 
-function attachCellDragSource(cell: HTMLElement, cellData: any): void {
-  cell.draggable = true;
-  cell.title = `${cellData.eventName || ''} ${cellData.roundName || ''}`.trim();
+/** What a grid cell's click, drag and drop read, recorded when the cell is built. */
+interface GridCellContext {
+  cellData: any;
+  courtId: string;
+  venueId: string;
+  courtOrder: number;
+  rowIndex: number;
+  allRows: any[];
+  courtPrefix: string;
+  /** false on a court not in use and on a blocked slot: nothing may be dropped there */
+  droppable: boolean;
+}
 
-  cell.addEventListener('dragstart', (e) => {
-    e.dataTransfer!.setData(
-      'application/json',
-      JSON.stringify({
-        type: 'GRID_MATCHUP',
-        matchUp: {
-          matchUpId: cellData.matchUpId,
-          drawId: cellData.drawId,
-          eventId: cellData.eventId,
-          eventName: cellData.eventName,
-          roundName: cellData.roundName,
-          matchUpType: cellData.matchUpType,
-          sides: (cellData.sides || []).map((s: any) => ({
-            participantName: s.participant?.participantName ?? s.participantName,
-            participantId: s.participantId ?? s.participant?.participantId,
-          })),
-        },
-        // The dragged matchUp's origin slot. When it's dropped onto an occupied
-        // grid cell, the occupant is relocated here — a true swap. Without this
-        // the displaced matchUp would have nowhere to go and fall off the grid.
-        source: {
-          courtId: cellData.schedule?.courtId,
-          venueId: cellData.schedule?.venueId,
-          courtOrder: cellData.schedule?.courtOrder,
-          scheduledTime: cellData.schedule?.scheduledTime,
-          scheduledDate: cellData.schedule?.scheduledDate,
-        },
-      }),
-    );
-    // Marker so the Now-strip dragover affordance can detect a grid-sourced
-    // drag without reading the (drag-protected) payload mid-drag.
-    e.dataTransfer!.setData(GRID_DRAG_MARKER, '1');
-    e.dataTransfer!.effectAllowed = 'move';
-    cell.style.opacity = '0.4';
-  });
-  cell.addEventListener('dragend', () => {
-    cell.style.opacity = '';
+/** What a row label's click reads. */
+interface GridRowContext {
+  rowData: any;
+  courtPrefix: string;
+  courtsData: any[];
+}
+
+const gridCellContexts = new WeakMap<HTMLElement, GridCellContext>();
+const gridRowContexts = new WeakMap<HTMLElement, GridRowContext>();
+
+/** The nearest element from `target` up to `root` that `contexts` holds, with its context. */
+function contextFor<T>(
+  contexts: WeakMap<HTMLElement, T>,
+  root: HTMLElement,
+  target: EventTarget | null,
+): { element: HTMLElement; context: T } | undefined {
+  let element = target instanceof HTMLElement ? target : null;
+  while (element && element !== root) {
+    const context = contexts.get(element);
+    if (context) return { element, context };
+    element = element.parentElement;
+  }
+  return undefined;
+}
+
+function dragPayload(cellData: any): string {
+  return JSON.stringify({
+    type: 'GRID_MATCHUP',
+    matchUp: {
+      matchUpId: cellData.matchUpId,
+      drawId: cellData.drawId,
+      eventId: cellData.eventId,
+      eventName: cellData.eventName,
+      roundName: cellData.roundName,
+      matchUpType: cellData.matchUpType,
+      sides: (cellData.sides || []).map((s: any) => ({
+        participantName: s.participant?.participantName ?? s.participantName,
+        participantId: s.participantId ?? s.participant?.participantId,
+      })),
+    },
+    // The dragged matchUp's origin slot. When it's dropped onto an occupied
+    // grid cell, the occupant is relocated here — a true swap. Without this
+    // the displaced matchUp would have nowhere to go and fall off the grid.
+    source: {
+      courtId: cellData.schedule?.courtId,
+      venueId: cellData.schedule?.venueId,
+      courtOrder: cellData.schedule?.courtOrder,
+      scheduledTime: cellData.schedule?.scheduledTime,
+      scheduledDate: cellData.schedule?.scheduledDate,
+    },
   });
 }
 
-function attachCellDropTarget(cell: HTMLElement): void {
-  cell.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    cell.style.outline = '2px solid var(--sp-accent-focus, #3b82f6)';
-    cell.style.outlineOffset = '-2px';
-    e.dataTransfer!.dropEffect = 'move';
+function clearDropOutline(cell: HTMLElement): void {
+  cell.style.outline = '';
+  cell.style.outlineOffset = '';
+}
+
+/**
+ * Click, drag and drop for every grid cell and row label, bound once on the grid root, which outlives each render.
+ * A cell carries no listeners of its own: each render built and bound about six per slot (about 570 slots on a
+ * 19-court day), and a cell that can be replaced on its own must not hold closures over the render that built it.
+ * The drop itself is the schedule page's (`onMatchUpDrop`); here a drop target only takes the drag and shows the
+ * outline.
+ */
+function delegateGridEvents(root: HTMLElement, callbacks: GridCallbacks): void {
+  const cellOf = (event: Event) => contextFor(gridCellContexts, root, event.target);
+
+  root.addEventListener('click', (event: MouseEvent) => {
+    const row = contextFor(gridRowContexts, root, event.target);
+    if (row) {
+      handleSchedule2RowClick(event, {
+        executeMethods: callbacks.executeMethods,
+        onRefresh: callbacks.onRefresh,
+        rowData: row.context.rowData,
+        courtPrefix: row.context.courtPrefix,
+        courtsData: row.context.courtsData,
+      });
+      return;
+    }
+    const hit = cellOf(event);
+    if (!hit) return;
+    const { element: cell, context } = hit;
+    if (cell.draggable && cell.style.opacity === '0.4') return;
+    handleSchedule2CellClick(event, {
+      cellData: context.cellData,
+      courtId: context.courtId,
+      venueId: context.venueId,
+      courtOrder: context.courtOrder,
+      scheduledDate: currentDate,
+      allRows: context.allRows,
+      courtPrefix: context.courtPrefix,
+      rowIndex: context.rowIndex,
+      onRefresh: callbacks.onRefresh,
+      executeMethods: callbacks.executeMethods,
+      matchUpListProvider: () => getFilteredMatchUpList(currentDate, activeControl),
+      findCatalogItem: (mid: string) => buildCatalog(currentDate).find((m) => m.matchUpId === mid),
+    });
   });
-  cell.addEventListener('dragleave', () => {
-    cell.style.outline = '';
-    cell.style.outlineOffset = '';
+
+  root.addEventListener('dragstart', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.cellData?.matchUpId || !hit.element.draggable || !event.dataTransfer) return;
+    event.dataTransfer.setData('application/json', dragPayload(hit.context.cellData));
+    // Marker so the Now-strip dragover affordance can detect a grid-sourced
+    // drag without reading the (drag-protected) payload mid-drag.
+    event.dataTransfer.setData(GRID_DRAG_MARKER, '1');
+    event.dataTransfer.effectAllowed = 'move';
+    hit.element.style.opacity = '0.4';
   });
-  cell.addEventListener('drop', (e) => {
-    e.preventDefault();
-    cell.style.outline = '';
-    cell.style.outlineOffset = '';
+
+  root.addEventListener('dragend', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (hit) hit.element.style.opacity = '';
+  });
+
+  root.addEventListener('dragover', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.droppable) return;
+    event.preventDefault();
+    hit.element.style.outline = '2px solid var(--sp-accent-focus, #3b82f6)';
+    hit.element.style.outlineOffset = '-2px';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  });
+
+  root.addEventListener('dragleave', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (hit?.context.droppable) clearDropOutline(hit.element);
+  });
+
+  root.addEventListener('drop', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.droppable) return;
+    event.preventDefault();
+    clearDropOutline(hit.element);
   });
 }
 
@@ -2991,6 +3070,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
   const root = document.createElement('div');
   root.style.cssText = 'width: 100%; height: 100%; overflow: auto;';
   gridRootElement = root;
+  delegateGridEvents(root, callbacks);
 
   const handleAddVenue = () => {
     addVenue((result: any) => {
@@ -3148,17 +3228,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       const rowCell = document.createElement('div');
       rowCell.style.cssText = STICKY_ROW + (row ? '; cursor: pointer;' : '');
       rowCell.textContent = String(ri + 1);
-      if (row) {
-        rowCell.addEventListener('click', (e: MouseEvent) => {
-          handleSchedule2RowClick(e, {
-            executeMethods: callbacks.executeMethods,
-            onRefresh: callbacks.onRefresh,
-            rowData: row,
-            courtPrefix,
-            courtsData,
-          });
-        });
-      }
+      if (row) gridRowContexts.set(rowCell, { rowData: row, courtPrefix, courtsData });
       rowLabels.push(rowCell);
       grid.appendChild(rowCell);
 
@@ -3170,7 +3240,6 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
         courtPrefix,
         emptyCellStyle: EMPTY_CELL,
         allRows: rows,
-        callbacks,
         disabledIds,
         layout,
       });
