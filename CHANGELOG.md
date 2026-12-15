@@ -1,5 +1,19 @@
 # Changelog
 
+## [9.6.2](https://github.com/CourtHive/TMX/compare/v9.6.1...v9.6.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.3.2 ([#2270](https://github.com/CourtHive/TMX/issues/2270)) ([a9ca755](https://github.com/CourtHive/TMX/commit/a9ca755d27155418579c41c96620c38c9e7d7503))
+* **deps:** update pdf-factory to 2.0.2 ([#2272](https://github.com/CourtHive/TMX/issues/2272)) ([9dc581e](https://github.com/CourtHive/TMX/commit/9dc581ed2fa56b54594891a7b5c4dcbc7966a4f1))
+
+
+### Performance
+
+* **schedule:** keep the conflicts' dependency graph across refreshes ([#2271](https://github.com/CourtHive/TMX/issues/2271)) ([38cf44c](https://github.com/CourtHive/TMX/commit/38cf44cdebaba9bef64da8f6b9cc58cfa1c0eee0))
+* **schedule:** results and position changes re-read only the draws they touched ([#2269](https://github.com/CourtHive/TMX/issues/2269)) ([8515662](https://github.com/CourtHive/TMX/commit/85156623365210ee356f9e41b37a78ee7092a0fe))
+
 ## [9.6.1](https://github.com/CourtHive/TMX/compare/v9.6.0...v9.6.1) (2026-12-15)
 
 
