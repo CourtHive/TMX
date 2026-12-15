@@ -36,15 +36,18 @@ import {
  *    changes can arrive without navigation. Tournament switches and schedule-tab teardown
  *    also drop the complete cache (`invalidateAllScheduleCaches`).
  *
- * Variance-tolerant caching: callers pass different param shapes
- * (`{inContext: true, nextMatchUps: true}` vs `{inContext: true}` alone;
- * `competitionScheduleMatchUps` with or without `courtCompletedMatchUps`).
- * We cache the most-inclusive variant — extra fields are additive and
- * harmless to consumers that don't read them.
+ * `allMatchUps` is read in context WITHOUT `nextMatchUps`. That option adds `winnerTo`, `loserTo`, `sidesTo` and
+ * `potentialParticipants`, which nothing reading this cache uses, and it ties the matchUps together: `winnerTo` carries
+ * the next matchUp's schedule, so scheduling one matchUp changes its feeders' entries too. Without it, a schedule-only
+ * mutation changes exactly the entries of the matchUps it names, so those are re-read and the rest kept
+ * (`patchScheduledMatchUps`). A read of named matchUps in context costs a fraction of a full read; with
+ * `nextMatchUps` it costs as much as a full read. `winnerMatchUpId` / `loserMatchUpId` are present either way.
  */
 
 let allMatchUpsCache: any = null;
 let matchUpByIdCache: Map<string, any> | null = null;
+/** matchUps a schedule-only mutation changed since `allMatchUpsCache` was read: re-read on the next read of it. */
+let staleMatchUpIds = new Set<string>();
 const scheduleMatchUpsByKey = new Map<string, any>();
 const proConflictsByDate = new Map<string, any>();
 let competitionDateRangeCache: any = null;
@@ -55,11 +58,43 @@ interface ScheduleMatchUpsParams {
 }
 
 export function getCachedAllMatchUps(): any {
-  allMatchUpsCache ??= competitionEngine.allTournamentMatchUps({
-    inContext: true,
-    nextMatchUps: true,
-  });
+  if (allMatchUpsCache && staleMatchUpIds.size) refreshStaleMatchUps();
+  allMatchUpsCache ??= competitionEngine.allTournamentMatchUps({ inContext: true });
   return allMatchUpsCache;
+}
+
+/**
+ * A team dual carries its lines in context (`tieMatchUps`), so a line's change is also its dual's: the named matchUps
+ * with the dual of each named line, and the lines of each named dual.
+ */
+function withTieRelatives(matchUpIds: string[], cached: any[]): string[] {
+  const named = new Set(matchUpIds);
+  const related = new Set(matchUpIds);
+  for (const matchUp of cached) {
+    if (named.has(matchUp.matchUpId) && matchUp.matchUpTieId) related.add(matchUp.matchUpTieId);
+    if (matchUp.matchUpTieId && named.has(matchUp.matchUpTieId)) related.add(matchUp.matchUpId);
+  }
+  return [...related];
+}
+
+/**
+ * Re-read the matchUps a schedule-only mutation named, and put them in place of their cached entries. Anything short
+ * of every named matchUp coming back (a refusal, a matchUp the cache never held) drops the cache, so the next read is
+ * a full one rather than a partly stale one.
+ */
+function refreshStaleMatchUps(): void {
+  const cached: any[] = allMatchUpsCache?.matchUps ?? [];
+  const matchUpIds = withTieRelatives([...staleMatchUpIds], cached);
+  staleMatchUpIds = new Set();
+  matchUpByIdCache = null;
+  const fresh = competitionEngine.allTournamentMatchUps({ inContext: true, matchUpFilters: { matchUpIds } }).matchUps;
+  const freshById = new Map<string, any>((fresh ?? []).map((m: any) => [m.matchUpId, m]));
+  const cachedIds = new Set(cached.map((m: any) => m.matchUpId));
+  if (!matchUpIds.every((id) => freshById.has(id) && cachedIds.has(id))) {
+    allMatchUpsCache = null;
+    return;
+  }
+  allMatchUpsCache = { ...allMatchUpsCache, matchUps: cached.map((m: any) => freshById.get(m.matchUpId) ?? m) };
 }
 
 /** The cached `inContext` matchUps by id, so a per-card lookup is not a scan of every matchUp. */
@@ -130,6 +165,7 @@ export function getCachedTournamentInfo(): any {
 export function invalidateMatchUpCaches(): void {
   allMatchUpsCache = null;
   matchUpByIdCache = null;
+  staleMatchUpIds = new Set();
   scheduleMatchUpsByKey.clear();
   proConflictsByDate.clear();
 }
@@ -166,12 +202,67 @@ const MATCHUP_ONLY_METHODS = new Set<string>([
 ]);
 
 /**
- * What a mutation can have changed. Every mutation drops the matchUp caches; only one that may have changed
- * tournament-level data also drops the date range and tournament info (8 and 9 ms per Call to court on a
- * 361-matchUp tournament at 4x CPU, re-read for nothing after a call or a move).
+ * Methods that change only the schedule of the matchUps they name (date, time, court, order, call, lock), and so,
+ * read without `nextMatchUps`, only those matchUps' entries. Not `proColumnResolve`, which names no matchUps, and not
+ * `setMatchUpStatus`, whose result can move participants into other matchUps.
+ */
+const SCHEDULE_ONLY_METHODS = new Set<string>([
+  ADD_MATCHUP_SCHEDULE_ITEMS,
+  SET_MATCHUP_SCHEDULE_LOCK,
+  BULK_SCHEDULE_MATCHUPS,
+  SET_MATCHUP_CALLED_AT,
+]);
+
+/** The matchUps one method's params name: `matchUpId`, `matchUpIds`, `matchUpDetails[]` or `matchUpContextIds[]`. */
+function namedMatchUpIds(params: any): string[] {
+  if (typeof params?.matchUpId === 'string') return [params.matchUpId];
+  const idsOf = (list: unknown): unknown[] =>
+    Array.isArray(list) ? list.map((item: any) => (typeof item === 'string' ? item : item?.matchUpId)) : [];
+  const ids = [...idsOf(params?.matchUpIds), ...idsOf(params?.matchUpDetails), ...idsOf(params?.matchUpContextIds)];
+  return ids.filter((id): id is string => typeof id === 'string' && !!id);
+}
+
+/**
+ * The matchUps a batch of schedule-only methods changed, or undefined when the batch holds any other method or a
+ * method that names no matchUp: those drop the matchUp caches whole.
+ */
+export function scheduleOnlyMatchUpIds(methods: AppliedMutation['methods']): string[] | undefined {
+  if (!methods?.length) return undefined;
+  const matchUpIds: string[] = [];
+  for (const { method, params } of methods) {
+    if (!SCHEDULE_ONLY_METHODS.has(method)) return undefined;
+    const named = namedMatchUpIds(params);
+    if (!named.length) return undefined;
+    matchUpIds.push(...named);
+  }
+  return matchUpIds;
+}
+
+/**
+ * A schedule-only mutation: mark the matchUps it named for re-reading and drop what is derived from the whole date
+ * (the grid's rows, the conflicts), which those matchUps feed into.
+ */
+function patchScheduledMatchUps(matchUpIds: string[]): void {
+  matchUpByIdCache = null;
+  scheduleMatchUpsByKey.clear();
+  proConflictsByDate.clear();
+  if (!allMatchUpsCache) return;
+  for (const matchUpId of matchUpIds) staleMatchUpIds.add(matchUpId);
+}
+
+/**
+ * What a mutation can have changed. A schedule-only mutation re-reads just the matchUps it named (a full re-hydration
+ * of every matchUp was 33 ms per Call to court on a 361-matchUp tournament at 4x CPU). Any other matchUp-only mutation
+ * drops the matchUp caches; only one that may have changed tournament-level data also drops the date range and
+ * tournament info (8 and 9 ms per Call to court, re-read for nothing after a call or a move).
  */
 export function invalidateForMutation(applied?: AppliedMutation): void {
   const methods = applied?.methods;
+  const scheduled = scheduleOnlyMatchUpIds(methods);
+  if (scheduled) {
+    patchScheduledMatchUps(scheduled);
+    return;
+  }
   if (methods?.length && methods.every(({ method }) => MATCHUP_ONLY_METHODS.has(method))) {
     invalidateMatchUpCaches();
     return;
