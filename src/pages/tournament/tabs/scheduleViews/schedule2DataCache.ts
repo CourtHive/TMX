@@ -181,12 +181,19 @@ export function getCachedProConflicts(scheduledDate: string): any {
   return entry;
 }
 
+/**
+ * The court grid for a date. The cached matchUps (patched current first) are passed as `matchUps`, so the factory
+ * lays the grid out from them instead of hydrating every matchUp again (competition-factory, after 8.3.2): 10.1 to
+ * 1.2 ms on 756 matchUps. The grid page reads the cached matchUps on every render anyway. A list that does not hold
+ * exactly the records' matchUps (a tournament still loading beside another) is ignored and the factory hydrates.
+ */
 export function getCachedScheduleMatchUps(scheduledDate: string, params: ScheduleMatchUpsParams = {}): any {
   const minRows = params.minCourtGridRows ?? 0;
   const key = `${scheduledDate}|${minRows}`;
   let entry = scheduleMatchUpsByKey.get(key);
   if (!entry) {
     entry = competitionEngine.competitionScheduleMatchUps({
+      matchUps: getCachedAllMatchUps().matchUps,
       matchUpFilters: { scheduledDate },
       courtCompletedMatchUps: true,
       // A BYE that HOLDS A COURT gets a cell. Assigning a BYE deliberately preserves
