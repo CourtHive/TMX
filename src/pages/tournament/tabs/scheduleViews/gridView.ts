@@ -360,6 +360,7 @@ import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
+import { shownByCompletedToggle } from './catalogShownByCompleted';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
 import { type TimeBlockCourt } from './timeBlockModal';
@@ -1498,7 +1499,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // to be re-assigned from — without the toggle, it had nowhere to live.
     const showCompleted = activeControl?.getStore().getState().showCompleted ?? false;
     const all = listScheduledOrphans(currentDate);
-    return showCompleted ? all : all.filter((m: any) => !isCompletedStatus(m.matchUpStatus));
+    return shownByCompletedToggle(all, showCompleted, isCompletedStatus);
   }
 
   function updateBadge(): void {
@@ -1509,18 +1510,14 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // on — otherwise opening it surfaces an empty Clear All / × husk.
     const orphans = listScheduledOrphans(currentDate);
     const showCompleted = activeControl?.getStore().getState().showCompleted ?? false;
-    const visibleCount = showCompleted
-      ? orphans.length
-      : orphans.filter((m: any) => !isCompletedStatus(m.matchUpStatus)).length;
+    const visibleCount = shownByCompletedToggle(orphans, showCompleted, isCompletedStatus).length;
     schedBadge.textContent = String(visibleCount);
     scheduledFilterBtn.style.display = orphans.length === 0 && !isAnyScheduledFilterActive() ? 'none' : '';
-    // Unscheduled badge reflects the unfiltered eligible-for-unscheduled
-    // count for the current date — same source the catalog widget meta
-    // shows ("X unscheduled"), so the badge cannot drift from what the
-    // catalog itself displays. Computed from `buildCatalog(currentDate)`
-    // to share the same date / completed / BYE filtering with the catalog
-    // body so the two stay aligned.
-    const unscheduledCount = buildCatalog(currentDate).filter((item) => !item.isScheduled).length;
+    // Unscheduled badge: the catalog's unscheduled items for the current date, through the same Show completed rule
+    // as the catalog body. `buildCatalog` does not apply that toggle (the widget does), so counting it bare put the
+    // completed matchUps in the badge but not in the groups under it.
+    const unscheduled = buildCatalog(currentDate).filter((item) => !item.isScheduled);
+    const unscheduledCount = shownByCompletedToggle(unscheduled, showCompleted, isCompletedStatus).length;
     unschedBadge.textContent = String(unscheduledCount);
   }
 
