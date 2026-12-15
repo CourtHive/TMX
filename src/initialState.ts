@@ -19,7 +19,8 @@ import { renderDemoAffordance } from 'services/demoMode/demoAffordance';
 import { initStalenessGuard } from 'services/staleness/stalenessGuard';
 import { initTmxVersionCheck } from 'services/version/checkTmxVersion';
 import { ensureLocaleCurrent, getCachedLocale, i18next } from 'i18n';
-import { factoryConstants, globalState } from 'competition-factory';
+import { onFactoryNotice } from 'services/factory/factoryNotices';
+import { factoryConstants } from 'competition-factory';
 import { getToken } from 'services/authentication/tokenManagement';
 import { courthiveComponentsVersion } from 'courthive-components';
 import { initSessionGuard } from 'services/session/sessionGuard';
@@ -258,13 +259,8 @@ function setEnv(): void {
 }
 
 function setSubscriptions(): void {
-  const topicConstants = factoryConstants.topicConstants;
-  globalState.setSubscriptions({
-    subscriptions: {
-      [topicConstants.MODIFY_MATCHUP]: (data: any) => {
-        if (debugConfig.get().devNotes) console.log('MODIFY_MATCHUP', data);
-      },
-    },
+  onFactoryNotice(factoryConstants.topicConstants.MODIFY_MATCHUP, (data: any) => {
+    if (debugConfig.get().devNotes) console.log('MODIFY_MATCHUP', data);
   });
 }
 

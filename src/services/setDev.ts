@@ -12,6 +12,7 @@ import { addOrUpdateTournament } from 'services/storage/addOrUpdateTournament';
 import { teamProfileModal } from 'components/modals/teamProfileModal';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { setCompetitionClock } from 'services/clock/competitionClock';
+import { onFactoryNotice } from 'services/factory/factoryNotices';
 import { baseApi, setBaseURL, getBaseURL } from './apis/baseApi';
 import { completeMatchUps } from 'services/devCompleteMatchUps';
 import { mutationRequest } from './mutation/mutationRequest';
@@ -230,7 +231,7 @@ export function setDev(): void {
     setScoreRelayURL: (url: string) => setScoreRelayURL(url),
   });
 
-  factory.globalState.setSubscriptions({ subscriptions });
+  for (const [topic, observer] of Object.entries(subscriptions)) onFactoryNotice(topic, observer);
 }
 
 function addDev(variable: Record<string, any>): void {

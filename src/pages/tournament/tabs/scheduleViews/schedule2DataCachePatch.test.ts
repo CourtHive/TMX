@@ -2,6 +2,7 @@ import { notifyMutationApplied } from 'services/mutation/mutationObservers';
 import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { competitionEngine } from 'services/factory/engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isDeepStrictEqual } from 'node:util';
 import {
   getCachedAllMatchUps,
   getCachedMatchUpById,
@@ -44,6 +45,23 @@ function apply(methods: { method: string; params: Record<string, any> }[]) {
 
 function fullRead() {
   return competitionEngine.allTournamentMatchUps({ inContext: true }).matchUps;
+}
+
+/** The entries where the patched cache and a fresh full read disagree, by matchUp and field: empty when they agree. */
+function cacheDrift(label: string): string[] {
+  const cached = new Map<string, any>((getCachedAllMatchUps().matchUps ?? []).map((m: any) => [m.matchUpId, m]));
+  const full: any[] = fullRead() ?? [];
+  const drift = full
+    .filter((m) => !isDeepStrictEqual(m, cached.get(m.matchUpId)))
+    .map((m) => {
+      const fields = Object.keys(m).filter((key) => !isDeepStrictEqual(m[key], cached.get(m.matchUpId)?.[key]));
+      return `${label}: ${m.matchUpId} (${m.drawId}) ${fields.join(',')}`;
+    });
+  if (cached.size !== full.length) drift.push(`${label}: ${cached.size} cached, ${full.length} read`);
+  // the order too: consumers sort stably, so a tie keeps the order the cache holds
+  const cachedOrder = (getCachedAllMatchUps().matchUps ?? []).map((m: any) => m.matchUpId).join();
+  if (!drift.length && cachedOrder !== full.map((m) => m.matchUpId).join()) drift.push(`${label}: order differs`);
+  return drift;
 }
 
 describe('schedule2DataCache: schedule-only mutations patch the matchUps they name', () => {
@@ -169,14 +187,18 @@ describe('schedule2DataCache: schedule-only mutations patch the matchUps they na
     expect(spy.mock.calls[0][0]).toMatchObject({ matchUpFilters: { matchUpIds: [target.matchUpId] } });
   });
 
-  it('a result is not schedule-only: the cache is read whole again', () => {
+  it('a result re-reads its draw, in place and in the order a full read gives', () => {
     getCachedAllMatchUps();
     const target = pick((m) => m.roundNumber === 1 && !m.collectionId && m.sides?.every((s: any) => s.participantId));
     const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
     const { outcome } = mocksEngine.generateOutcomeFromScoreString({ scoreString: '6-1 6-1', winningSide: 1 });
     apply([{ method: 'setMatchUpStatus', params: { matchUpId: target.matchUpId, drawId: target.drawId, outcome } }]);
+    getCachedAllMatchUps();
+    expect(spy.mock.calls.map(([params]: any) => params)).toEqual([
+      { inContext: true, matchUpFilters: { drawIds: [target.drawId] } },
+    ]);
+    spy.mockRestore();
     expect(getCachedAllMatchUps().matchUps).toEqual(fullRead());
-    expect(spy.mock.calls[0][0]).not.toHaveProperty('matchUpFilters');
   });
 
   it('a named matchUp the cache does not hold falls back to a full read', () => {
@@ -189,6 +211,115 @@ describe('schedule2DataCache: schedule-only mutations patch the matchUps they na
       { inContext: true },
     ]);
     expect(cached).toEqual(fullRead());
+  });
+});
+
+describe('schedule2DataCache: results and position changes patch what the engine noticed', () => {
+  const DATE_R = '2026-12-15';
+  beforeEach(() => {
+    invalidateAllScheduleCaches();
+    mocksEngine.generateTournamentRecord({
+      drawProfiles: [
+        { drawSize: 16 },
+        { drawSize: 16, drawType: 'FEED_IN_CHAMPIONSHIP' },
+        { drawSize: 8, drawType: 'ROUND_ROBIN' },
+        { drawSize: 8, drawType: 'CURTIS_CONSOLATION' },
+        { drawSize: 4, eventType: 'TEAM' },
+        { drawSize: 16, participantsCount: 13 },
+      ],
+      startDate: DATE_R,
+      setState: true,
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    invalidateAllScheduleCaches();
+  });
+
+  const all = (): any[] => competitionEngine.allTournamentMatchUps({ inContext: true }).matchUps ?? [];
+  const drawIds = () => [...new Set(all().map((m) => m.drawId))];
+  const readyIn = (drawId: string): any =>
+    all().find(
+      (m) =>
+        m.drawId === drawId &&
+        m.matchUpStatus === 'TO_BE_PLAYED' &&
+        (m.sides ?? []).length === 2 &&
+        m.sides.every((side: any) => side.participantId),
+    );
+  const outcome = (scoreString: string, winningSide: number, matchUpStatus?: string) =>
+    mocksEngine.generateOutcomeFromScoreString({ scoreString, winningSide, matchUpStatus: matchUpStatus as any })
+      .outcome;
+  const setStatus = (m: any, value: any) => ({
+    method: 'setMatchUpStatus',
+    params: { matchUpId: m.matchUpId, drawId: m.drawId, outcome: value },
+  });
+
+  it('a result, its removal, a retirement and a double walkover in every draw type: cache equals a full read', () => {
+    getCachedAllMatchUps();
+    for (const drawId of drawIds()) {
+      let target = readyIn(drawId);
+      if (!target) continue;
+      apply([setStatus(target, outcome('6-2 6-3', 1))]);
+      expect(cacheDrift('step 1')).toEqual([]);
+      apply([setStatus(target, { matchUpStatus: 'TO_BE_PLAYED', score: undefined, winningSide: undefined })]);
+      expect(cacheDrift('step 2')).toEqual([]);
+      target = readyIn(drawId);
+      if (target) apply([setStatus(target, outcome('6-2 2-1', 1, 'RETIRED'))]);
+      expect(cacheDrift('step 3')).toEqual([]);
+      target = readyIn(drawId);
+      if (target) apply([setStatus(target, { matchUpStatus: 'DOUBLE_WALKOVER' })]);
+      expect(cacheDrift('step 4')).toEqual([]);
+    }
+  });
+
+  it('a feed-in result re-reads its draw, consolation included (MODIFY_POSITION_ASSIGNMENTS names it)', () => {
+    getCachedAllMatchUps();
+    const feedIn = drawIds()[1];
+    const target = readyIn(feedIn);
+    const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
+    apply([setStatus(target, outcome('6-1 6-1', 2))]);
+    getCachedAllMatchUps();
+    expect(spy.mock.calls.length).toBeGreaterThan(0);
+    expect(spy.mock.calls.every(([params]: any) => !!params?.matchUpFilters)).toBe(true);
+    spy.mockRestore();
+    expect(cacheDrift('feed-in result')).toEqual([]);
+  });
+
+  it('a draw position swap and a BYE removal re-read their draw', () => {
+    getCachedAllMatchUps();
+    const [elimination, , , , , byes] = drawIds();
+    const structureOf = (drawId: string) => (tournamentEngine.getEvent({ drawId }) as any).drawDefinition.structures[0];
+    apply([
+      {
+        method: 'swapDrawPositionAssignments',
+        params: { drawId: elimination, structureId: structureOf(elimination).structureId, drawPositions: [3, 4] },
+      },
+    ]);
+    expect(cacheDrift('step 5')).toEqual([]);
+    const structure = structureOf(byes);
+    const byePosition = structure.positionAssignments.find((assignment: any) => assignment.bye)?.drawPosition;
+    expect(byePosition).toBeDefined();
+    apply([
+      {
+        method: 'removeDrawPositionAssignment',
+        params: { drawId: byes, structureId: structure.structureId, drawPosition: byePosition },
+      },
+    ]);
+    expect(cacheDrift('step 6')).toEqual([]);
+  });
+
+  it('a result with no notice (notifications disabled) re-reads everything', () => {
+    getCachedAllMatchUps();
+    const target = readyIn(drawIds()[0]);
+    const result: any = competitionEngine.executionQueue([setStatus(target, outcome('6-0 6-0', 1))], true);
+    expect(result.error).toBeUndefined();
+    // the notices of that call go uncollected, as if they had never been raised
+    invalidateAllScheduleCaches();
+    getCachedAllMatchUps();
+    const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
+    notifyMutationApplied({ methods: [setStatus(target, outcome('6-0 6-0', 1))] });
+    getCachedAllMatchUps();
+    expect(spy.mock.calls.map(([params]: any) => params)).toEqual([{ inContext: true }]);
   });
 });
 
