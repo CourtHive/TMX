@@ -59,6 +59,13 @@ let staleMatchUpIds = new Set<string>();
 let staleDrawIds = new Set<string>();
 const scheduleMatchUpsByKey = new Map<string, any>();
 const proConflictsByDate = new Map<string, any>();
+/**
+ * The dependency graph each date's `proConflicts` returned, passed back on the next run (competition-factory 8.3.2).
+ * The graph is structural: results, position changes and schedule changes leave it as it was, so it survives the
+ * patch paths and is dropped with everything else when a mutation may have changed a draw. The factory rebuilds a
+ * graph that does not hold every matchUp checked.
+ */
+const conflictGraphByDate = new Map<string, any>();
 let competitionDateRangeCache: any = null;
 let tournamentInfoCache: any = null;
 
@@ -164,9 +171,11 @@ export function getCachedProConflicts(scheduledDate: string): any {
   const scheduledMatchUps = (getCachedAllMatchUps().matchUps ?? []).filter(
     (m: any) => m.schedule?.courtId && m.schedule?.scheduledDate === scheduledDate,
   );
-  const result = scheduledMatchUps.length
-    ? unwrapOr(competitionEngine.proConflicts({ matchUps: scheduledMatchUps }), null)
+  const dependencyGraph = conflictGraphByDate.get(scheduledDate);
+  const result: any = scheduledMatchUps.length
+    ? unwrapOr(competitionEngine.proConflicts({ matchUps: scheduledMatchUps, dependencyGraph }), null)
     : null;
+  if (result?.dependencyGraph) conflictGraphByDate.set(scheduledDate, result.dependencyGraph);
   const entry = { ...result, scheduledMatchUps, evaluated: !!result };
   proConflictsByDate.set(scheduledDate, entry);
   return entry;
@@ -217,6 +226,7 @@ export function invalidateMatchUpCaches(): void {
   staleDrawIds = new Set();
   scheduleMatchUpsByKey.clear();
   proConflictsByDate.clear();
+  conflictGraphByDate.clear();
 }
 
 /**

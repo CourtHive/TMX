@@ -298,6 +298,25 @@ describe('schedule2DataCache', () => {
       expect(proConflictsMock).toHaveBeenCalledTimes(2);
     });
 
+    it('passes back the dependency graph the last run returned, kept across a schedule change, dropped on a draw change', () => {
+      const graph = { __brand: 'ConflictsDependencyGraph' };
+      proConflictsMock.mockReturnValue({ courtIssues: {}, rowIssues: {}, dependencyGraph: graph });
+
+      getCachedProConflicts(DATE_A);
+      expect(proConflictsMock.mock.calls[0][0].dependencyGraph).toBeUndefined();
+
+      // a schedule-only change: the conflicts rerun, with the kept graph
+      notifyMutationApplied({ methods: [{ method: 'setMatchUpCalledAt', params: { matchUpId: 'm1' } }] });
+      getCachedProConflicts(DATE_A);
+      expect(proConflictsMock).toHaveBeenCalledTimes(2);
+      expect(proConflictsMock.mock.calls[1][0].dependencyGraph).toBe(graph);
+
+      // anything that may change a draw drops it
+      notifyMutationApplied({ methods: [{ method: 'generateDrawDefinition', params: {} }] });
+      getCachedProConflicts(DATE_A);
+      expect(proConflictsMock.mock.calls[2][0].dependencyGraph).toBeUndefined();
+    });
+
     it('is not evaluated when nothing is on a court that day, or when proConflicts refuses', () => {
       expect(getCachedProConflicts('2026-01-01')).toMatchObject({ evaluated: false, scheduledMatchUps: [] });
       expect(proConflictsMock).not.toHaveBeenCalled();
