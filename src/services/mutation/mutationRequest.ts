@@ -211,10 +211,10 @@ export async function mutationRequest(params: MutationParams): Promise<void> {
   const factoryEngine = factory[engine];
   if (!factoryEngine) return completion();
 
-  // `getState` deep-copies every record the engine holds. Without a `tournamentRecord` to load (every call from the
-  // grid), the gate and the checks below read the same state, so one copy serves both; with one, the checks read the
-  // state after loading it. Everything below only reads these copies.
-  const readRecords = () => factoryEngine.getState()?.tournamentRecords ?? {};
+  // The engine's live records, not a copy (`readOnly`): the gate and the checks below read ids, provider, dates and
+  // offline flags, all before the engine is written. Without a `tournamentRecord` to load (every call from the grid)
+  // they read one state; with one, the checks read the state after loading it.
+  const readRecords = () => factoryEngine.getState({ readOnly: true })?.tournamentRecords ?? {};
   const stateBeforeLoad = tournamentRecord ? undefined : readRecords();
 
   // Provider-level mutation gating (defense-in-depth — server mirrors this in executionQueue)
@@ -462,7 +462,8 @@ async function makeMutation({
   const error = factoryWriteError();
   if (error) return completion({ error });
   const initiatingIdentity = getSessionIdentity();
-  const tournamentRecord = factoryEngine.getTournament().tournamentRecord;
+  // Read live (`readOnly`): the pipeline, provider and time-warp checks below read it before the engine is written.
+  const tournamentRecord = factoryEngine.getTournament({ readOnly: true }).tournamentRecord;
   // Pipeline features (Settings): their per-call options ride on every setMatchUpStatus, and a mock tournament
   // in use under them runs locally — results under modified rules must not reach the server.
   const pipeline = resolvePipeline(tournamentRecord, methods);

@@ -86,16 +86,40 @@ describe('mutationRequest — server-first timeout and the offline queue', () =>
       callback,
     });
 
-  it('copies the engine state once for a request that loads no record', async () => {
+  it('reads the engine state once, without a copy, for a request that loads no record', async () => {
     tournamentEngine.setState(tournamentRecord());
     const getState = vi.spyOn(tournamentEngine, 'getState');
+    const getTournament = vi.spyOn(tournamentEngine, 'getTournament');
     await mutationRequest({
       methods: [{ method: 'setTournamentName', params: { tournamentName: 'Renamed' } }],
       callback: vi.fn(),
     });
     await settle();
     expect(h.emitTmx).toHaveBeenCalledTimes(1);
-    expect(getState).toHaveBeenCalledTimes(1);
+    expect(getState.mock.calls).toEqual([[{ readOnly: true }]]);
+    expect(getTournament.mock.calls[0]).toEqual([{ readOnly: true }]);
+  });
+
+  // The live records are read, not copied: the gate and the checks must not write into them. The factory's
+  // `readOnlyGuard` makes every read-only read a view that throws on a write.
+  it('runs a request with the read-only guard on: nothing writes into what it read', async () => {
+    h.serverFirst = false;
+    tournamentEngine.setState(tournamentRecord());
+    tournamentEngine.devContext({ readOnlyGuard: true });
+    try {
+      const guarded: any = tournamentEngine.getTournament({ readOnly: true }).tournamentRecord;
+      expect(() => (guarded.tournamentName = 'written')).toThrow(/read-only/);
+      const callback = vi.fn();
+      await mutationRequest({
+        methods: [{ method: 'setTournamentName', params: { tournamentName: 'Renamed' } }],
+        callback,
+      });
+      await settle();
+      expect(callback).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+      expect(tournamentEngine.getTournament().tournamentRecord?.tournamentName).toBe('Renamed');
+    } finally {
+      tournamentEngine.devContext(false);
+    }
   });
 
   it('settlements execute immediately and stay durable when local-first is configured', async () => {
