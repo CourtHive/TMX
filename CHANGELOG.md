@@ -1,5 +1,19 @@
 # Changelog
 
+## [9.6.0](https://github.com/CourtHive/TMX/compare/v9.5.0...v9.6.0) (2026-12-15)
+
+
+### Features
+
+* **schedule:** group the Scheduled panel by status ([23cd0d2](https://github.com/CourtHive/TMX/commit/23cd0d20d78327125a13e51b80ba15e376376128))
+* **schedule:** group the Scheduled panel by status ([#2258](https://github.com/CourtHive/TMX/issues/2258)) ([23cd0d2](https://github.com/CourtHive/TMX/commit/23cd0d20d78327125a13e51b80ba15e376376128))
+
+
+### Performance
+
+* **schedule:** re-read only the matchUps a schedule change names ([0fa85c6](https://github.com/CourtHive/TMX/commit/0fa85c68b64b2f0a9a131ad290829b8039f6de09))
+* **schedule:** re-read only the matchUps a schedule change names ([#2259](https://github.com/CourtHive/TMX/issues/2259)) ([0fa85c6](https://github.com/CourtHive/TMX/commit/0fa85c68b64b2f0a9a131ad290829b8039f6de09))
+
 ## [9.5.0](https://github.com/CourtHive/TMX/compare/v9.4.0...v9.5.0) (2026-12-15)
 
 
