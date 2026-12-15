@@ -1,5 +1,34 @@
 # Changelog
 
+## [9.5.0](https://github.com/CourtHive/TMX/compare/v9.4.0...v9.5.0) (2026-12-15)
+
+
+### Features
+
+* **matchUps:** incomplete status filter and "Move to today" for past-dated unfinished matches ([#2248](https://github.com/CourtHive/TMX/issues/2248)) ([19baa1a](https://github.com/CourtHive/TMX/commit/19baa1aefa0c391e62909abb2b94b026484f5522))
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.3.0 ([#2253](https://github.com/CourtHive/TMX/issues/2253)) ([75d8e30](https://github.com/CourtHive/TMX/commit/75d8e30a908e161f98d6efb8f8e10b96d35b0b11))
+* **deps:** update courthive-components to 8.4.0 ([#2254](https://github.com/CourtHive/TMX/issues/2254)) ([4bd91ac](https://github.com/CourtHive/TMX/commit/4bd91ac08c8d7223ff00aea7545363d58b5a68c4))
+* **deps:** update dependency pdf-factory to v2.0.1 ([#2244](https://github.com/CourtHive/TMX/issues/2244)) ([3472f17](https://github.com/CourtHive/TMX/commit/3472f1792ad92fac7e0381b23504d9ab0b7592a8))
+* **deps:** update dependency timepicker-ui to v4.8.0 ([#2250](https://github.com/CourtHive/TMX/issues/2250)) ([6be9e2f](https://github.com/CourtHive/TMX/commit/6be9e2f3bda166a1a24cacd3455a8adcf02cec6c))
+* **electron:** 404 for a missing file; run the packaged-app spec in CI ([#2238](https://github.com/CourtHive/TMX/issues/2238)) ([bc0c331](https://github.com/CourtHive/TMX/commit/bc0c331c7b85dbb1518904764a74bda299cf5096))
+* **matchups:** bulk status calls off waiting matches and never loses a result or score ([#2251](https://github.com/CourtHive/TMX/issues/2251)) ([ca4f02a](https://github.com/CourtHive/TMX/commit/ca4f02a781ccc8bc6aff3204edb200478bcd8cad))
+* **schedule:** unscheduled badge honours show completed ([#2252](https://github.com/CourtHive/TMX/issues/2252)) ([b79cc34](https://github.com/CourtHive/TMX/commit/b79cc34ec38f7db72d0d0fa9a305d9fc3f967324))
+* **tables:** select-all ticks only the rows the filters show ([#2249](https://github.com/CourtHive/TMX/issues/2249)) ([d0673fe](https://github.com/CourtHive/TMX/commit/d0673fee7bde2ce2d495201bf22c758d1e29eb41))
+
+
+### Performance
+
+* **mutation:** copy the engine state once per request, not twice ([#2247](https://github.com/CourtHive/TMX/issues/2247)) ([ef1be9c](https://github.com/CourtHive/TMX/commit/ef1be9c8e9ce09435eb92a08c4067cc6f8c5c5aa))
+* **schedule:** annotate grid cells from the date's cached proConflicts run ([#2242](https://github.com/CourtHive/TMX/issues/2242)) ([df066ec](https://github.com/CourtHive/TMX/commit/df066ec556ad16110c6725ef6e8eb72903817ea2))
+* **schedule:** keep the date range and tournament info across matchUp-only mutations ([#2241](https://github.com/CourtHive/TMX/issues/2241)) ([3f0cbdc](https://github.com/CourtHive/TMX/commit/3f0cbdc615770af09ec01a6fa0dc1b3cdbe43422))
+* **schedule:** one copy of the tournament per strip refresh, not three ([#2246](https://github.com/CourtHive/TMX/issues/2246)) ([fd16551](https://github.com/CourtHive/TMX/commit/fd165511e000a3970ff58d2aef48da6a7577a884))
+* **schedule:** read the schedule display extension without copying the tournament ([#2245](https://github.com/CourtHive/TMX/issues/2245)) ([9d15e93](https://github.com/CourtHive/TMX/commit/9d15e9319ceba5e56041d677770bbfd6e96d9197))
+* **schedule:** work out a rest evaluation's as-of once per day, not once per card ([#2243](https://github.com/CourtHive/TMX/issues/2243)) ([10e0fe2](https://github.com/CourtHive/TMX/commit/10e0fe214cff744ab66cf4c25dfc71708d514563))
+
 ## [9.4.0](https://github.com/CourtHive/TMX/compare/v9.3.0...v9.4.0) (2026-12-13)
 
 
