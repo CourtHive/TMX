@@ -3,14 +3,27 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 // constants and types
 import { SCHEDULE_DISPLAY_EXTENSION_NAME } from './scheduleDisplayExtension';
 
+/** The tournament the engine holds, as `getTournament` would return it. */
 const getTournamentMock = vi.fn();
+/** Reads that deep-copy the whole record. */
+const wholeRecordReads = vi.fn();
 const mutationRequestMock = vi.fn();
 
 vi.mock('competition-factory', async () => {
   const actual = await vi.importActual<any>('competition-factory');
   return {
     ...actual,
-    tournamentEngine: { getTournament: (...args: any[]) => getTournamentMock(...args) },
+    tournamentEngine: {
+      getTournament: (...args: any[]) => {
+        wholeRecordReads();
+        return getTournamentMock(...args);
+      },
+      // As the factory's query: the named extension of the record the engine holds, and nothing else.
+      findExtension: ({ name }: { name: string }) => {
+        const extension = getTournamentMock()?.tournamentRecord?.extensions?.find((e: any) => e?.name === name);
+        return extension ? { extension } : { info: 'NOT_FOUND' };
+      },
+    },
   };
 });
 
@@ -23,6 +36,15 @@ import { readScheduleDisplayConfig, writeScheduleDisplayConfig } from './schedul
 describe('readScheduleDisplayConfig', () => {
   beforeEach(() => {
     getTournamentMock.mockReset();
+    wholeRecordReads.mockReset();
+  });
+
+  it('reads the extension without copying the whole tournament', () => {
+    getTournamentMock.mockReturnValue({
+      tournamentRecord: { extensions: [{ name: SCHEDULE_DISPLAY_EXTENSION_NAME, value: { minCourtGridRows: 12 } }] },
+    });
+    expect(readScheduleDisplayConfig()).toEqual({ minCourtGridRows: 12 });
+    expect(wholeRecordReads).not.toHaveBeenCalled();
   });
 
   it('returns empty config when there is no tournament record', () => {

@@ -20,6 +20,7 @@
 import { participantConstants, participantRoles, positionActionConstants, tools } from 'competition-factory';
 import { ADD_INDIVIDUAL_PARTICIPANT_IDS, MODIFY_PARTICIPANT } from 'constants/mutationConstants';
 import { removeFromTeam } from 'pages/tournament/tabs/participantTab/controlBar/removeFromTeam';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { roleBadge } from 'components/tables/common/formatters/roleBadge';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
@@ -240,7 +241,7 @@ function memberColumns(): any[] {
   return [
     {
       cellClick: (_: any, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       hozAlign: 'left',

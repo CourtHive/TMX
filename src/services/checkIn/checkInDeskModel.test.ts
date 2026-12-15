@@ -67,7 +67,7 @@ describe('check-in desk selection', () => {
       { ...matchUp('finished'), matchUpStatus: 'COMPLETED', winningSide: 1 },
       { ...matchUp('elsewhere'), eventId: 'other' },
     ];
-    const counts = { toBePlayed: 3, live: 0, suspended: 0, complete: 1 };
+    const counts = { toBePlayed: 3, live: 0, suspended: 0, incomplete: 0, complete: 1 };
     expect(deskBucketCounts(source, DATE, filters)).toEqual(counts);
     expect(deskBucketCounts(source, DATE, { ...filters, buckets: ['complete'] })).toEqual(counts);
     expect(deskBucketCounts(source, DATE, { ...filters, eventId: 'event', status: 'partial' })).toEqual({

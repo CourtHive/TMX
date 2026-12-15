@@ -132,13 +132,26 @@ export function makeRestEvaluator(): (matchUpId: string, viewedDate: string | nu
 
   const answers = new Map<string, RestResult>();
   const keyOf = (matchUpId: string, restDate: string | null) => `${matchUpId}|${restDate ?? ''}`;
+  // Every request measured on one day has the same as-of: the clock is read once per evaluator, and the venue's
+  // calendar day, wall clock and zone conversion depend only on that reading and the day. Worked out per request,
+  // they were most of the readiness ordering's cost on every refresh.
+  const asOfByDay = new Map<string, string>();
+  const asOfFor = (restDate: string | null): string => {
+    const day = restDate ?? '';
+    let asOf = asOfByDay.get(day);
+    if (asOf === undefined) {
+      asOf = restAsOf(restDate, timeZone, now);
+      asOfByDay.set(day, asOf);
+    }
+    return asOf;
+  };
 
   const answer = (matchUpIds: string[], viewedDate: string | null): void => {
     const requests = matchUpIds.map((matchUpId) => {
       const restDate = restDateFor(byId.get(matchUpId), viewedDate);
       return {
         matchUpId,
-        asOf: restAsOf(restDate, timeZone, now),
+        asOf: asOfFor(restDate),
         ...(restDate && { scheduledDate: restDate }),
       };
     });

@@ -86,6 +86,18 @@ describe('mutationRequest — server-first timeout and the offline queue', () =>
       callback,
     });
 
+  it('copies the engine state once for a request that loads no record', async () => {
+    tournamentEngine.setState(tournamentRecord());
+    const getState = vi.spyOn(tournamentEngine, 'getState');
+    await mutationRequest({
+      methods: [{ method: 'setTournamentName', params: { tournamentName: 'Renamed' } }],
+      callback: vi.fn(),
+    });
+    await settle();
+    expect(h.emitTmx).toHaveBeenCalledTimes(1);
+    expect(getState).toHaveBeenCalledTimes(1);
+  });
+
   it('settlements execute immediately and stay durable when local-first is configured', async () => {
     h.serverFirst = false;
     const execution = vi.spyOn(tournamentEngine, 'executionQueue').mockReturnValue({ success: true });

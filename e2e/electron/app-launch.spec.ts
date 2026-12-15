@@ -21,6 +21,9 @@ let app: ElectronApplication;
 let window: Page;
 const pageErrors: string[] = [];
 const failedFileRequests: string[] = [];
+/** The one app:// request this suite makes to fail on purpose (the 404 test); the collector below skips it. */
+const MISSING_ON_PURPOSE = '/assets/not-in-the-build.js';
+const deliberate = (url: string) => new URL(url).pathname === MISSING_ON_PURPOSE;
 
 let userData: { path: string; cleanup: () => void };
 
@@ -52,10 +55,11 @@ test.beforeAll(async () => {
   // handler, not a failed request, so both are tracked.
   window.on('requestfailed', (request) => {
     const url = request.url();
-    if (url.startsWith('app://')) failedFileRequests.push(`${url} (${request.failure()?.errorText})`);
+    if (url.startsWith('app://') && !deliberate(url))
+      failedFileRequests.push(`${url} (${request.failure()?.errorText})`);
   });
   window.on('response', (response) => {
-    if (response.url().startsWith('app://') && response.status() >= 400) {
+    if (response.url().startsWith('app://') && response.status() >= 400 && !deliberate(response.url())) {
       failedFileRequests.push(`${response.url()} (HTTP ${response.status()})`);
     }
   });
@@ -97,6 +101,22 @@ test.describe('electron app launch', () => {
       () => document.querySelectorAll('script[src], link[rel="modulepreload"]').length,
     );
     expect(scriptCount).toBeGreaterThan(0);
+  });
+
+  test('app://tmx answers a file missing from the build with a 404, and serves one that exists', async () => {
+    // A missing file used to reject inside the protocol handler, which the renderer saw as a failed request
+    // (net::ERR_UNEXPECTED) rather than a response it could read.
+    await window.waitForLoadState('domcontentloaded');
+    const statuses = await window.evaluate(async (missingPath) => {
+      const present = document.querySelector<HTMLScriptElement>('script[src]')?.src;
+      const missing = await fetch(missingPath).then(
+        (r) => r.status,
+        (e) => `rejected: ${e}`,
+      );
+      const served = present ? await fetch(present).then((r) => r.status) : 'no script';
+      return { missing, served };
+    }, MISSING_ON_PURPOSE);
+    expect(statuses).toEqual({ missing: 404, served: 200 });
   });
 
   test('TMX application code boots in the renderer', async () => {

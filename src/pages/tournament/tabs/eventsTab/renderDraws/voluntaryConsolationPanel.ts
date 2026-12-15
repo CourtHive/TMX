@@ -6,6 +6,7 @@
  * Flow: TD selects participants → OVERLAY sets entry status (Accepted/Alternate/Clear)
  * → chips appear in table → Generate when ≥2 accepted.
  */
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import type { DrawTypeUnion } from 'competition-factory';
 import { drawDefinitionConstants, entryStatusConstants, factoryConstants, fixtures, tools } from 'competition-factory';
 import { formatParticipant } from 'components/tables/common/formatters/participantFormatter';
@@ -697,7 +698,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
     selectableRows: true,
     columns: [
       {
-        titleFormatter: 'rowSelection',
+        ...SELECT_ALL_FILTERED,
         formatter: 'rowSelection',
         cellClick: (_: Event, cell: any) => cell.getRow().toggleSelect(),
         headerSort: false,

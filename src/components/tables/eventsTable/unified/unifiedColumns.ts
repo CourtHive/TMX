@@ -5,6 +5,7 @@
 import { ENTRY_POSITION_FIELD, entryPositionBadge, hasEntryPositions } from './entryPosition';
 import { participantProfileModal } from 'components/modals/participantProfileModal';
 import { formatParticipant } from '../../common/formatters/participantFormatter';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { flightsFormatter } from '../../common/formatters/flightsFormatter';
 import { teamProfileModal } from 'components/modals/teamProfileModal';
 import { teamsFormatter } from '../../common/formatters/teamsFormatter';
@@ -125,7 +126,7 @@ export function getUnifiedColumns({ entries, hasDrawDefinitions, sortState }: Un
       // (including this cell). The checkbox formatter handles direct checkbox
       // clicks (it stopPropagations). Adding cellClick: toggleSelect on top would
       // double-toggle (net-zero) on clicks in the cell area outside the checkbox.
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       responsive: false,

@@ -1352,12 +1352,17 @@
       "warning": "Warning",
       "tooltip_one": "{{count}} match from an earlier day has no result and holds back {{blocked}} matches that cannot be scheduled after it",
       "tooltip_other": "{{count}} matches from earlier days have no result and hold back {{blocked}} matches that cannot be scheduled after them",
+      "tooltipUnfinished_one": "{{count}} match from an earlier day has no result and is still dated that day",
+      "tooltipUnfinished_other": "{{count}} matches from earlier days have no result and are still dated those days",
       "title": "Unfinished matches from earlier days",
       "explanation_one": "{{count}} match is still scheduled on an earlier day without a result. It holds back {{blocked}} matches that feed into it.",
       "explanation_other": "{{count}} matches are still scheduled on earlier days without a result. They hold back {{blocked}} matches that feed into them.",
+      "explanationUnfinished_one": "{{count}} match is still scheduled on an earlier day without a result. Today's schedule does not list it until it moves to today.",
+      "explanationUnfinished_other": "{{count}} matches are still scheduled on earlier days without a result. Today's schedule does not list them until they move to today.",
       "why": "A match may not be scheduled after a match it feeds into. Until these matches move off their earlier day, the matches feeding them cannot be given today's date, and the date picker will not offer it.",
       "blockingHeading": "Holding matches back",
       "otherHeading": "Also unfinished, holding nothing back",
+      "unfinishedHeading": "Unfinished, still dated an earlier day",
       "holdsBack_one": "holds back {{count}} match",
       "holdsBack_other": "holds back {{count}} matches",
       "underWay": "already started",
@@ -1367,7 +1372,12 @@
       "clearSelected_one": "Clear {{count}} match",
       "clearSelected_other": "Clear {{count}} matches",
       "cleared_one": "Cleared the schedule of {{count}} match",
-      "cleared_other": "Cleared the schedule of {{count}} matches"
+      "cleared_other": "Cleared the schedule of {{count}} matches",
+      "moveNote": "Moving to today keeps the score and status, and removes the earlier court and time. The matches wait in today's Scheduled list to be put on a court.",
+      "moveSelected_one": "Move {{count}} match to today",
+      "moveSelected_other": "Move {{count}} matches to today",
+      "moved_one": "Moved {{count}} match to today",
+      "moved_other": "Moved {{count}} matches to today"
     },
     "dateBounds": {
       "notAfter": "Days after {{date}} are not offered: {{matchUp}}, which this match feeds into, is scheduled {{when}}. Move or clear that match to schedule this one later.",
@@ -2747,6 +2757,7 @@
       "noDate": "No date",
       "toBePlayed": "To be played",
       "suspended": "Suspended",
+      "incomplete": "Incomplete",
       "called": "Called",
       "scheduleLocked": "Schedule locked",
       "readyToScore": "Ready to score",
@@ -4003,8 +4014,22 @@
       "refusedTitle": "{{status}} cannot be set",
       "refusedExplain_one": "Nothing was changed. {{count}} selected match would be refused:",
       "refusedExplain_other": "Nothing was changed. {{count}} selected matches would be refused:",
+      "bye": "a bye",
+      "hasResult": "already has a result",
+      "hasScore": "has a score this status would clear (Abandoned keeps it)",
       "notScorable": "not ready to score",
       "refusedByFactory": "refused"
+    },
+    "moveToToday": {
+      "label": "Move to today",
+      "confirmTitle_one": "Move {{count}} match to today",
+      "confirmTitle_other": "Move {{count}} matches to today",
+      "confirmExplain": "Each keeps its score and status. Its earlier court and time are removed, and it waits in today's Scheduled list to be put on a court.",
+      "skipped_one": "{{count}} selected match is left alone: it has a result, is not dated on an earlier day, or its schedule is locked.",
+      "skipped_other": "{{count}} selected matches are left alone: they have a result, are not dated on an earlier day, or their schedule is locked.",
+      "nothingToMove": "None of the selected matches is dated on an earlier day without a result.",
+      "moved_one": "Moved {{count}} match to today",
+      "moved_other": "Moved {{count}} matches to today"
     }
   },
   "groupings": {

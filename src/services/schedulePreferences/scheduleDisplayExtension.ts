@@ -24,11 +24,11 @@ export interface ScheduleDisplayConfig {
   startOnDropPrompted?: boolean;
 }
 
+// The extension alone, not the record: `getTournament` deep-copies the whole tournament, and the grid reads this on
+// every render (about 7 ms of a Call to court on a 361-matchUp tournament at 4x CPU, to read one small object).
 function readRawExtensionValue(): Record<string, any> | undefined {
-  const tournamentRecord: any = tournamentEngine.getTournament?.()?.tournamentRecord;
-  const extensions: any[] = tournamentRecord?.extensions ?? [];
-  const ext = extensions.find((e: any) => e?.name === SCHEDULE_DISPLAY_EXTENSION_NAME);
-  const value = ext?.value;
+  const value = tournamentEngine.findExtension?.({ discover: true, name: SCHEDULE_DISPLAY_EXTENSION_NAME })?.extension
+    ?.value;
   if (!value || typeof value !== 'object') return undefined;
   return value as Record<string, any>;
 }

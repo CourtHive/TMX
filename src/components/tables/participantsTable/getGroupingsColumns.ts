@@ -2,6 +2,7 @@
  * Column definitions for groupings/teams table.
  * Displays team names, events, member counts, match statistics, and actions.
  */
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { toggleOpenClose, openClose } from '../common/formatters/openClose';
 import { eventsFormatter } from '../common/formatters/eventsFormatter';
 import { participantActions } from '../../popovers/participantActions';
@@ -36,7 +37,7 @@ export function getGroupingsColumns({
   return [
     {
       cellClick: (_: Event, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       responsive: false,
       headerSort: false,

@@ -49,6 +49,7 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
+import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
 import { openScheduleLockMenu } from './scheduleLockActions';
@@ -359,6 +360,7 @@ import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
+import { shownByCompletedToggle } from './catalogShownByCompleted';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
 import { type TimeBlockCourt } from './timeBlockModal';
@@ -1497,7 +1499,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // to be re-assigned from — without the toggle, it had nowhere to live.
     const showCompleted = activeControl?.getStore().getState().showCompleted ?? false;
     const all = listScheduledOrphans(currentDate);
-    return showCompleted ? all : all.filter((m: any) => !isCompletedStatus(m.matchUpStatus));
+    return shownByCompletedToggle(all, showCompleted, isCompletedStatus);
   }
 
   function updateBadge(): void {
@@ -1508,18 +1510,14 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     // on — otherwise opening it surfaces an empty Clear All / × husk.
     const orphans = listScheduledOrphans(currentDate);
     const showCompleted = activeControl?.getStore().getState().showCompleted ?? false;
-    const visibleCount = showCompleted
-      ? orphans.length
-      : orphans.filter((m: any) => !isCompletedStatus(m.matchUpStatus)).length;
+    const visibleCount = shownByCompletedToggle(orphans, showCompleted, isCompletedStatus).length;
     schedBadge.textContent = String(visibleCount);
     scheduledFilterBtn.style.display = orphans.length === 0 && !isAnyScheduledFilterActive() ? 'none' : '';
-    // Unscheduled badge reflects the unfiltered eligible-for-unscheduled
-    // count for the current date — same source the catalog widget meta
-    // shows ("X unscheduled"), so the badge cannot drift from what the
-    // catalog itself displays. Computed from `buildCatalog(currentDate)`
-    // to share the same date / completed / BYE filtering with the catalog
-    // body so the two stay aligned.
-    const unscheduledCount = buildCatalog(currentDate).filter((item) => !item.isScheduled).length;
+    // Unscheduled badge: the catalog's unscheduled items for the current date, through the same Show completed rule
+    // as the catalog body. `buildCatalog` does not apply that toggle (the widget does), so counting it bare put the
+    // completed matchUps in the badge but not in the groups under it.
+    const unscheduled = buildCatalog(currentDate).filter((item) => !item.isScheduled);
+    const unscheduledCount = shownByCompletedToggle(unscheduled, showCompleted, isCompletedStatus).length;
     unschedBadge.textContent = String(unscheduledCount);
   }
 
@@ -3035,7 +3033,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     mergeReservedCellsIntoRows(rows, getReservedCellsForDate(date, primaryTournamentId), allCourtsData, courtPrefix);
 
     // Run proConflicts and annotate cell data with issue styling info
-    if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix);
+    if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix, date);
 
     // Court visibility: compute matchUp counts, then filter to visible courts
     const matchUpCounts = getCourtMatchUpCounts(rows, allCourtsData, courtPrefix);
@@ -3238,7 +3236,7 @@ function extractParticipantIds(matchUp: any): string[] {
  * matchUps, already drawn as cells, and no consumer of this wants them.
  */
 function loadDayBlocks(date: string): any[] {
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   if (!tournamentRecord) return [];
 
   let engine: any;
@@ -3264,7 +3262,7 @@ function loadDayBlocks(date: string): any[] {
  * cells in the grid.
  */
 function buildCurrentCourtBlocks(date: string, dayBlocks: any[]): Record<string, ActiveStripCourtBlock> {
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   if (!tournamentRecord) return {};
 
   const blocks = dayBlocks;
@@ -3581,7 +3579,7 @@ function runAutoCallPass(columns: ActiveStripPanelData['grid']['columns'], date:
   // scheduling demo is a local record, so this client is its desk; other
   // anonymous local records do not auto-call. Deferred: a per-provider on/off
   // toggle (default ON for provider staff) + calling roles.
-  const { tournamentRecord } = tournamentEngine.getTournament() || {};
+  const tournamentRecord = readTournamentRecord();
   const demoTournament = isDemoClockEligible();
   if (!isRunningDesk({ loginState: getLoginState(), tournamentRecord, demoTournament })) return;
   const now = competitionNow();
@@ -4689,6 +4687,24 @@ function buildMatchUpIssueMap(courtIssues: any, rowIssues: any): Map<string, any
 }
 
 /**
+ * The conflicts to annotate the grid's cells with.
+ *
+ * The official schedule reuses the date's cached run, which the court headers, the row labels and the issues list
+ * already read: one `proConflicts` per refresh instead of two. It is also the run that sees a double-booked slot:
+ * the grid holds one matchUp per slot, so a run over the cells never sees the second matchUp and reported a
+ * participant conflict where the headers reported the court double-booking. With one matchUp per slot the two runs
+ * return the same issues.
+ *
+ * Plan mode keeps its own run: its cells are a scenario's projection, and the cached run reads the tournament.
+ */
+function cellConflicts(allCellData: any[], scheduledDate: string): { courtIssues: any; rowIssues: any } {
+  const none = { courtIssues: {}, rowIssues: {} };
+  if (planContext) return unwrapOr(competitionEngine.proConflicts({ matchUps: allCellData }), none);
+  const cached = getCachedProConflicts(scheduledDate);
+  return cached.evaluated ? { courtIssues: cached.courtIssues ?? {}, rowIssues: cached.rowIssues ?? {} } : none;
+}
+
+/**
  * Run proConflicts and annotate cellData objects with scheduleState, issueType,
  * and issueIds so that buildScheduleGridCell applies the correct CSS classes.
  *
@@ -4704,7 +4720,7 @@ function buildMatchUpIssueMap(courtIssues: any, rowIssues: any): Map<string, any
  * unless it is removed. That is why the else-branch already existed, and it is why a
  * suppressed warning must take the same branch rather than simply being skipped.
  */
-function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string): void {
+function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string, scheduledDate: string): void {
   // Collect all matchUp cellData objects from the grid
   const allCellData: any[] = [];
   for (const row of rows) {
@@ -4716,10 +4732,7 @@ function annotateConflicts(rows: any[], courtsData: any[], courtPrefix: string):
 
   if (!allCellData.length) return;
 
-  const { courtIssues, rowIssues } = unwrapOr(competitionEngine.proConflicts({ matchUps: allCellData }), {
-    courtIssues: {},
-    rowIssues: {},
-  });
+  const { courtIssues, rowIssues } = cellConflicts(allCellData, scheduledDate);
 
   const matchUpIssueMap = buildMatchUpIssueMap(courtIssues, rowIssues);
   // a matchUp on a day its event does not play: decorated only when proConflicts gave it nothing

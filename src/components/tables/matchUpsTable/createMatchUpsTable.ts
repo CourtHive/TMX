@@ -9,6 +9,7 @@ import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { subscribeCrowdActivity } from 'services/crowd/crowdActivityIndex';
 import { mapMatchUp } from 'pages/tournament/tabs/matchUpsTab/mapMatchUp';
 import { headerSortElement } from '../common/sorters/headerSortElement';
+import { dropHiddenSelection } from '../common/dropHiddenSelection';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTable } from 'pages/tournament/destroyTable';
 import { tournamentEngine } from 'services/factory/engine';
@@ -88,6 +89,8 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
     const title = createTabHeaderTitle({ label: t('pages.matchUps.title'), count: data.length, selected: 0 });
     headerElement?.replaceChildren(title.element);
     trackSelectedRows(table, title);
+    // a bulk action must not reach a matchUp the filters hide
+    dropHiddenSelection(table);
     table.on('dataFiltered', (_filters: any, rows: any[]) => {
       const matchUps = rows.map((row) => row.getData().matchUp);
       title.setCount(matchUps.length);

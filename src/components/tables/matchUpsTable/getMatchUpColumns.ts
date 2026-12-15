@@ -9,6 +9,7 @@ import { participantMatchUpActions } from '../../popovers/participantMatchUpActi
 import { participantProfileModal } from 'components/modals/participantProfileModal';
 import { makeUpdatedAtFormatter } from '../common/formatters/updatedAtFormatter';
 import { openScheduleDatePicker } from 'components/popovers/scheduleDatePicker';
+import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
 import { formatParticipant } from '../common/formatters/participantFormatter';
 import { resolveTimeSeed, validateTimeValue } from './scheduleTimeFields';
 import { profileFormatter } from '../common/formatters/profileFormatter';
@@ -189,7 +190,7 @@ export function getMatchUpColumns({
   return applyColumnVisibility([
     {
       cellClick: (_e: Event, cell: any) => cell.getRow().toggleSelect(),
-      titleFormatter: 'rowSelection',
+      ...SELECT_ALL_FILTERED,
       formatter: 'rowSelection',
       headerSort: false,
       responsive: false,
