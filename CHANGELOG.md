@@ -1,5 +1,20 @@
 # Changelog
 
+## [9.6.3](https://github.com/CourtHive/TMX/compare/v9.6.2...v9.6.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.4.0 ([#2278](https://github.com/CourtHive/TMX/issues/2278)) ([9fd822e](https://github.com/CourtHive/TMX/commit/9fd822ed922904bed2cd94fbfcc8825065f52460))
+* **deps:** update courthive-components to 8.5.0 ([#2281](https://github.com/CourtHive/TMX/issues/2281)) ([f6d2e19](https://github.com/CourtHive/TMX/commit/f6d2e190232dce6e20ca93658aa5de9db0050e2b))
+* **deps:** update pdf-factory to 2.0.3 ([#2279](https://github.com/CourtHive/TMX/issues/2279)) ([18cee0d](https://github.com/CourtHive/TMX/commit/18cee0d21deff4775552644ba5c39ee48ffb02c7))
+* **draws:** completing all matchUps re-renders the draw without a flash of entries ([#2277](https://github.com/CourtHive/TMX/issues/2277)) ([49f52ae](https://github.com/CourtHive/TMX/commit/49f52ae630413004630784a4b6368528205f6e62))
+
+
+### Performance
+
+* **schedule:** lay the court grid out from the cached matchUps ([#2276](https://github.com/CourtHive/TMX/issues/2276)) ([17030a0](https://github.com/CourtHive/TMX/commit/17030a06bd48329eb5a70561a25476032d7ed79b))
+
 ## [9.6.2](https://github.com/CourtHive/TMX/compare/v9.6.1...v9.6.2) (2026-12-15)
 
 
