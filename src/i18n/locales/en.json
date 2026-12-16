@@ -3782,7 +3782,7 @@
     "noConflicts": "No player conflicts to resolve on this day",
     "resolveConflicts": "Resolve player conflicts?",
     "nowOccupied": "That court's Now slot is occupied",
-    "courtInPlay": "Live on one court at the same time: {{matchUps}}"
+    "courtInPlay": "Live on one court at the same time"
   },
   "welcome": {
     "events": "Create events, manage draws, and run tournaments from start to finish.",
