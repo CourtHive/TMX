@@ -8,7 +8,10 @@ const { LUCKY_DRAW } = drawDefinitionConstants;
 // Applies the methods to the local engine, as an acknowledged mutation would.
 const mutationRequestMock = vi.fn(({ methods, callback }: any) => callback(tournamentEngine.executionQueue(methods)));
 vi.mock('services/mutation/mutationRequest', () => ({ mutationRequest: (p: any) => mutationRequestMock(p) }));
-vi.mock('components/tables/common/navigateToEvent', () => ({ navigateToEvent: vi.fn() }));
+const navigateToEvent = vi.fn();
+vi.mock('components/tables/common/navigateToEvent', () => ({ navigateToEvent: (p: any) => navigateToEvent(p) }));
+const renderEventsTab = vi.fn();
+vi.mock('pages/tournament/tabs/eventsTab/eventsTab', () => ({ renderEventsTab: (p: any) => renderEventsTab(p) }));
 vi.mock('functions/logMutationError', () => ({ logMutationError: vi.fn() }));
 
 /**
@@ -20,6 +23,8 @@ vi.mock('functions/logMutationError', () => ({ logMutationError: vi.fn() }));
 describe('completeMatchUps', () => {
   beforeEach(() => {
     mutationRequestMock.mockClear();
+    navigateToEvent.mockClear();
+    renderEventsTab.mockClear();
     (globalThis as any).location = { hash: '' };
   });
 
@@ -55,5 +60,23 @@ describe('completeMatchUps', () => {
     expect(playedByRound(drawId)).toEqual([12, 6, 3, 0, 0]);
     const status = tournamentEngine.getLuckyDrawRoundStatus({ drawId, structureId });
     expect((status.rounds ?? []).filter((r: any) => r.needsLuckySelection).map((r: any) => r.roundNumber)).toEqual([3]);
+  });
+
+  // Completing used to navigate to the event and back to re-render, and the event route rendered the ENTRIES
+  // table first, which flashed on screen before the completed structure (CA, 2026-12-16).
+  it('renders the same draw, structure and view again in place, never routing through the entries', () => {
+    const { drawId, structureId } = luckyDraw(24);
+    (globalThis as any).location = { hash: `#/tournament/t1/event/e1/draw/${drawId}/structure/${structureId}/view/r` };
+    completeMatchUps({ drawId, structureId });
+
+    expect(renderEventsTab).toHaveBeenCalledTimes(1);
+    expect(renderEventsTab).toHaveBeenCalledWith({
+      eventId: 'e1',
+      drawId,
+      structureId,
+      renderDraw: true,
+      roundsView: 'r',
+    });
+    expect(navigateToEvent).not.toHaveBeenCalled();
   });
 });

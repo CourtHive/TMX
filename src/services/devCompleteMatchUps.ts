@@ -25,7 +25,7 @@
  * passing children to a version that only matched top-level ids completed NOTHING and said nothing,
  * which is why that behaviour is pinned by a test there.
  */
-import { navigateToEvent } from 'components/tables/common/navigateToEvent';
+import { renderEventsTab } from 'pages/tournament/tabs/eventsTab/eventsTab';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { logMutationError } from 'functions/logMutationError';
 
@@ -72,13 +72,17 @@ export function completeMatchUps({ drawId, structureId, roundsToComplete }: Comp
   });
 }
 
-function reRenderCurrentView(drawId?: string, structureId?: string) {
+/**
+ * Render the draw again where the operator is: the same structure and view, from the updated record.
+ *
+ * Navigo does not re-run a route whose hash is unchanged, so this used to navigate to the event and back, the
+ * return trip in a `setTimeout(0)` so Navigo would resolve it. That trip rendered the event's ENTRIES first, and the
+ * browser is free to paint between two tasks: once a draw took long enough to render, the entries table flashed on
+ * screen before the completed structure (CA, 2026-12-16). Rendering the events tab directly, with the route's own
+ * params, draws nothing else, and the hash never changes, so there is no route to re-resolve.
+ */
+function reRenderCurrentView(drawId?: string, structureId?: string): void {
   const eventId = getHashSegment('event');
-  const view = getHashSegment('view');
-  // Navigo won't re-trigger if the hash is unchanged, so force by
-  // navigating away momentarily then back to the draw view.
-  // The setTimeout ensures the first navigation's route handler completes
-  // before the second fires — without it, Navigo may skip the re-resolve.
-  navigateToEvent({ eventId });
-  setTimeout(() => navigateToEvent({ eventId, drawId, structureId, renderDraw: true, view }), 0);
+  const roundsView = getHashSegment('view');
+  renderEventsTab({ eventId, drawId, structureId, renderDraw: true, roundsView });
 }
