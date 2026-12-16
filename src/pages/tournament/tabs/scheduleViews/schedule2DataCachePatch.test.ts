@@ -194,9 +194,7 @@ describe('schedule2DataCache: schedule-only mutations patch the matchUps they na
     const { outcome } = mocksEngine.generateOutcomeFromScoreString({ scoreString: '6-1 6-1', winningSide: 1 });
     apply([{ method: 'setMatchUpStatus', params: { matchUpId: target.matchUpId, drawId: target.drawId, outcome } }]);
     getCachedAllMatchUps();
-    expect(spy.mock.calls.map(([params]: any) => params)).toEqual([
-      { inContext: true, matchUpFilters: { drawIds: [target.drawId] } },
-    ]);
+    expect(spy.mock.calls.map(([params]: any) => params.matchUpFilters)).toEqual([{ drawIds: [target.drawId] }]);
     spy.mockRestore();
     expect(getCachedAllMatchUps().matchUps).toEqual(fullRead());
   });
@@ -206,9 +204,9 @@ describe('schedule2DataCache: schedule-only mutations patch the matchUps they na
     const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
     notifyMutationApplied({ methods: [{ method: 'setMatchUpCalledAt', params: { matchUpId: 'not-a-matchUp' } }] });
     const cached = getCachedAllMatchUps().matchUps;
-    expect(spy.mock.calls.map(([params]) => params)).toEqual([
-      { inContext: true, matchUpFilters: { matchUpIds: ['not-a-matchUp'] } },
-      { inContext: true },
+    expect(spy.mock.calls.map(([params]: any) => params.matchUpFilters)).toEqual([
+      { matchUpIds: ['not-a-matchUp'] },
+      undefined,
     ]);
     expect(cached).toEqual(fullRead());
   });
@@ -319,7 +317,89 @@ describe('schedule2DataCache: results and position changes patch what the engine
     const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
     notifyMutationApplied({ methods: [setStatus(target, outcome('6-0 6-0', 1))] });
     getCachedAllMatchUps();
-    expect(spy.mock.calls.map(([params]: any) => params)).toEqual([{ inContext: true }]);
+    expect(spy.mock.calls.map(([params]: any) => params.matchUpFilters)).toEqual([undefined]);
+  });
+});
+
+describe('schedule2DataCache: the participants a read hydrated are handed to the next', () => {
+  let world: ReturnType<typeof seed>;
+
+  beforeEach(() => {
+    invalidateAllScheduleCaches();
+    world = seed();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    invalidateAllScheduleCaches();
+  });
+
+  const player = () => world.matchUps.find((m: any) => m.sides?.[0]?.participantId).sides[0].participantId as string;
+  const rename = (participantId: string) => ({
+    method: 'modifyParticipantName',
+    params: { participantId, participantName: 'Renamed Player' },
+  });
+
+  it('re-reads after a call and after a result are handed the participants the first read returned', () => {
+    const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
+    getCachedAllMatchUps();
+    const returned = (spy.mock.results[0].value as any).participants;
+    expect(returned?.length).toBeGreaterThan(0);
+    expect(getCachedAllMatchUps().participants).toBeUndefined();
+
+    const target = world.matchUps.find((m: any) => m.roundNumber === 1 && !m.collectionId);
+    apply([
+      {
+        method: 'setMatchUpCalledAt',
+        params: { matchUpId: target.matchUpId, drawId: target.drawId, calledAt: `${DATE}T09:30:00Z` },
+      },
+    ]);
+    getCachedAllMatchUps();
+    const ready = world.matchUps.find(
+      (m: any) =>
+        m.matchUpStatus === 'TO_BE_PLAYED' && m.sides?.length === 2 && m.sides.every((x: any) => x.participantId),
+    );
+    const { outcome } = mocksEngine.generateOutcomeFromScoreString({ scoreString: '6-1 6-1', winningSide: 1 });
+    apply([{ method: 'setMatchUpStatus', params: { matchUpId: ready.matchUpId, drawId: ready.drawId, outcome } }]);
+    getCachedAllMatchUps();
+
+    const reReads = spy.mock.calls.slice(1).map(([params]: any) => params);
+    expect(reReads.map((params: any) => params.matchUpFilters)).toEqual([
+      { matchUpIds: [target.matchUpId] },
+      { drawIds: [ready.drawId] },
+    ]);
+    expect(reReads.every((params: any) => params.participants === returned)).toBe(true);
+    spy.mockRestore();
+    expect(cacheDrift('held participants')).toEqual([]);
+  });
+
+  it('a rename drops them: the next read hydrates its own, and the cache shows the new name', () => {
+    getCachedAllMatchUps();
+    apply([rename(player())]);
+    const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
+    getCachedAllMatchUps();
+    expect(spy.mock.calls.map(([params]: any) => params.participants)).toEqual([undefined]);
+    spy.mockRestore();
+    expect(cacheDrift('after a rename')).toEqual([]);
+  });
+
+  it('a participant notice drops the matchUps whole, even beside a method that changes matchUps alone', () => {
+    getCachedAllMatchUps();
+    const participantId = player();
+    const target = world.matchUps.find((m: any) => m.roundNumber === 1 && !m.collectionId);
+    // the rename runs, and the notification names only a call: the participant notice is what tells the cache
+    const result: any = competitionEngine.executionQueue([rename(participantId)]);
+    expect(result.error).toBeUndefined();
+    notifyMutationApplied({
+      methods: [{ method: 'setMatchUpCalledAt', params: { matchUpId: target.matchUpId, drawId: target.drawId } }],
+    });
+    const spy = vi.spyOn(competitionEngine, 'allTournamentMatchUps');
+    getCachedAllMatchUps();
+    expect(spy.mock.calls.map(([params]: any) => [params.matchUpFilters, params.participants])).toEqual([
+      [undefined, undefined],
+    ]);
+    spy.mockRestore();
+    expect(cacheDrift('participant notice')).toEqual([]);
   });
 });
 

@@ -85,6 +85,14 @@ describe('schedule2DataCache', () => {
       expect(competitionScheduleMatchUpsMock).toHaveBeenCalledTimes(3);
     });
 
+    it('passes the cached matchUps, so the factory lays the grid out from them', () => {
+      const held = { matchUps: [{ matchUpId: 'm1' }] };
+      allTournamentMatchUpsMock.mockReturnValue(held);
+      getCachedScheduleMatchUps(DATE_A, { minCourtGridRows: 10 });
+      expect(competitionScheduleMatchUpsMock.mock.calls[0][0].matchUps).toBe(held.matchUps);
+      expect(allTournamentMatchUpsMock).toHaveBeenCalledTimes(1);
+    });
+
     it('refetches every cached date after invalidateMatchUpCaches', () => {
       getCachedScheduleMatchUps(DATE_A, { minCourtGridRows: 10 });
       getCachedScheduleMatchUps(DATE_B, { minCourtGridRows: 10 });
