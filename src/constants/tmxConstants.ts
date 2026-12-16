@@ -134,6 +134,8 @@ export const MINIMUM_SCHEDULE_COLUMNS = 10;
 export const CONFLICT_PARTICIPANTS = 'participantConflict';
 export const CONFLICT_MATCHUP_ORDER = 'matchUpConflict';
 export const CONFLICT_COURT_DOUBLE_BOOKING = 'courtDoubleBooking';
+// competition-factory's two-or-more-live-on-one-court conflict; the value proConflicts reports (not yet in 8.4.0)
+export const CONFLICT_COURT_IN_PLAY = 'courtInPlayConflict';
 export const SCHEDULE_ISSUE_IDS = 'ISSUE_IDS';
 export const SCHEDULE_ISSUE = 'ISSUE';
 
