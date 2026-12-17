@@ -1,13 +1,16 @@
 import { setServerSync } from 'services/staleness/serverSync';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { errorConditionConstants } from 'competition-factory';
 import {
   classifySaveResponse,
+  classifyServerCopy,
   durableSave,
   expectedServerUpdatedAtFor,
   forgetOfflineSyncPoint,
   offlineSyncPoint,
   rememberOfflineSyncPoint,
   resetDurableSaves,
+  saveConditionFor,
 } from './durableSave';
 
 import type { SaveBody } from './durableSave';
@@ -16,6 +19,7 @@ import type { SaveBody } from './durableSave';
 const TID = 'tournament-c3';
 const W1 = '2026-10-17T10:00:00.000Z';
 const W2 = '2026-10-17T10:05:00.000Z';
+const NOT_ALLOWED = 'User not allowed';
 
 const ok = (extra: any = {}) => ({ status: 200, data: { success: true, serverUpdatedAt: { [TID]: W2 }, ...extra } });
 const conflict = () => ({
@@ -74,7 +78,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// The retry and answer mechanics, for a copy with a known sync point (every save sends a precondition).
 describe('durableSave — one commandId per action', () => {
+  beforeEach(() => setServerSync(TID, W1));
+
   it('a lost answer is resent under the SAME commandId and the same body', async () => {
     const { send, bodies } = scriptedSend(undefined, ok());
     const result = await durableSave({ tournamentRecord: record(), flow: 'upload', send, wait: noWait });
@@ -121,6 +128,8 @@ describe('durableSave — one commandId per action', () => {
 });
 
 describe('durableSave — answers', () => {
+  beforeEach(() => setServerSync(TID, W1));
+
   it('a deduplicated answer is a success: the first send landed', async () => {
     const { send } = scriptedSend(undefined, ok({ deduplicated: true, durableReceipt: true }));
     const result = await durableSave({ tournamentRecord: record(), flow: 'goOnline', send, wait: noWait });
@@ -144,7 +153,7 @@ describe('durableSave — answers', () => {
   });
 
   it('a refusal is final: not resent', async () => {
-    const { send } = scriptedSend({ status: 200, data: { error: 'User not allowed' } });
+    const { send } = scriptedSend({ status: 200, data: { error: NOT_ALLOWED } });
     const result = await durableSave({ tournamentRecord: record(), flow: 'upload', send, wait: noWait });
     expect(result).toMatchObject({ status: 'refused', httpStatus: 200 });
     expect(send).toHaveBeenCalledTimes(1);
@@ -205,7 +214,7 @@ describe('expectedServerUpdatedAt per flow', () => {
     expect(expectedServerUpdatedAtFor('claim', TID)).toEqual({ [TID]: null });
   });
 
-  it('upload: conditional on the sync point when there is one, as confirmed when there is none', () => {
+  it('upload: conditional on the sync point when there is one, unknown locally when there is none', () => {
     expect(expectedServerUpdatedAtFor('upload', TID)).toBeUndefined();
     setServerSync(TID, W1);
     expect(expectedServerUpdatedAtFor('upload', TID)).toEqual({ [TID]: W1 });
@@ -239,14 +248,23 @@ describe('expectedServerUpdatedAt per flow', () => {
     expect(offlineSyncPoint(TID)).toBeUndefined();
   });
 
-  it('the precondition rides the body only when there is one', async () => {
+  it('every save carries a precondition; with none, nothing is sent', async () => {
     const claim = scriptedSend(ok());
     await durableSave({ tournamentRecord: record(), flow: 'claim', send: claim.send });
     expect(claim.bodies[0].expectedServerUpdatedAt).toEqual({ [TID]: null });
 
-    const upload = scriptedSend(ok());
-    await durableSave({ tournamentRecord: record(), flow: 'upload', send: upload.send });
-    expect('expectedServerUpdatedAt' in upload.bodies[0]).toBe(false);
+    for (const flow of ['upload', 'goOnline'] as const) {
+      const unknown = scriptedSend(ok());
+      const result = await durableSave({ tournamentRecord: record(), flow, send: unknown.send });
+      expect(result).toMatchObject({ status: 'notSent', attempts: 0 });
+      expect(unknown.send).not.toHaveBeenCalled();
+    }
+
+    // One established from the server (saveConditionFor) is sent as given.
+    const given = scriptedSend(ok());
+    const expectedServerUpdatedAt = { [TID]: W2 };
+    await durableSave({ tournamentRecord: record(), flow: 'upload', send: given.send, expectedServerUpdatedAt });
+    expect(given.bodies[0].expectedServerUpdatedAt).toEqual(expectedServerUpdatedAt);
 
     setServerSync(TID, W1);
     const online = scriptedSend(ok());
@@ -254,10 +272,60 @@ describe('expectedServerUpdatedAt per flow', () => {
     expect(online.bodies[0].expectedServerUpdatedAt).toEqual({ [TID]: W1 });
   });
 
-  it('without localStorage the flows still work, unconditionally where nothing is known', () => {
+  it('without localStorage nothing is known locally: the precondition comes from the server', () => {
     vi.stubGlobal('localStorage', undefined);
     rememberOfflineSyncPoint(TID);
     expect(offlineSyncPoint(TID)).toBeUndefined();
     expect(expectedServerUpdatedAtFor('goOnline', TID)).toBeUndefined();
+  });
+});
+
+describe('classifyServerCopy', () => {
+  const missing = {
+    code: errorConditionConstants.MISSING_TOURNAMENT_RECORD.code,
+    message: 'Missing Tournament Record',
+  };
+  it.each([
+    ['a write time', { status: 200, data: { serverUpdatedAt: W1, updatedAt: W1 } }, 'present'],
+    ['no such tournament', { status: 200, data: { error: missing } }, 'absent'],
+    ['not allowed', { status: 200, data: { error: NOT_ALLOWED } }, 'unknown'],
+    ['a server before serverUpdatedAt', { status: 200, data: { updatedAt: W1 } }, 'unknown'],
+    ['no response', undefined, 'unknown'],
+  ])('%s → %s', (_label, response, status) => {
+    expect(classifyServerCopy(response).status).toBe(status);
+  });
+});
+
+// The flows whose copy may have no sync point (C3; the complete record path's staleness probe).
+describe('saveConditionFor', () => {
+  const answer = (data: any) => vi.fn(async () => ({ status: 200, data }));
+
+  it('a known sync point is the precondition; the server is not asked', async () => {
+    setServerSync(TID, W1);
+    const probe = answer({ serverUpdatedAt: W2 });
+    expect(await saveConditionFor('upload', TID, probe)).toEqual({ expected: { [TID]: W1 } });
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('no sync point and no copy on the server: it must not exist yet', async () => {
+    const probe = answer({ error: { code: errorConditionConstants.MISSING_TOURNAMENT_RECORD.code } });
+    expect(await saveConditionFor('goOnline', TID, probe)).toEqual({ expected: { [TID]: null } });
+    expect(probe).toHaveBeenCalledWith(TID);
+  });
+
+  it("no sync point and a copy on the server: conditional on the server's write, which the director sees", async () => {
+    const condition = await saveConditionFor('upload', TID, answer({ serverUpdatedAt: W2 }));
+    expect(condition).toEqual({ expected: { [TID]: W2 }, serverCopyAt: W2 });
+  });
+
+  it('the server cannot say: no precondition, so nothing will be sent', async () => {
+    const failed = vi.fn(async () => {
+      throw new Error('Network Error');
+    });
+    for (const probe of [failed, answer({ error: NOT_ALLOWED }), vi.fn(async () => undefined)]) {
+      const condition = await saveConditionFor('goOnline', TID, probe);
+      expect(condition.expected).toBeUndefined();
+      expect(condition.reason).toBeTruthy();
+    }
   });
 });

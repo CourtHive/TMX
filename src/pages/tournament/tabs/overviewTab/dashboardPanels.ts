@@ -1,9 +1,10 @@
-import { durableSave, forgetOfflineSyncPoint, rememberOfflineSyncPoint } from 'services/apis/durableSave';
 import { burstChart, fromFactoryDrawData, createCourtSvg, CourtSport } from 'courthive-components';
+import { requestTournamentUpdatedAt, sendTournament } from 'services/apis/servicesApi';
 import { aggregateMatchUps, donutChart } from '@courthive/scoring-visualizations';
 import { isActiveProviderAdmin } from 'services/authentication/isProviderAdmin';
 import { consoleGrantsRoute, consoleUrl } from 'services/navigation/consoleUrl';
 import { resolveActiveProvider } from 'services/provider/resolveActiveProvider';
+import { confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { hasSchedulingDemoScript } from 'services/clock/schedulingDemoScript';
 import { saveTournamentRecord } from 'services/storage/saveTournamentRecord';
 import { openRegistrationProfileEditor } from './registrationProfileEditor';
@@ -14,9 +15,7 @@ import { reportSaveOutcome } from 'services/apis/reportSaveOutcome';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getLoginState } from 'services/authentication/loginState';
 import { printFactSheet } from 'components/modals/printFactSheet';
-import { openModal } from 'components/modals/baseModal/baseModal';
 import { tournamentEngine } from 'services/factory/engine';
-import { sendTournament } from 'services/apis/servicesApi';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { sanitizeHtml } from 'utilities/sanitizeHtml';
 import { openNotesEditor } from './notesEditorModal';
@@ -28,6 +27,12 @@ import { renderOverview } from './renderOverview';
 import { tmx2db } from 'services/storage/tmx2db';
 import { context } from 'services/context';
 import { t } from 'i18n';
+import {
+  durableSave,
+  forgetOfflineSyncPoint,
+  rememberOfflineSyncPoint,
+  saveConditionFor,
+} from 'services/apis/durableSave';
 
 // constants
 import { ADD_TOURNAMENT_TIMEITEM, SET_TOURNAMENT_NOTES } from 'constants/mutationConstants';
@@ -488,6 +493,60 @@ function restoreOfflineLocally(state: any): void {
   saveTournamentRecord();
 }
 
+/**
+ * Going online sends the offline copy, conditional on the write it went offline at (C3). With none
+ * known (it went offline before C3 recorded one) the director decides, with the server's write time
+ * in front of them; cancelling or dismissing stays offline. When the server cannot say, nothing is
+ * sent and it stays offline. Only a save known to have landed deletes the offline copy.
+ */
+async function goOnlineSave(state: any): Promise<void> {
+  const updated = tournamentEngine.q.tournament();
+  if (!updated) return;
+  const tournamentId = updated.tournamentId;
+  const condition = await saveConditionFor('goOnline', tournamentId, probeServerCopy);
+
+  const landed = () => {
+    forgetOfflineSyncPoint(tournamentId);
+    tmx2db.deleteTournament(tournamentId);
+    const dnav = document.getElementById('dnav');
+    if (dnav) dnav.style.backgroundColor = '';
+    tmxToast({ message: t('modals.tournamentActions.online'), intent: 'is-info' });
+    renderOverview();
+  };
+  const save = () =>
+    durableSave({
+      tournamentRecord: updated,
+      flow: 'goOnline',
+      send: sendTournament,
+      expectedServerUpdatedAt: condition.expected,
+    }).then(
+      (result) => {
+        if (result.status === 'saved') return landed();
+        // A conflict, a refusal, nothing sent or an unknown outcome keeps it, offline.
+        restoreOfflineLocally(state);
+        reportSaveOutcome(result, 'goOnline', tournamentId);
+      },
+      (err: any) => {
+        console.log({ err });
+        restoreOfflineLocally(state);
+      },
+    );
+
+  if (!condition.serverCopyAt) return void save();
+  confirmModal({
+    title: t('modals.tournamentActions.goOnline'),
+    query: t('modals.tournamentActions.goOnlineUnchecked', { time: serverCopyTime(condition.serverCopyAt) }),
+    okIntent: 'is-danger',
+    okAction: () => void save(),
+    cancelAction: () => restoreOfflineLocally(state),
+  });
+}
+
+/** The server's write time for a tournament, for a save whose copy has no known sync point. */
+const probeServerCopy = (tournamentId: string) => requestTournamentUpdatedAt({ tournamentId, silent: true });
+
+const serverCopyTime = (iso: string) => new Date(iso).toLocaleString();
+
 function createActionButton(label: string, icon: string, onClick: () => void, id?: string): HTMLElement {
   const btn = document.createElement('button');
   btn.className = 'dash-action-btn';
@@ -577,11 +636,28 @@ export function createActionsPanel(): HTMLElement {
 
   if (providerId) {
     btnContainer.appendChild(
-      createActionButton(t('modals.tournamentActions.uploadTournament'), 'fa-upload', () => {
+      createActionButton(t('modals.tournamentActions.uploadTournament'), 'fa-upload', async () => {
         const record = tournamentEngine.q.tournament();
+        if (!record) return;
+        // Every upload is conditional (C3): on this copy's sync point, or, with none, on the server's
+        // write time as shown to the director here. Nothing is sent when the server cannot say.
+        const condition = await saveConditionFor('upload', record.tournamentId, probeServerCopy);
+        if (!condition.expected) {
+          reportSaveOutcome(
+            { status: 'notSent', reason: condition.reason ?? 'no precondition', commandId: '', attempts: 0 },
+            'upload',
+            record.tournamentId,
+          );
+          return;
+        }
+        const expectedServerUpdatedAt = condition.expected;
+        const warning = t('modals.tournamentActions.uploadWarning');
+        const unchecked =
+          condition.serverCopyAt &&
+          t('modals.tournamentActions.serverCopyUnchecked', { time: serverCopyTime(condition.serverCopyAt) });
         openModal({
           title: t('modals.tournamentActions.uploadTournament'),
-          content: t('modals.tournamentActions.uploadWarning'),
+          content: unchecked ? `${warning}. ${unchecked}` : warning,
           buttons: [
             { label: t('common.cancel'), close: true },
             {
@@ -589,8 +665,12 @@ export function createActionsPanel(): HTMLElement {
               intent: 'is-danger',
               close: true,
               onClick: () => {
-                if (!record) return;
-                durableSave({ tournamentRecord: record, flow: 'upload', send: sendTournament }).then((result) => {
+                durableSave({
+                  tournamentRecord: record,
+                  flow: 'upload',
+                  send: sendTournament,
+                  expectedServerUpdatedAt,
+                }).then((result) => {
                   if (result.status === 'saved') return success();
                   reportSaveOutcome(result, 'upload', record.tournamentId);
                 }, failure);
@@ -663,31 +743,7 @@ export function createActionsPanel(): HTMLElement {
           state,
           offline: false,
           postMutation: (result: any) => {
-            if (result?.success) {
-              const updated = tournamentEngine.q.tournament();
-              if (!updated) return;
-              durableSave({ tournamentRecord: updated, flow: 'goOnline', send: sendTournament }).then(
-                (result) => {
-                  // Only a save known to have landed (or a deduplicated resend of it) may delete the
-                  // offline copy. A conflict, a refusal or an unknown outcome keeps it, offline.
-                  if (result.status !== 'saved') {
-                    restoreOfflineLocally(state);
-                    reportSaveOutcome(result, 'goOnline', updated.tournamentId);
-                    return;
-                  }
-                  forgetOfflineSyncPoint(updated.tournamentId);
-                  tmx2db.deleteTournament(updated.tournamentId);
-                  const dnav = document.getElementById('dnav');
-                  if (dnav) dnav.style.backgroundColor = '';
-                  tmxToast({ message: t('modals.tournamentActions.online'), intent: 'is-info' });
-                  renderOverview();
-                },
-                (err: any) => {
-                  console.log({ err });
-                  restoreOfflineLocally(state);
-                },
-              );
-            }
+            if (result?.success) goOnlineSave(state);
           },
         });
       }),
