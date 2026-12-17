@@ -1849,6 +1849,9 @@
       "uploadWarning": "Warning: This action will replace the tournament record on the server",
       "saveConflict": "The server has a newer version of this tournament. Nothing was saved and your local copy was kept. Loading the server copy replaces it.",
       "saveExists": "This tournament already exists on the server. Nothing was saved and your local copy was kept.",
+      "serverCopyUnknown": "The server's copy of this tournament could not be read, so nothing was sent and your local copy was kept. Try again when the server can be reached.",
+      "serverCopyUnchecked": "The server's copy was last changed {{time}}. This copy was not loaded from the server, so it may not include that change.",
+      "goOnlineUnchecked": "The server's copy was last changed {{time}}. This offline copy cannot be checked against it, so it may not include that change. Going online replaces the server's copy with this one; cancel to stay offline.",
       "saveUncertain": "Could not confirm the save reached the server. Your local copy was kept; try again.",
       "loadServerCopy": "Load server copy",
       "scopedAccess": "Scoped access"

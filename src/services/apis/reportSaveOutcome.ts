@@ -38,6 +38,11 @@ export function reportSaveOutcome(result: DurableSaveResult, flow: SaveFlow, tou
     return;
   }
 
+  if (result.status === 'notSent') {
+    tmxToast({ message: t('modals.tournamentActions.serverCopyUnknown'), intent: 'is-warning', duration: 8000 });
+    return;
+  }
+
   if (result.status === 'uncertain') {
     tmxToast({ message: t('modals.tournamentActions.saveUncertain'), intent: 'is-danger', duration: 8000 });
     return;

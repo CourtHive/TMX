@@ -14,13 +14,15 @@
  * - `expectedServerUpdatedAt`: `{ [tournamentId]: serverUpdatedAt | null }`, the write this copy is
  *   known to be current at, or null for "must not exist yet". A record written since is refused
  *   with 409 `{ conflict: true, tournamentId, expectedServerUpdatedAt, serverUpdatedAt }` and
- *   nothing is written. A tournament left out is saved unconditionally.
+ *   nothing is written. A tournament left out would be saved unconditionally, so this module never
+ *   leaves one out: a flow with no known precondition establishes one first (`saveConditionFor`) or is
+ *   not sent at all.
  *
  * Pure apart from `serverSyncAt` and localStorage: the transport and the wait are injected, and the
  * caller reports the outcome (reportSaveOutcome.ts), so this module never touches the DOM.
  */
+import { errorConditionConstants, tools } from 'competition-factory';
 import { serverSyncAt } from 'services/staleness/serverSync';
-import { tools } from 'competition-factory';
 
 /** What the save is for: it decides what the copy is expected to replace on the server. */
 export type SaveFlow = 'create' | 'claim' | 'goOnline' | 'upload';
@@ -34,14 +36,16 @@ export type SaveOutcome =
       serverUpdatedAt: string | null;
     }
   | { status: 'refused'; httpStatus?: number; data: any }
-  | { status: 'uncertain'; reason: string };
+  | { status: 'uncertain'; reason: string }
+  /** Nothing was sent: there was no precondition to send it with (the server's copy could not be read). */
+  | { status: 'notSent'; reason: string };
 
 export type DurableSaveResult = SaveOutcome & { commandId: string; attempts: number };
 
 export type SaveBody = {
   tournamentRecord: any;
   commandId: string;
-  expectedServerUpdatedAt?: Record<string, string | null>;
+  expectedServerUpdatedAt: Record<string, string | null>;
 };
 
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
@@ -117,7 +121,8 @@ export function forgetOfflineSyncPoint(tournamentId: string): void {
 }
 
 /**
- * The precondition each flow sends, or undefined for an unconditional save.
+ * The precondition each flow sends when this tab knows it, or undefined when it does not (then
+ * `saveConditionFor` establishes one from the server before anything is sent).
  *
  * - `create`, `claim`: the record has never been on the server (a new tournamentId; a record with no
  *   provider, which the server will not store). One that exists is someone else's: null.
@@ -137,6 +142,53 @@ export function expectedServerUpdatedAtFor(
   return known ? { [tournamentId]: known } : undefined;
 }
 
+/** What the server holds for a tournament, from `/factory/updated-at`. */
+export type ServerCopy =
+  { status: 'absent' } | { status: 'present'; serverUpdatedAt: string } | { status: 'unknown'; reason: string };
+
+/** Read an answer from `/factory/updated-at`. Anything that does not say what the server holds is `unknown`. */
+export function classifyServerCopy(response: any): ServerCopy {
+  const data = response?.data;
+  if (typeof data?.serverUpdatedAt === 'string') return { status: 'present', serverUpdatedAt: data.serverUpdatedAt };
+  if (data?.error?.code && data.error.code === errorConditionConstants.MISSING_TOURNAMENT_RECORD.code)
+    return { status: 'absent' };
+  return {
+    status: 'unknown',
+    reason: response ? `server ${response.status ?? 'answer'} without a write time` : 'no response',
+  };
+}
+
+/**
+ * What a save is conditional on, for a flow whose copy may have no known sync point (`goOnline`, `upload`).
+ *
+ * - Known locally (`expectedServerUpdatedAtFor`): that, as before.
+ * - Not known: ask the server. No copy there → `null` ("must not exist yet"). A copy there → its write
+ *   time, returned as `serverCopyAt` too: this copy cannot be checked against it, so the director
+ *   decides with that time in front of them, and anything written after it is refused, not overwritten.
+ * - The server cannot say → no precondition: the caller sends nothing (`durableSave` refuses to).
+ */
+export async function saveConditionFor(
+  flow: SaveFlow,
+  tournamentId: string,
+  probe: (tournamentId: string) => Promise<any>,
+): Promise<{ expected?: Record<string, string | null>; serverCopyAt?: string; reason?: string }> {
+  const known = expectedServerUpdatedAtFor(flow, tournamentId);
+  if (known) return { expected: known };
+
+  let response: any;
+  try {
+    response = await probe(tournamentId);
+  } catch (error) {
+    console.warn('[durableSave] could not read the server copy:', error);
+  }
+  const copy = classifyServerCopy(response);
+  if (copy.status === 'absent') return { expected: { [tournamentId]: null } };
+  if (copy.status === 'present') {
+    return { expected: { [tournamentId]: copy.serverUpdatedAt }, serverCopyAt: copy.serverUpdatedAt };
+  }
+  return { reason: copy.reason };
+}
+
 /** A save whose outcome stayed uncertain, kept so that repeating the SAME action reuses its key. */
 const uncertainSaves = new Map<string, { commandId: string; intent: string }>();
 
@@ -151,22 +203,28 @@ export function resetDurableSaves(): void {
  *
  * If every send stays uncertain, the key is kept with the exact body: the director repeating the
  * action unchanged resends under it, so a save that did land is answered, not reported as a conflict.
+ *
+ * Every save is conditional. `expectedServerUpdatedAt` (from `saveConditionFor`) overrides the flow's
+ * own; with neither, nothing is sent and the answer is `notSent`.
  */
 export async function durableSave({
   tournamentRecord,
   flow,
   send,
+  expectedServerUpdatedAt: given,
   wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
   delays = RETRY_DELAYS_MS,
 }: {
   tournamentRecord: any;
   flow: SaveFlow;
   send: (body: SaveBody) => Promise<any>;
+  expectedServerUpdatedAt?: Record<string, string | null>;
   wait?: (ms: number) => Promise<unknown>;
   delays?: number[];
 }): Promise<DurableSaveResult> {
   const tournamentId = tournamentRecord?.tournamentId;
-  const expectedServerUpdatedAt = expectedServerUpdatedAtFor(flow, tournamentId);
+  const expectedServerUpdatedAt = given ?? expectedServerUpdatedAtFor(flow, tournamentId);
+  if (!expectedServerUpdatedAt) return { status: 'notSent', reason: 'no precondition', commandId: '', attempts: 0 };
   // One serialization: the body every send carries, and the intent a repeated action must match.
   const snapshot = JSON.stringify(tournamentRecord);
   const intent = `${JSON.stringify(expectedServerUpdatedAt ?? null)}\n${snapshot}`;
@@ -176,7 +234,7 @@ export async function durableSave({
   const body: SaveBody = {
     tournamentRecord: JSON.parse(snapshot),
     commandId,
-    ...(expectedServerUpdatedAt && { expectedServerUpdatedAt }),
+    expectedServerUpdatedAt,
   };
 
   let outcome: SaveOutcome = { status: 'uncertain', reason: 'not sent' };
