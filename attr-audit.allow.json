@@ -3,6 +3,7 @@
   "basic",
   "batch",
   "bookings",
+  "callbacks",
   "clone",
   "codes",
   "containers",
