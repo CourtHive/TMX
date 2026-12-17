@@ -2095,6 +2095,8 @@ export function getGridBulkMode(): boolean {
 }
 
 const SEARCH_HIGHLIGHT_CLASS = 'sch2-search-highlight';
+/** courthive-components' conflict hover class (`scheduleGridCell.ts`, not exported). */
+const CONFLICT_HOVER_CLASS = 'spl-cell--conflict-highlight';
 /** The grid search last asked for, re-applied after each redraw. */
 let lastGridSearchText = '';
 const LAYOUT_SEARCH_CLASS = 'spl-cell--search-match';
@@ -3344,6 +3346,11 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
         const context = slots[i].context;
         if (context) gridCellContexts.set(node, context);
       });
+      // A conflict hover paints the cells its issues name and clears them on mouseleave, which a replaced cell never
+      // fires: drop it as the full rebuild did, so a kept cell is never left painted.
+      for (const node of kept.grid.querySelectorAll(`.${CONFLICT_HOVER_CLASS}`)) {
+        node.classList.remove(CONFLICT_HOVER_CLASS);
+      }
       mounted = { grid: kept.grid, frame, slotNodes: kept.slotNodes, chrome, rowLabels };
     } else {
       root.innerHTML = '';

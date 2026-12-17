@@ -146,6 +146,27 @@ test.describe('Journey 236 — the court grid replaces only the cells a change t
     await expect(page.locator(SEARCH)).toHaveValue(seeded.calledName);
   });
 
+  test('a conflict hover left on a kept cell is cleared by the redraw, as the rebuild cleared it', async ({ page }) => {
+    // A hover paints the cells a conflict names and clears them on mouseleave, which a replaced cell never fires.
+    const kept = await page.evaluate(
+      ({ selector, called }) => {
+        const node = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
+          (cell) => cell.dataset.matchupId && cell.dataset.matchupId !== called,
+        )!;
+        node.classList.add('spl-cell--conflict-highlight');
+        return node.dataset.matchupId!;
+      },
+      { selector: GRID_CELLS, called: seeded.called },
+    );
+    await tagCells(page);
+    await callToCourt(page, seeded.called);
+    await expect.poll(() => taggedNodeGone(page, seeded.called), { timeout: 10_000 }).toBe(true);
+
+    const keptCell = page.locator(`${GRID_CELLS}[data-matchup-id="${kept}"]`);
+    expect((await replacedCells(page)).replaced).not.toContain(kept);
+    await expect(keptCell).not.toHaveClass(/spl-cell--conflict-highlight/);
+  });
+
   test('a layout change still rebuilds every cell', async ({ page }) => {
     const before = await tagCells(page);
     const current = await page.locator('[data-cell-layout]').getAttribute('data-cell-layout');
