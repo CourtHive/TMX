@@ -312,6 +312,11 @@ let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
  * have no court count of their own to hand, read it so all three agree.
  */
 let latestCellLayout: ScheduleCellLayout = 'classic';
+/**
+ * The Now strip's cell config, resolved once per strip refresh (`refreshActiveStrip`) for every court's cell
+ * rather than by each one: it is a dozen or more translations, and it varies with the layout and the locale only.
+ */
+let stripCellConfig: ReturnType<typeof getScheduleCellConfig> | null = null;
 let stripHeightObserver: ResizeObserver | null = null;
 /** A fixed-layout cell's floor: three lines of larger type and its padding. */
 const LAYOUT_CELL_MIN_HEIGHT = '6.5rem';
@@ -543,8 +548,8 @@ export function renderGridView(
         if (!cellData) return null;
         // `payload` already carries any live score (buildActiveStripData), so the cell shows it with LIVE.
         // The strip draws the grid's layout in its compact form: the strip's own badge states the status.
-        const stripConfig = getScheduleCellConfig(latestCellLayout, true);
-        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripConfig);
+        stripCellConfig ??= getScheduleCellConfig(latestCellLayout, true);
+        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripCellConfig);
         // The strip is where the call-to-court gesture happens, so the check-in state has to be
         // legible HERE and not only back on the catalog card. Never gated by the prompt mode:
         // `off` means "do not interrupt me", not "show me nothing".
@@ -2500,11 +2505,12 @@ function applyScheduleLockDecoration(cellContent: HTMLElement, cellData: any): v
 }
 
 /**
- * What every cell of a row shares for a layout: the config, the wrapper's style, and the cell data
- * mapper. One reading of the clock serves the row; lateness is printed by the fixed layouts only, and
- * never in Plan mode, where the times are a projection.
+ * What every court cell of a render shares for a layout: the config, the wrapper's style, and the cell data
+ * mapper. Resolved once per render, not per row: the config alone is a dozen or more translations. One
+ * reading of the clock serves the render; lateness is printed by the fixed layouts only, and never in Plan
+ * mode, where the times are a projection.
  */
-function rowCellContext(layout: ScheduleCellLayout) {
+function gridCellContext(layout: ScheduleCellLayout) {
   const fixedLayout = layout !== 'classic';
   const { now, timeZone } = lateClock();
   const cellDataFor = (cellData: any) => {
@@ -2611,10 +2617,10 @@ function describeRowCourtCells(params: {
   emptyCellStyle: string;
   allRows: any[];
   disabledIds: Set<string>;
-  layout: ScheduleCellLayout;
+  cellContext: ReturnType<typeof gridCellContext>;
 }): GridSlot[] {
   const { row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, disabledIds } = params;
-  const { cellConfig, cellDataFor, wrapperStyle } = rowCellContext(params.layout);
+  const { cellConfig, cellDataFor, wrapperStyle } = params.cellContext;
   return visibleCourts.map((visibleCourt): GridSlot => {
     if (!row) return { signature: 'empty', build: () => emptyGridCell(emptyCellStyle) };
 
@@ -3286,6 +3292,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
 
     const rowLabels: HTMLElement[] = [];
     const rowSlots: GridSlot[][] = [];
+    const cellContext = gridCellContext(layout);
     for (let ri = 0; ri < displayRows; ri++) {
       const row = ri < rows.length ? rows[ri] : null;
 
@@ -3309,7 +3316,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
           emptyCellStyle: EMPTY_CELL,
           allRows: rows,
           disabledIds,
-          layout,
+          cellContext,
         }),
         ...placeholders,
       ]);
@@ -3745,6 +3752,8 @@ function todayIso(): string {
 function refreshActiveStrip(date: string): void {
   const data = buildActiveStripData(date);
   latestStripData = data;
+  // After the data: building it settles `latestCellLayout`, which the config is drawn for.
+  stripCellConfig = getScheduleCellConfig(latestCellLayout, true);
   activeStrip?.setData(data);
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
   if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
