@@ -53,6 +53,7 @@ import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
+import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -4978,10 +4979,9 @@ function buildIssueEntry(
 ): ScheduleIssue {
   const participants = labelFn(issue.matchUpId);
   const conflictLabels = (issue.issueIds || []).map((id: string) => labelFn(id));
-  const messagePrefix = prefix || '';
   return {
     severity: mapSeverity(issue.issue),
-    message: `${messagePrefix}${issue.issueType}: ${participants}${conflictLabels.length ? ' conflicts with ' + conflictLabels.join(', ') : ''}`,
+    message: scheduleIssueMessage({ issueType: issue.issueType, participants, conflictLabels, prefix }),
     issueType: issue.issueType,
     ...(prefix && { prefix }),
     participants,

@@ -9,6 +9,7 @@
  * Matches the visual of the profile view's action bar so both views read
  * as a unified "panel + bottom strip" pair.
  */
+import { scheduleIssueLabel, scheduleIssueSeparator } from './scheduleIssueMessage';
 import { CELL_LAYOUT_CHOICES } from 'services/schedulePreferences/userCellLayout';
 import { buildVenueFrameNotice } from 'components/notices/venueFrameNotice';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
@@ -536,7 +537,7 @@ function buildIssuesPopover(issues: ScheduleIssue[], warningBars?: WarningBarsCo
       }
       const typeSpan = document.createElement('span');
       typeSpan.style.cssText = MUTED;
-      typeSpan.textContent = (issue.issueType || '') + ': ';
+      typeSpan.textContent = scheduleIssueLabel(issue.issueType) + ': ';
       msg.appendChild(typeSpan);
 
       const p1 = document.createElement('span');
@@ -547,7 +548,7 @@ function buildIssuesPopover(issues: ScheduleIssue[], warningBars?: WarningBarsCo
       if (issue.conflictParticipants?.length) {
         const sep = document.createElement('span');
         sep.style.cssText = MUTED;
-        sep.textContent = t('gridActions.conflictsWith');
+        sep.textContent = scheduleIssueSeparator(issue.issueType);
         msg.appendChild(sep);
 
         issue.conflictParticipants.forEach((cp, i) => {
