@@ -210,7 +210,13 @@ test.describe('Journey 229 — schedule grid cell layouts', () => {
           offset: getComputedStyle(wrapper).getPropertyValue('--strip-offset').trim(),
         };
       });
-    await expect.poll(async () => (await measured()).offset).toBe(`${(await measured()).strip}px`);
+    // Both sides from one read: `.toBe(<await …>)` would fix the expected height before polling, and the strip may
+    // still be growing then.
+    const offsetMatchesStrip = async () => {
+      const { offset, strip } = await measured();
+      return offset === `${strip}px` ? 'aligned' : `--strip-offset ${offset} vs strip ${strip}px`;
+    };
+    await expect.poll(offsetMatchesStrip).toBe('aligned');
     expect((await measured()).strip).toBeGreaterThan(60);
 
     // Min Width starts at the layout's floor, so no step is a no-op; the classic cell keeps its own.
@@ -221,6 +227,6 @@ test.describe('Journey 229 — schedule grid cell layouts', () => {
     await expect(page.locator(`.spl-active-strip .spl-grid-cell[data-matchup-id="${seeded.called}"]`)).not.toHaveClass(
       /spl-grid-cell--layout/,
     );
-    await expect.poll(async () => (await measured()).offset).toBe(`${(await measured()).strip}px`);
+    await expect.poll(offsetMatchesStrip).toBe('aligned');
   });
 });
