@@ -37,6 +37,7 @@ import { captureTournamentOperation } from 'services/tournament/operationOwnersh
 import { foldMethodsIntoScenario } from 'services/scheduleScenarios/planMutations';
 import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusal';
 import { getActiveRegistrationNamesByCourtId } from './practiceRegistrationStrip';
+import { planGridReconcile, signatureOf, type GridFrame } from './gridReconcile';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
 import * as cellLayouts from 'services/schedulePreferences/userCellLayout';
@@ -64,7 +65,7 @@ import { attachCatalogSend } from './catalogSend';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
 import { context } from 'services/context';
-import { t } from 'i18n';
+import { t, i18next } from 'i18n';
 import {
   createSchedulePage,
   buildScheduleGridCell,
@@ -311,6 +312,11 @@ let activeStripBlockTicker: ReturnType<typeof setInterval> | null = null;
  * have no court count of their own to hand, read it so all three agree.
  */
 let latestCellLayout: ScheduleCellLayout = 'classic';
+/**
+ * The Now strip's cell config, resolved once per strip refresh (`refreshActiveStrip`) for every court's cell
+ * rather than by each one: it is a dozen or more translations, and it varies with the layout and the locale only.
+ */
+let stripCellConfig: ReturnType<typeof getScheduleCellConfig> | null = null;
 let stripHeightObserver: ResizeObserver | null = null;
 /** A fixed-layout cell's floor: three lines of larger type and its padding. */
 const LAYOUT_CELL_MIN_HEIGHT = '6.5rem';
@@ -542,8 +548,8 @@ export function renderGridView(
         if (!cellData) return null;
         // `payload` already carries any live score (buildActiveStripData), so the cell shows it with LIVE.
         // The strip draws the grid's layout in its compact form: the strip's own badge states the status.
-        const stripConfig = getScheduleCellConfig(latestCellLayout, true);
-        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripConfig);
+        stripCellConfig ??= getScheduleCellConfig(latestCellLayout, true);
+        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripCellConfig);
         // The strip is where the call-to-court gesture happens, so the check-in state has to be
         // legible HERE and not only back on the catalog card. Never gated by the prompt mode:
         // `off` means "do not interrupt me", not "show me nothing".
@@ -2007,6 +2013,7 @@ export function destroyGridView(): void {
   // The draft belongs to the operation, not to the DOM being destroyed.
   actionBarContainer = null;
   gridRootElement = null;
+  lastGridSearchText = '';
   currentRefresh = null;
   onSidebarShown = null;
   syncCatalogToolbar = null;
@@ -2093,6 +2100,10 @@ export function getGridBulkMode(): boolean {
 }
 
 const SEARCH_HIGHLIGHT_CLASS = 'sch2-search-highlight';
+/** courthive-components' conflict hover class (`scheduleGridCell.ts`, not exported). */
+const CONFLICT_HOVER_CLASS = 'spl-cell--conflict-highlight';
+/** The grid search last asked for, re-applied after each redraw. */
+let lastGridSearchText = '';
 const LAYOUT_SEARCH_CLASS = 'spl-cell--search-match';
 
 function ensureSearchHighlightStyle(): void {
@@ -2147,6 +2158,16 @@ function identityMatchUpIds(query: string): Set<string> {
  * fold diacritics when the text path does not.
  */
 export function searchGridCells(text: string): void {
+  lastGridSearchText = text;
+  highlightGridSearch(text, true);
+}
+
+/** After a redraw: replaced cells take the current search again; the view does not scroll. */
+function reapplyGridSearch(): void {
+  if (lastGridSearchText) highlightGridSearch(lastGridSearchText, false);
+}
+
+function highlightGridSearch(text: string, scroll: boolean): void {
   if (!gridRootElement) return;
   ensureSearchHighlightStyle();
 
@@ -2172,7 +2193,7 @@ export function searchGridCells(text: string): void {
     }
   }
 
-  if (firstMatch) {
+  if (scroll && firstMatch) {
     firstMatch.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   }
 }
@@ -2484,11 +2505,12 @@ function applyScheduleLockDecoration(cellContent: HTMLElement, cellData: any): v
 }
 
 /**
- * What every cell of a row shares for a layout: the config, the wrapper's style, and the cell data
- * mapper. One reading of the clock serves the row; lateness is printed by the fixed layouts only, and
- * never in Plan mode, where the times are a projection.
+ * What every court cell of a render shares for a layout: the config, the wrapper's style, and the cell data
+ * mapper. Resolved once per render, not per row: the config alone is a dozen or more translations. One
+ * reading of the clock serves the render; lateness is printed by the fixed layouts only, and never in Plan
+ * mode, where the times are a projection.
  */
-function rowCellContext(layout: ScheduleCellLayout) {
+function gridCellContext(layout: ScheduleCellLayout) {
   const fixedLayout = layout !== 'classic';
   const { now, timeZone } = lateClock();
   const cellDataFor = (cellData: any) => {
@@ -2503,117 +2525,149 @@ function rowCellContext(layout: ScheduleCellLayout) {
   };
 }
 
-function buildRowCourtCells(params: {
-  grid: HTMLElement;
+/** A cell below the headers: what it is drawn from, how to draw it, and what its click, drag and drop read. */
+interface GridSlot {
+  signature: string;
+  build: () => HTMLElement;
+  context?: GridCellContext;
+}
+
+function emptyGridCell(style: string): HTMLElement {
+  const cell = document.createElement('div');
+  cell.style.cssText = style;
+  return cell;
+}
+
+/** What `decorateGridCellActivity` draws from outside the cell's data: LIVE, and the crowd badge with its trust. */
+function cellActivityKey(matchUpId: string | undefined, cellData: any): unknown {
+  if (!matchUpId) return null;
+  const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
+  const count = isLiveDay() ? getActiveSessionCount(matchUpId) : 0;
+  return [isLive, count, count ? !!getTrustedCrowdScore(matchUpId) : false];
+}
+
+/** One court cell, from the data its signature describes. */
+function buildCourtCell(
+  data: any,
+  cellData: any,
+  cellConfig: ReturnType<typeof getScheduleCellConfig>,
+  wrapperStyle: string,
+  place: { courtId: string; venueId: string; courtOrder: number; disabled: boolean },
+): HTMLElement {
+  // Reserved cells (another facility-sharing tournament's occupancy) are opaque + read-only: built from their own
+  // data (not the matchUp mapper) and carrying no matchUpId, so no drag source is attached.
+  const cellContent = buildScheduleGridCell(data, cellConfig);
+
+  const cell = document.createElement('div');
+  cell.style.cssText = wrapperStyle;
+  cell.setAttribute(DATA_COURT_ID, place.courtId);
+  cell.setAttribute(DATA_VENUE_ID, place.venueId);
+  cell.setAttribute(DATA_COURT_ORDER, String(place.courtOrder));
+
+  const matchUpId = cellContent.getAttribute(DATA_MATCHUP_ID);
+  decorateGridCellActivity(cellContent, cellData);
+  const drawId = cellContent.getAttribute(DATA_DRAW_ID);
+  // Plan mode: tint cells the scenario relocates so "planned" reads distinctly
+  // from "official" placements sharing the grid.
+  if (matchUpId && plannedMatchUpIdSet.has(matchUpId)) cellContent.classList.add('tmx-planned-cell');
+  // Completed matchUps can't be re-planned — mark them locked in Plan mode.
+  if (planContext && matchUpId && (cellData?.winningSide || isCompletedStatus(cellData?.matchUpStatus))) {
+    cellContent.classList.add('tmx-plan-locked-cell');
+    cellContent.title = t('schedule.plan.completedLocked');
+  }
+  // Plan double-books this court slot — warn before commit.
+  if (planContext && matchUpId && plannedConflictMatchUpIdSet.has(matchUpId)) {
+    cellContent.classList.add('tmx-plan-conflict-cell');
+    cellContent.title = t('schedule.plan.conflictTip');
+  }
+  // A director's schedule lock — survives Clear and re-scheduling.
+  if (matchUpId) applyScheduleLockDecoration(cellContent, cellData);
+  if (matchUpId) cell.setAttribute(DATA_MATCHUP_ID, matchUpId);
+  if (drawId) cell.setAttribute(DATA_DRAW_ID, drawId);
+  // The occupant's own scheduledTime — read by the swap path so the two
+  // matchUps trade times along with court/order (a true positional swap).
+  if (matchUpId && cellData?.schedule?.scheduledTime) {
+    cell.setAttribute(DATA_SCHEDULED_TIME, cellData.schedule.scheduledTime);
+  }
+
+  cell.appendChild(cellContent);
+
+  if (cellData?.matchUpId) {
+    cell.draggable = true;
+    cell.title = `${cellData.eventName || ''} ${cellData.roundName || ''}`.trim();
+  }
+
+  // Greyed, not hidden: the matchUps already on a court not in use stay visible where they are.
+  if (place.disabled) decorateDisabledCell(cell);
+  cell.style.cursor = cell.draggable ? 'grab' : 'pointer';
+  return cell;
+}
+
+/**
+ * The court cells of one row, as slots: each cell's signature is every input `buildCourtCell` draws it from (the
+ * mapped cell data with its live score, lateness and conflict annotation; activity; plan tints; lock; the court's use;
+ * the wrapper's attributes). Click, drag and drop are handled once, on the grid root (`delegateGridEvents`), from
+ * the slot's context.
+ */
+function describeRowCourtCells(params: {
   row: any;
   ri: number;
   visibleCourts: { court: any; originalIndex: number }[];
   courtPrefix: string;
   emptyCellStyle: string;
   allRows: any[];
-  callbacks: GridCallbacks;
   disabledIds: Set<string>;
-  layout: ScheduleCellLayout;
-}): void {
-  const { grid, row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, callbacks, disabledIds } = params;
-  const { cellConfig, cellDataFor, wrapperStyle } = rowCellContext(params.layout);
-  for (const visibleCourt of visibleCourts) {
-    if (!row) {
-      const emptyCell = document.createElement('div');
-      emptyCell.style.cssText = emptyCellStyle;
-      grid.appendChild(emptyCell);
-      continue;
-    }
+  cellContext: ReturnType<typeof gridCellContext>;
+}): GridSlot[] {
+  const { row, ri, visibleCourts, courtPrefix, emptyCellStyle, allRows, disabledIds } = params;
+  const { cellConfig, cellDataFor, wrapperStyle } = params.cellContext;
+  return visibleCourts.map((visibleCourt): GridSlot => {
+    if (!row) return { signature: 'empty', build: () => emptyGridCell(emptyCellStyle) };
 
-    const cellKey = `${courtPrefix}${visibleCourt.originalIndex}`;
-    const cellData = row[cellKey];
-
+    const cellData = row[`${courtPrefix}${visibleCourt.originalIndex}`];
     const courtInfo = visibleCourt.court;
     const courtId = cellData?.schedule?.courtId ?? courtInfo?.courtId ?? '';
     const venueId = cellData?.schedule?.venueId ?? courtInfo?.venueId ?? '';
     const courtOrder = cellData?.schedule?.courtOrder ?? ri + 1;
+    const disabled = disabledIds.has(courtInfo?.courtId);
 
-    // Reserved cells (another facility-sharing tournament's occupancy) are opaque + read-only: build
-    // them directly (bypass the matchUp mapper) and carry no matchUpId, so no drag source is attached.
-    const cellContent = cellData?.isReserved
-      ? buildScheduleGridCell(
-          {
-            matchUpId: '',
-            isReserved: true,
-            reservation: cellData.reservation,
-            schedule: cellData.schedule,
-          },
-          cellConfig,
-        )
-      : buildScheduleGridCell(cellDataFor(cellData), cellConfig);
-
-    const cell = document.createElement('div');
-    cell.style.cssText = wrapperStyle;
-    cell.setAttribute(DATA_COURT_ID, courtId);
-    cell.setAttribute(DATA_VENUE_ID, venueId);
-    cell.setAttribute(DATA_COURT_ORDER, String(courtOrder));
-
-    const matchUpId = cellContent.getAttribute(DATA_MATCHUP_ID);
-    decorateGridCellActivity(cellContent, cellData);
-    const drawId = cellContent.getAttribute(DATA_DRAW_ID);
-    // Plan mode: tint cells the scenario relocates so "planned" reads distinctly
-    // from "official" placements sharing the grid.
-    if (matchUpId && plannedMatchUpIdSet.has(matchUpId)) cellContent.classList.add('tmx-planned-cell');
-    // Completed matchUps can't be re-planned — mark them locked in Plan mode.
-    if (planContext && matchUpId && (cellData?.winningSide || isCompletedStatus(cellData?.matchUpStatus))) {
-      cellContent.classList.add('tmx-plan-locked-cell');
-      cellContent.title = t('schedule.plan.completedLocked');
-    }
-    // Plan double-books this court slot — warn before commit.
-    if (planContext && matchUpId && plannedConflictMatchUpIdSet.has(matchUpId)) {
-      cellContent.classList.add('tmx-plan-conflict-cell');
-      cellContent.title = t('schedule.plan.conflictTip');
-    }
-    // A director's schedule lock — survives Clear and re-scheduling.
-    if (matchUpId) applyScheduleLockDecoration(cellContent, cellData);
-    if (matchUpId) cell.setAttribute(DATA_MATCHUP_ID, matchUpId);
-    if (drawId) cell.setAttribute(DATA_DRAW_ID, drawId);
-    // The occupant's own scheduledTime — read by the swap path so the two
-    // matchUps trade times along with court/order (a true positional swap).
-    if (matchUpId && cellData?.schedule?.scheduledTime) {
-      cell.setAttribute(DATA_SCHEDULED_TIME, cellData.schedule.scheduledTime);
-    }
-
-    cell.appendChild(cellContent);
-
-    if (cellData?.matchUpId) {
-      attachCellDragSource(cell, cellData);
-    }
-
-    // Greyed, not hidden: the matchUps already on a court not in use stay visible where they are.
-    if (disabledIds.has(courtInfo?.courtId)) {
-      decorateDisabledCell(cell);
-    } else if (!cellData?.isBlocked) {
-      attachCellDropTarget(cell);
-    }
-
-    cell.addEventListener('click', (e: MouseEvent) => {
-      if (cell.draggable && cell.style.opacity === '0.4') return;
-
-      handleSchedule2CellClick(e, {
-        cellData,
-        courtId,
-        venueId,
-        courtOrder,
-        scheduledDate: currentDate,
-        allRows,
-        courtPrefix,
-        rowIndex: ri,
-        onRefresh: callbacks.onRefresh,
-        executeMethods: callbacks.executeMethods,
-        matchUpListProvider: () => getFilteredMatchUpList(currentDate, activeControl),
-        findCatalogItem: (mid: string) => buildCatalog(currentDate).find((m) => m.matchUpId === mid),
-      });
+    const data = cellData?.isReserved
+      ? { matchUpId: '', isReserved: true, reservation: cellData.reservation, schedule: cellData.schedule }
+      : cellDataFor(cellData);
+    const id: string | undefined = data.matchUpId || undefined;
+    const completed = !!(cellData?.winningSide || isCompletedStatus(cellData?.matchUpStatus));
+    const context: GridCellContext = {
+      droppable: !disabled && !cellData?.isBlocked,
+      rowIndex: ri,
+      courtPrefix,
+      courtOrder,
+      cellData,
+      allRows,
+      courtId,
+      venueId,
+    };
+    const signature = signatureOf({
+      data,
+      courtId,
+      venueId,
+      courtOrder,
+      disabled,
+      droppable: context.droppable,
+      draggable: !!cellData?.matchUpId,
+      title: [cellData?.eventName, cellData?.roundName],
+      scheduledTime: cellData?.schedule?.scheduledTime,
+      activity: cellActivityKey(id, cellData),
+      planned: !!id && plannedMatchUpIdSet.has(id),
+      planLocked: !!(planContext && id && completed),
+      planConflict: !!(planContext && id && plannedConflictMatchUpIdSet.has(id)),
+      lock: id && isScheduleLocked(cellData) ? (scheduleLockReason(cellData) ?? '') : null,
     });
-    cell.style.cursor = cell.draggable ? 'grab' : 'pointer';
-
-    grid.appendChild(cell);
-  }
+    return {
+      signature,
+      context,
+      build: () => buildCourtCell(data, cellData, cellConfig, wrapperStyle, { courtId, venueId, courtOrder, disabled }),
+    };
+  });
 }
 
 function getFilteredMatchUpList(date: string, control: SchedulePageControl | null): { label: string; value: string }[] {
@@ -2639,65 +2693,154 @@ function getFilteredMatchUpList(date: string, control: SchedulePageControl | nul
     }));
 }
 
-function attachCellDragSource(cell: HTMLElement, cellData: any): void {
-  cell.draggable = true;
-  cell.title = `${cellData.eventName || ''} ${cellData.roundName || ''}`.trim();
+/** What a grid cell's click, drag and drop read, recorded when the cell is built. */
+interface GridCellContext {
+  cellData: any;
+  courtId: string;
+  venueId: string;
+  courtOrder: number;
+  rowIndex: number;
+  allRows: any[];
+  courtPrefix: string;
+  /** false on a court not in use and on a blocked slot: nothing may be dropped there */
+  droppable: boolean;
+}
 
-  cell.addEventListener('dragstart', (e) => {
-    e.dataTransfer!.setData(
-      'application/json',
-      JSON.stringify({
-        type: 'GRID_MATCHUP',
-        matchUp: {
-          matchUpId: cellData.matchUpId,
-          drawId: cellData.drawId,
-          eventId: cellData.eventId,
-          eventName: cellData.eventName,
-          roundName: cellData.roundName,
-          matchUpType: cellData.matchUpType,
-          sides: (cellData.sides || []).map((s: any) => ({
-            participantName: s.participant?.participantName ?? s.participantName,
-            participantId: s.participantId ?? s.participant?.participantId,
-          })),
-        },
-        // The dragged matchUp's origin slot. When it's dropped onto an occupied
-        // grid cell, the occupant is relocated here — a true swap. Without this
-        // the displaced matchUp would have nowhere to go and fall off the grid.
-        source: {
-          courtId: cellData.schedule?.courtId,
-          venueId: cellData.schedule?.venueId,
-          courtOrder: cellData.schedule?.courtOrder,
-          scheduledTime: cellData.schedule?.scheduledTime,
-          scheduledDate: cellData.schedule?.scheduledDate,
-        },
-      }),
-    );
-    // Marker so the Now-strip dragover affordance can detect a grid-sourced
-    // drag without reading the (drag-protected) payload mid-drag.
-    e.dataTransfer!.setData(GRID_DRAG_MARKER, '1');
-    e.dataTransfer!.effectAllowed = 'move';
-    cell.style.opacity = '0.4';
-  });
-  cell.addEventListener('dragend', () => {
-    cell.style.opacity = '';
+/** What a row label's click reads. */
+interface GridRowContext {
+  rowData: any;
+  courtPrefix: string;
+  courtsData: any[];
+}
+
+const gridCellContexts = new WeakMap<HTMLElement, GridCellContext>();
+const gridRowContexts = new WeakMap<HTMLElement, GridRowContext>();
+
+/** The nearest element from `target` up to `root` that `contexts` holds, with its context. */
+function contextFor<T>(
+  contexts: WeakMap<HTMLElement, T>,
+  root: HTMLElement,
+  target: EventTarget | null,
+): { element: HTMLElement; context: T } | undefined {
+  let element = target instanceof HTMLElement ? target : null;
+  while (element && element !== root) {
+    const context = contexts.get(element);
+    if (context) return { element, context };
+    element = element.parentElement;
+  }
+  return undefined;
+}
+
+function dragPayload(cellData: any): string {
+  return JSON.stringify({
+    type: 'GRID_MATCHUP',
+    matchUp: {
+      matchUpId: cellData.matchUpId,
+      drawId: cellData.drawId,
+      eventId: cellData.eventId,
+      eventName: cellData.eventName,
+      roundName: cellData.roundName,
+      matchUpType: cellData.matchUpType,
+      sides: (cellData.sides || []).map((s: any) => ({
+        participantName: s.participant?.participantName ?? s.participantName,
+        participantId: s.participantId ?? s.participant?.participantId,
+      })),
+    },
+    // The dragged matchUp's origin slot. When it's dropped onto an occupied
+    // grid cell, the occupant is relocated here — a true swap. Without this
+    // the displaced matchUp would have nowhere to go and fall off the grid.
+    source: {
+      courtId: cellData.schedule?.courtId,
+      venueId: cellData.schedule?.venueId,
+      courtOrder: cellData.schedule?.courtOrder,
+      scheduledTime: cellData.schedule?.scheduledTime,
+      scheduledDate: cellData.schedule?.scheduledDate,
+    },
   });
 }
 
-function attachCellDropTarget(cell: HTMLElement): void {
-  cell.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    cell.style.outline = '2px solid var(--sp-accent-focus, #3b82f6)';
-    cell.style.outlineOffset = '-2px';
-    e.dataTransfer!.dropEffect = 'move';
+function clearDropOutline(cell: HTMLElement): void {
+  cell.style.outline = '';
+  cell.style.outlineOffset = '';
+}
+
+/**
+ * Click, drag and drop for every grid cell and row label, bound once on the grid root, which outlives each render.
+ * A cell carries no listeners of its own: each render built and bound about six per slot (about 570 slots on a
+ * 19-court day), and a cell that can be replaced on its own must not hold closures over the render that built it.
+ * The drop itself is the schedule page's (`onMatchUpDrop`); here a drop target only takes the drag and shows the
+ * outline.
+ */
+function delegateGridEvents(root: HTMLElement, callbacks: GridCallbacks): void {
+  const cellOf = (event: Event) => contextFor(gridCellContexts, root, event.target);
+
+  root.addEventListener('click', (event: MouseEvent) => {
+    const row = contextFor(gridRowContexts, root, event.target);
+    if (row) {
+      handleSchedule2RowClick(event, {
+        executeMethods: callbacks.executeMethods,
+        onRefresh: callbacks.onRefresh,
+        rowData: row.context.rowData,
+        courtPrefix: row.context.courtPrefix,
+        courtsData: row.context.courtsData,
+      });
+      return;
+    }
+    const hit = cellOf(event);
+    if (!hit) return;
+    const { element: cell, context } = hit;
+    if (cell.draggable && cell.style.opacity === '0.4') return;
+    handleSchedule2CellClick(event, {
+      cellData: context.cellData,
+      courtId: context.courtId,
+      venueId: context.venueId,
+      courtOrder: context.courtOrder,
+      scheduledDate: currentDate,
+      allRows: context.allRows,
+      courtPrefix: context.courtPrefix,
+      rowIndex: context.rowIndex,
+      onRefresh: callbacks.onRefresh,
+      executeMethods: callbacks.executeMethods,
+      matchUpListProvider: () => getFilteredMatchUpList(currentDate, activeControl),
+      findCatalogItem: (mid: string) => buildCatalog(currentDate).find((m) => m.matchUpId === mid),
+    });
   });
-  cell.addEventListener('dragleave', () => {
-    cell.style.outline = '';
-    cell.style.outlineOffset = '';
+
+  root.addEventListener('dragstart', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.cellData?.matchUpId || !hit.element.draggable || !event.dataTransfer) return;
+    event.dataTransfer.setData('application/json', dragPayload(hit.context.cellData));
+    // Marker so the Now-strip dragover affordance can detect a grid-sourced
+    // drag without reading the (drag-protected) payload mid-drag.
+    event.dataTransfer.setData(GRID_DRAG_MARKER, '1');
+    event.dataTransfer.effectAllowed = 'move';
+    hit.element.style.opacity = '0.4';
   });
-  cell.addEventListener('drop', (e) => {
-    e.preventDefault();
-    cell.style.outline = '';
-    cell.style.outlineOffset = '';
+
+  root.addEventListener('dragend', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (hit) hit.element.style.opacity = '';
+  });
+
+  root.addEventListener('dragover', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.droppable) return;
+    event.preventDefault();
+    hit.element.style.outline = '2px solid var(--sp-accent-focus, #3b82f6)';
+    hit.element.style.outlineOffset = '-2px';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  });
+
+  root.addEventListener('dragleave', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (hit?.context.droppable) clearDropOutline(hit.element);
+  });
+
+  root.addEventListener('drop', (event: DragEvent) => {
+    const hit = cellOf(event);
+    if (!hit?.context.droppable) return;
+    event.preventDefault();
+    clearDropOutline(hit.element);
   });
 }
 
@@ -2991,6 +3134,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
   const root = document.createElement('div');
   root.style.cssText = 'width: 100%; height: 100%; overflow: auto;';
   gridRootElement = root;
+  delegateGridEvents(root, callbacks);
 
   const handleAddVenue = () => {
     addVenue((result: any) => {
@@ -3009,9 +3153,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     }, COMPETITION_ENGINE);
   };
 
-  function render(date: string): void {
-    root.innerHTML = '';
+  // The grid this root shows, and what each of its slots was drawn from (`planGridReconcile`).
+  let mounted:
+    | { grid: HTMLElement; frame: GridFrame; slotNodes: HTMLElement[]; chrome: HTMLElement[]; rowLabels: HTMLElement[] }
+    | undefined;
 
+  function render(date: string): void {
     // Tournament-level minCourtGridRows extension wins over the hardcoded
     // default so all directors editing the tournament see the same grid
     // density once anyone has nudged the Rows stepper in the header.
@@ -3068,9 +3215,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // Ensure we have enough rows to display even when no courts
     const displayRows = rows.length || MIN_PLACEHOLDER_ROWS;
 
-    const grid = document.createElement('div');
-    grid.dataset.cellLayout = layout;
-    grid.style.cssText = [
+    const gridStyle = [
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
       fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
@@ -3120,8 +3265,11 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       render(date);
       refreshActiveStrip(date);
     };
+    // The corner, court headers and placeholder headers: rebuilt on every render, cheap, and their handlers close
+    // over this render's courts. Built off-grid, then placed.
+    const scratch = document.createElement('div');
     const courtHeaders = buildGridHeaders({
-      grid,
+      grid: scratch,
       stickyHeader: STICKY_HEADER,
       courtsData,
       courtCount,
@@ -3138,56 +3286,104 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
         callbacks.onRefresh();
       },
     });
+    const chrome = Array.from(scratch.children) as HTMLElement[];
 
     // ── Data rows ──
 
     const rowLabels: HTMLElement[] = [];
+    const rowSlots: GridSlot[][] = [];
+    const cellContext = gridCellContext(layout);
     for (let ri = 0; ri < displayRows; ri++) {
       const row = ri < rows.length ? rows[ri] : null;
 
       const rowCell = document.createElement('div');
       rowCell.style.cssText = STICKY_ROW + (row ? '; cursor: pointer;' : '');
       rowCell.textContent = String(ri + 1);
-      if (row) {
-        rowCell.addEventListener('click', (e: MouseEvent) => {
-          handleSchedule2RowClick(e, {
-            executeMethods: callbacks.executeMethods,
-            onRefresh: callbacks.onRefresh,
-            rowData: row,
-            courtPrefix,
-            courtsData,
-          });
-        });
-      }
+      if (row) gridRowContexts.set(rowCell, { rowData: row, courtPrefix, courtsData });
       rowLabels.push(rowCell);
-      grid.appendChild(rowCell);
 
-      buildRowCourtCells({
-        grid,
-        row,
-        ri,
-        visibleCourts,
-        courtPrefix,
-        emptyCellStyle: EMPTY_CELL,
-        allRows: rows,
-        callbacks,
-        disabledIds,
-        layout,
-      });
-
+      const placeholders: GridSlot[] = [];
       // Placeholder cells for empty columns
       for (let ei = 0; ei < emptyCount; ei++) {
-        const emptyCell = document.createElement('div');
-        emptyCell.style.cssText = EMPTY_CELL;
-        grid.appendChild(emptyCell);
+        placeholders.push({ signature: 'placeholder', build: () => emptyGridCell(EMPTY_CELL) });
       }
+      rowSlots.push([
+        ...describeRowCourtCells({
+          row,
+          ri,
+          visibleCourts,
+          courtPrefix,
+          emptyCellStyle: EMPTY_CELL,
+          allRows: rows,
+          disabledIds,
+          cellContext,
+        }),
+        ...placeholders,
+      ]);
+    }
+    const slots = rowSlots.flat();
+    const frame: GridFrame = {
+      key: signatureOf({
+        date,
+        layout,
+        minCourtWidth: MIN_COURT_WIDTH,
+        totalColumns,
+        courts: courtsData.map((court) => court.courtId),
+        courtPrefix,
+        displayRows,
+        plan: !!planContext,
+        language: i18next.language,
+      }),
+      signatures: slots.map((slot) => slot.signature),
+    };
+
+    const plan = mounted && root.firstChild === mounted.grid ? planGridReconcile(mounted.frame, frame) : undefined;
+    if (mounted && plan && !plan.rebuild && mounted.chrome.length === chrome.length) {
+      // Same shape: place the new headers and row labels, and replace only the cells whose inputs changed. A kept
+      // cell takes this render's context, so a click or a drop reads this render's rows.
+      const kept = mounted;
+      kept.chrome.forEach((node, i) => node.replaceWith(chrome[i]));
+      kept.rowLabels.forEach((node, i) => node.replaceWith(rowLabels[i]));
+      for (const i of plan.changed) {
+        const node = slots[i].build();
+        kept.slotNodes[i].replaceWith(node);
+        kept.slotNodes[i] = node;
+      }
+      kept.slotNodes.forEach((node, i) => {
+        const context = slots[i].context;
+        if (context) gridCellContexts.set(node, context);
+      });
+      // A conflict hover paints the cells its issues name and clears them on mouseleave, which a replaced cell never
+      // fires: drop it as the full rebuild did, so a kept cell is never left painted.
+      for (const node of kept.grid.querySelectorAll(`.${CONFLICT_HOVER_CLASS}`)) {
+        node.classList.remove(CONFLICT_HOVER_CLASS);
+      }
+      mounted = { grid: kept.grid, frame, slotNodes: kept.slotNodes, chrome, rowLabels };
+    } else {
+      root.innerHTML = '';
+      const grid = document.createElement('div');
+      grid.dataset.cellLayout = layout;
+      grid.style.cssText = gridStyle;
+      grid.append(...chrome);
+      const slotNodes: HTMLElement[] = [];
+      rowSlots.forEach((row, ri) => {
+        grid.appendChild(rowLabels[ri]);
+        for (const slot of row) {
+          const node = slot.build();
+          if (slot.context) gridCellContexts.set(node, slot.context);
+          slotNodes.push(node);
+          grid.appendChild(node);
+        }
+      });
+      root.appendChild(grid);
+      mounted = { grid, frame, slotNodes, chrome, rowLabels };
     }
 
     // ── Apply issue indicators to court headers and row labels ──
     // Use allTournamentMatchUps-based proConflicts (annotateConflicts' cell data misses some conflict types)
     applyHeaderRowIssueIndicators(courtHeaders, rowLabels, courtsData, date);
-
-    root.appendChild(grid);
+    // A search stays shown across a redraw: replaced cells take it again, kept ones keep it.
+    reapplyGridSearch();
   }
 
   // Initial render
@@ -3556,6 +3752,8 @@ function todayIso(): string {
 function refreshActiveStrip(date: string): void {
   const data = buildActiveStripData(date);
   latestStripData = data;
+  // After the data: building it settles `latestCellLayout`, which the config is drawn for.
+  stripCellConfig = getScheduleCellConfig(latestCellLayout, true);
   activeStrip?.setData(data);
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
   if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
