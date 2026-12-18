@@ -1,5 +1,20 @@
 # Changelog
 
+## [9.6.4](https://github.com/CourtHive/TMX/compare/v9.6.3...v9.6.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.5.0 ([#2289](https://github.com/CourtHive/TMX/issues/2289)) ([fcedb5e](https://github.com/CourtHive/TMX/commit/fcedb5eb8d80b5a6c81c27f3d22106689fdb6423))
+* **deps:** update courthive-components to 8.5.1 ([#2290](https://github.com/CourtHive/TMX/issues/2290)) ([66a59e1](https://github.com/CourtHive/TMX/commit/66a59e161c45f967e6553580909f91e9c111c5b4))
+* **save:** upload and go online never overwrite the server's copy blind ([#2288](https://github.com/CourtHive/TMX/issues/2288)) ([c620fcb](https://github.com/CourtHive/TMX/commit/c620fcbfe95c321277df01b72756ce3b909acc2c))
+
+
+### Performance
+
+* **schedule:** replace only the grid cells a change touched ([#2285](https://github.com/CourtHive/TMX/issues/2285)) ([7ecab69](https://github.com/CourtHive/TMX/commit/7ecab6904e3e033286fe9814c7887f2b1a410cda))
+* **schedule:** resolve the cell config once per strip refresh and per grid render ([#2287](https://github.com/CourtHive/TMX/issues/2287)) ([072720a](https://github.com/CourtHive/TMX/commit/072720a114c1bf42d4e2aae49fd02fd6a7c4a0a9))
+
 ## [9.6.3](https://github.com/CourtHive/TMX/compare/v9.6.2...v9.6.3) (2026-12-16)
 
 
