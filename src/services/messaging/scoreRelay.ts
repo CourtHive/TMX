@@ -8,6 +8,7 @@ import { networkIsIsolated } from 'services/network/networkPolicy';
  * - Local dev: same host, port 8384
  */
 import { configuredRelayURL, isCrowdScoringEnabled, isScoreRelayConfigured } from 'services/apis/scoreRelayApi';
+import { liveFeedLost, liveFeedReset, liveFeedRestored } from 'services/messaging/liveFeedStatus';
 import { serverConfig } from 'config/serverConfig';
 import { debugConfig } from 'config/debugConfig';
 import type { Socket } from 'socket.io-client';
@@ -87,6 +88,8 @@ export function connectRelay(tournamentId: string): void {
 
   relaySocket.on('connect', () => {
     slog('[relay] connected — subscribing to tournament:', tournamentId);
+    // The relay replays current scores on subscribe, so a reconnect leaves nothing missed.
+    liveFeedRestored();
     relaySocket!.emit('subscribe:tournament', tournamentId);
 
     // Re-subscribe to any active matchUp-level subscriptions
@@ -108,10 +111,13 @@ export function connectRelay(tournamentId: string): void {
 
   relaySocket.on('disconnect', (reason: string) => {
     slog('[relay] disconnected:', reason);
+    // Our own close (leaving, the back-forward cache) is not an outage; anything else is, once it outlasts the grace.
+    if (reason !== 'io client disconnect') liveFeedLost();
   });
 
   relaySocket.on('connect_error', (err: Error) => {
     slog('[relay] connection error:', err.message);
+    liveFeedLost();
   });
 }
 
@@ -121,6 +127,7 @@ export function disconnectRelay(): void {
     relaySocket.disconnect();
     relaySocket = undefined;
   }
+  liveFeedReset();
   currentTournamentId = undefined;
   matchUpCallbacks.clear();
   tournamentScoreHandler = null;
@@ -133,6 +140,18 @@ export function disconnectRelay(): void {
  */
 export function suspendRelay(): void {
   if (relaySocket?.connected) relaySocket.disconnect();
+}
+
+/**
+ * Retry from the live-feed notice: connect now, not at the next backoff step. While the manager is backing off,
+ * socket.io's `connect()` is a no-op (it skips `open()` when reconnecting), so the pending attempt is cancelled
+ * with a close first. A failed attempt resumes the backoff as before; the subscriptions are re-issued on connect.
+ */
+export function retryRelayNow(): void {
+  if (networkIsIsolated() || !currentTournamentId || !relaySocket || relaySocket.connected) return;
+  slog('[relay] retry — reconnecting now');
+  relaySocket.disconnect();
+  relaySocket.connect();
 }
 
 /** Set the handler for tournament-level score updates (table refresh + pulse). */

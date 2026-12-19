@@ -1436,7 +1436,12 @@
     "drawRemovedRefreshing": "That match's draw was just removed by another change — refreshing",
     "unsavedTitle": "Unsaved scheduling changes",
     "discardBeforeLeaving_one": "Discard {{count}} scheduling change and leave?",
-    "discardBeforeLeaving_other": "Discard {{count}} scheduling changes and leave?"
+    "discardBeforeLeaving_other": "Discard {{count}} scheduling changes and leave?",
+    "liveFeed": {
+      "outOfDate": "Live scores may be out of date.",
+      "lastUpdated": "Last updated {{time}}.",
+      "retry": "Retry"
+    }
   },
   "penalties": {
     "AUDIBLE_OBSCENITY": "Audible Obscenity",
@@ -4278,7 +4283,10 @@
     "updateFailed": "Remote update failed — please reload",
     "tournamentReplaced": "An administrator changed this tournament on the server — reloading",
     "refreshWaiting": "Newer changes are on the server. They load once your unsaved entry or pending change finishes",
-    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it"
+    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it",
+    "outOfDate": "Out of date",
+    "outOfDateSince": "Out of date · updated {{time}}",
+    "outOfDateAction": "This copy is behind the server. Click to load the latest."
   },
   "mutationPrompts": {
     "modify": "Modify?",

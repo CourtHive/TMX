@@ -32,6 +32,12 @@ export interface FakeScoreRelay {
   sendScore: (frame: Record<string, unknown>) => void;
   /** The crowd sessions the REST API serves; mutate to change what the next poll sees. */
   sessions: any[];
+  /** Close the open `/live` socket from the relay's side, as a relay restart or a network drop would. */
+  drop: () => void;
+  /** While true, every new connection is closed at once (the relay is down); TMX keeps retrying. */
+  refuse: boolean;
+  /** How many websocket connections TMX has opened so far. */
+  connections: () => number;
 }
 
 const LIVE_NSP = '/live';
@@ -40,6 +46,9 @@ export async function installFakeScoreRelay(page: Page, { sessions = [] as any[]
   let socket: WebSocketRoute | undefined;
   const pending: string[] = [];
   let subscribedTournamentId: string | undefined;
+  let connections = 0;
+  // Read through `relay` so a test can flip `relay.refuse` after install.
+  let relay: FakeScoreRelay;
 
   const send = (packet: string) => {
     if (socket) socket.send(packet);
@@ -47,6 +56,11 @@ export async function installFakeScoreRelay(page: Page, { sessions = [] as any[]
   };
 
   await page.routeWebSocket(/:8384\/socket\.io\//, (ws) => {
+    connections += 1;
+    if (relay.refuse) {
+      void ws.close({ code: 1011, reason: 'relay down' });
+      return;
+    }
     // engine.io open
     ws.send(
       `0${JSON.stringify({ sid: 'e2e-relay', upgrades: [], pingInterval: 25000, pingTimeout: 60000, maxPayload: 1e6 })}`,
@@ -66,10 +80,17 @@ export async function installFakeScoreRelay(page: Page, { sessions = [] as any[]
     });
   });
 
-  const relay: FakeScoreRelay = {
+  relay = {
     subscribedTo: () => subscribedTournamentId,
     sendScore: (frame) => send(`42${LIVE_NSP},${JSON.stringify(['score', frame])}`),
     sessions,
+    drop: () => {
+      const open = socket;
+      socket = undefined;
+      void open?.close({ code: 1001, reason: 'relay restart' });
+    },
+    refuse: false,
+    connections: () => connections,
   };
 
   await page.route('**/api/crowd-sessions**', async (route) => {
