@@ -2880,7 +2880,7 @@ type CourtVisibility = {
   courtMatchUpIds: Map<string, string[]>;
   /** matchUps added to hidden courts since the court list was last opened */
   newOnHidden: Map<string, string[]>;
-  onChanged: () => void;
+  onVisibilityChanged: () => void;
 };
 
 function countNew(newOnHidden: Map<string, string[]>): number {
@@ -2903,7 +2903,7 @@ function buildVisibilityPopover({
   allCourtsData,
   courtMatchUpIds,
   newOnHidden,
-  onChanged,
+  onVisibilityChanged,
 }: CourtVisibility): HTMLElement {
   const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
@@ -2921,7 +2921,7 @@ function buildVisibilityPopover({
   showAllBtn.addEventListener('click', () => {
     showAllCourts();
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   const hideEmptyBtn = document.createElement('button');
@@ -2933,7 +2933,7 @@ function buildVisibilityPopover({
       if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   actions.appendChild(showAllBtn);
@@ -2951,7 +2951,7 @@ function buildVisibilityPopover({
     showNewBtn.addEventListener('click', () => {
       for (const courtId of newOnHidden.keys()) showCourt(courtId);
       destroyVisibilityTip();
-      onChanged();
+      onVisibilityChanged();
     });
     pop.appendChild(showNewBtn);
   }
@@ -2995,7 +2995,7 @@ function buildVisibilityPopover({
           hideCourt(court.courtId, courtMatchUpIds.get(court.courtId));
         }
         destroyVisibilityTip();
-        onChanged();
+        onVisibilityChanged();
       });
 
       const name = document.createElement('span');
@@ -3365,7 +3365,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       courtCount,
       emptyCount,
       handleAddVenue,
-      visibility: { allCourtsData, courtMatchUpIds, newOnHidden, onChanged: onVisibilityChanged },
+      visibility: { allCourtsData, courtMatchUpIds, newOnHidden, onVisibilityChanged },
       scheduledDate: date,
       disabledIds,
       onUseChanged: () => {
