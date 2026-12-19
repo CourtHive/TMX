@@ -151,10 +151,23 @@ html {
   --sch-warning: #faeab0;
   --sch-issue: #f8d4b0;
   --sch-abandoned: #ead2b0;
+
+  /* Court lateness (schedule grid, CA 2026-12-19): a diverging scale, blue early, grey on time, red late. Two hues
+   * and a neutral middle so early and late read as opposites; each band is named in the legend, never colour alone.
+   * Four bands, not six: neighbouring reds of a six-step scale could not be told apart (validated 2026-12-19). */
+  --tmx-late-early: #2370cd;
+  --tmx-late-on-time: #dcdcdc;
+  --tmx-late-late: #f08a8a;
+  --tmx-late-very-late: #b42a2b;
 }
 
 /* ── Midnight (default dark) ── */
 [data-theme='dark'] {
+  /* court lateness: the same four bands stepped for the dark surface (stronger = lighter); validated for colour-vision separation */
+  --tmx-late-early: #519ced;
+  --tmx-late-on-time: #333333;
+  --tmx-late-late: #d64546;
+  --tmx-late-very-late: #ffb3b3;
   /* inverse text is dark here, and on the accent fill it read 3.3:1: fill with the light accent, ink with the page */
   --tmx-chip-fill: var(--tmx-accent-blue);
   --tmx-chip-ink: var(--tmx-bg-primary);
