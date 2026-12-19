@@ -16,6 +16,7 @@ import { getSessionIdentity } from 'services/authentication/sessionIdentity';
 import { saveTournamentRecord } from 'services/storage/saveTournamentRecord';
 import { navigateToEvent } from 'components/tables/common/navigateToEvent';
 import { resumeCommands } from 'services/messaging/transport/httpCommands';
+import { hideStaleLabel, showStaleLabel } from 'services/staleness/staleLabel';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { isOwnMutation } from 'services/messaging/clientIdentity';
 import { requestTournament } from 'services/apis/servicesApi';
@@ -83,6 +84,7 @@ export function initRemoteMutationHandler(): void {
 /** Hide the sync indicator (called on navigation). */
 export function clearSyncIndicator(): void {
   staleRefreshTournamentId = undefined;
+  hideStaleLabel();
   clearActiveDrawDeletedBanner();
   const el = document.getElementById(SYNC_INDICATOR);
   if (el) {
@@ -153,6 +155,7 @@ function reactToActiveDrawDeletion(methods: any[]): void {
 export function markStaleNeedsRefresh(tournamentId: string, { recover = true }: { recover?: boolean } = {}): void {
   staleRefreshTournamentId = tournamentId;
   showSyncIndicator();
+  showStaleLabel(tournamentId);
   if (recover) recoverIfSafe();
 }
 

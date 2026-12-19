@@ -588,6 +588,21 @@ body {
   color: var(--tmx-accent-orange, #f59e0b);
   animation: sync-pulse 1.5s ease-in-out infinite;
 }
+/* Beside the sync indicator while the local copy is behind the server. Not a .nav-icon: those are hidden on phones. */
+.sync-stale-label {
+  min-height: 32px;
+  padding: 0 0.6em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--tmx-container-warning);
+  color: var(--chc-on-warning);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sync-stale-label[hidden] { display: none; }
+.sync-stale-label:focus-visible { outline: 2px solid var(--chc-focus-ring, currentColor); outline-offset: 2px; }
 @keyframes sync-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }

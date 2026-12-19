@@ -42,6 +42,10 @@ export const SPLASH = 'splash';
 export const HOME = 'home';
 
 export const SYNC_INDICATOR = 'syncIndicator';
+/** Beside the sync indicator while the local copy is known to be behind the server: says so, and since when. */
+export const SYNC_STALE_LABEL = 'syncStaleLabel';
+/** Above today's schedule grid while the live score feed is down. */
+export const LIVE_FEED_NOTICE = 'liveFeedNotice';
 
 export const SUPER_ADMIN = 'superadmin';
 export const ROTATING_SETTLEMENT_TREATMENT = 'rotatingSettlementTreatment';

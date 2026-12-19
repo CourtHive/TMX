@@ -47,6 +47,7 @@ import { isRunningDesk } from 'services/authentication/isRunningDesk';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { decoratesCell, severityOf } from './scheduleIssueSeverity';
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
@@ -145,7 +146,13 @@ import {
 } from 'services/schedulePreferences/scheduleDisplayExtension';
 
 // constants
-import { COMPETITION_ENGINE, MINIMUM_SCHEDULE_COLUMNS, REPORTS_TAB, TOURNAMENT } from 'constants/tmxConstants';
+import {
+  COMPETITION_ENGINE,
+  LIVE_FEED_NOTICE,
+  MINIMUM_SCHEDULE_COLUMNS,
+  REPORTS_TAB,
+  TOURNAMENT,
+} from 'constants/tmxConstants';
 import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
 import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
 import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
@@ -370,6 +377,7 @@ import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActi
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
+import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
@@ -766,6 +774,7 @@ export function renderGridView(
   const panelWrapper = document.createElement('div');
   panelWrapper.style.cssText = 'display: flex; flex-direction: column; height: 100%; overflow: hidden;';
   container.appendChild(panelWrapper);
+  liveFeedHost = panelWrapper;
 
   const panelArea = document.createElement('div');
   panelArea.style.cssText = 'flex: 1; min-height: 0; overflow: hidden;';
@@ -1021,6 +1030,8 @@ export function renderGridView(
 
   // ── Inject sidebar controls: collapse toggle + Unscheduled/Scheduled tabs ──
   injectSidebarControls(container, refresh, showInspector);
+
+  syncLiveFeedNotice();
 }
 
 // ============================================================================
@@ -2263,6 +2274,41 @@ function showStaleDrawBanner(droppedCount: number): void {
 
   actionBarContainer.insertBefore(banner, actionBarContainer.firstChild);
   staleDrawBanner = banner;
+}
+
+// ── Live score feed notice ──
+// Today's grid draws live scores from the score relay. When the relay has been down for the grace period
+// (liveFeedStatus), the scores on screen stay and a notice says they may be out of date, since when, with a Retry
+// as other stale data does. It sits at the top of the grid's flex column, so the grid shrinks to make room.
+
+let liveFeedHost: HTMLElement | null = null;
+let liveFeedNotice: HTMLElement | null = null;
+let liveFeedSubscribed = false;
+
+function liveFeedMessage(): string {
+  const at = liveFeedLostAt();
+  const outOfDate = t('schedule.liveFeed.outOfDate');
+  if (at === undefined) return outOfDate;
+  const time = new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `${outOfDate} ${t('schedule.liveFeed.lastUpdated', { time })}`;
+}
+
+function syncLiveFeedNotice(): void {
+  if (!liveFeedSubscribed) {
+    liveFeedSubscribed = true;
+    onLiveFeedChange(syncLiveFeedNotice);
+  }
+  liveFeedNotice?.remove();
+  liveFeedNotice = null;
+  if (!isLiveFeedDown() || !isLiveDay() || !liveFeedHost?.isConnected) return;
+
+  liveFeedNotice = buildInlineNotice({
+    intent: 'warning',
+    message: liveFeedMessage(),
+    action: { label: t('schedule.liveFeed.retry'), onClick: () => retryRelayNow() },
+  });
+  liveFeedNotice.id = LIVE_FEED_NOTICE;
+  liveFeedHost.insertBefore(liveFeedNotice, liveFeedHost.firstChild);
 }
 
 /**

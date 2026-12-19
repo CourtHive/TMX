@@ -17,7 +17,7 @@ import { isTimeWarpActive } from 'services/timeWarp/warpState';
  */
 import { hadDisconnect, clearDisconnectFlag, onSocketReconnect } from 'services/messaging/socketIo';
 import { markStaleNeedsRefresh, isSyncStale } from 'services/messaging/remoteMutations';
-import { serverIsAhead, serverSyncAt } from 'services/staleness/serverSync';
+import { serverIsAhead, serverSyncAt, setServerSync } from 'services/staleness/serverSync';
 import { requestTournamentUpdatedAt } from 'services/apis/servicesApi';
 import { getLoginState } from 'services/authentication/loginState';
 import { tournamentEngine } from 'services/factory/engine';
@@ -232,12 +232,14 @@ function onVisibilityChange(): void {
 
 /**
  * Force the stale indicator for testing. Call from console: dev.forceStaleness()
+ * `syncedAt` (ISO) first sets the server write the copy is current as of, as a load from the server would.
  */
-export function forceStaleness(): void {
+export function forceStaleness({ syncedAt }: { syncedAt?: string } = {}): void {
   const { tournamentRecord } = tournamentEngine.getTournament();
   if (!tournamentRecord?.tournamentId) {
     console.warn('[staleness] no tournament loaded');
     return;
   }
+  if (syncedAt) setServerSync(tournamentRecord.tournamentId, syncedAt);
   markStaleNeedsRefresh(tournamentRecord.tournamentId);
 }

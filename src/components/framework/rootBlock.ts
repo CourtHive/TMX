@@ -29,6 +29,7 @@ import {
   NONE,
   TOURNAMENT_CONTAINER,
   TMX_ADMIN,
+  SYNC_STALE_LABEL,
 } from 'constants/tmxConstants';
 
 const flexColFlexGrow = 'flexcol flexgrow';
@@ -240,6 +241,7 @@ function newBlock(): HTMLDivElement {
         <span id='chatBadge' style="display:none; position:absolute; top:0; right:-4px; width:10px; height:10px; background:var(--tmx-container-warning); border-radius:50%; border:2px solid var(--chc-bg-primary);"></span>
       </span>
       <i id='syncIndicator' class="nav-icon fa-solid fa-rotate" style="display:none; cursor:pointer;" title="Data updated — click to refresh"></i>
+      <button id='${SYNC_STALE_LABEL}' type='button' class='sync-stale-label' aria-live='polite' hidden></button>
       <i id='c-route' class="nav-icon fa-solid fa-sliders"></i>
       <div id="mobileNav" class="mobile-nav">
         <button id="mobileNavToggle" class="mobile-nav-toggle"></button>

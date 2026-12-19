@@ -1430,6 +1430,11 @@
       "notAfter": "Days after {{date}} are not offered: {{matchUp}}, which this match feeds into, is scheduled {{when}}. Move or clear that match to schedule this one later.",
       "notBefore": "Days before {{date}} are not offered: {{matchUp}}, which feeds into this match, is scheduled {{when}}.",
       "linkedMatchUp": "a linked match"
+    },
+    "liveFeed": {
+      "outOfDate": "Live scores may be out of date.",
+      "lastUpdated": "Last updated {{time}}.",
+      "retry": "Retry"
     }
   },
   "penalties": {
@@ -4264,7 +4269,10 @@
     "updateFailed": "Remote update failed — please reload",
     "tournamentReplaced": "An administrator changed this tournament on the server — reloading",
     "refreshWaiting": "Newer changes are on the server. They load once your unsaved entry or pending change finishes",
-    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it"
+    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it",
+    "outOfDate": "Out of date",
+    "outOfDateSince": "Out of date · updated {{time}}",
+    "outOfDateAction": "This copy is behind the server. Click to load the latest."
   },
   "mutationPrompts": {
     "modify": "Modify?",
