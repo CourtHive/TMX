@@ -136,9 +136,9 @@ function reactToActiveDrawDeletion(methods: any[]): void {
   clearActiveDrawDeletedBanner();
   const banner = buildInlineNotice({
     intent: 'warning',
-    message: t('draw.deletedByAnother', { defaultValue: 'The draw you were viewing was removed by another user.' }),
+    message: t('draw.deletedByAnother'),
     action: {
-      label: t('common.returnToEvent', { defaultValue: 'Return to event' }),
+      label: t('common.returnToEvent'),
       onClick: () => navigateToEvent({ eventId: active.eventId }),
     },
     onDismiss: () => clearActiveDrawDeletedBanner(),

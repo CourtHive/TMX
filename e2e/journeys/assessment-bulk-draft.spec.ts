@@ -166,7 +166,7 @@ test.describe('assessment bulk draft integrity', () => {
   test('tab navigation asks before discarding pending schedule changes', async ({ page }) => {
     const s = await stageWithoutLocalRecord(page);
     await page.evaluate((id) => dev.tournamentContext.router?.navigate(`/tournament/${id}/events`), s.tournamentId);
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toBeVisible();
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toBeVisible();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.getByText(/1 unsaved action/)).toBeVisible();
   });
@@ -175,29 +175,29 @@ test.describe('assessment bulk draft integrity', () => {
     const navigate = () =>
       page.evaluate((id) => dev.tournamentContext.router?.navigate(`/tournament/${id}/events`), s.tournamentId);
     await navigate();
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toBeVisible();
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toBeVisible();
     await page
       .locator('section[id^="cmdl-"]')
       .last()
       .locator(':scope > div')
       .click({ position: { x: 2, y: 2 } });
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toHaveCount(0);
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toHaveCount(0);
     await expect(page.getByText(/1 unsaved action/)).toBeVisible();
     await navigate();
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toBeVisible();
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toBeVisible();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   });
   test('cancelled back navigation restores the scheduling URL and keeps the draft', async ({ page }) => {
     await stageWithoutLocalRecord(page);
     const before = page.url();
     await page.goBack();
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toBeVisible();
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toBeVisible();
     const destination = page.url();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page).toHaveURL(before);
     await expect(page.getByText(/1 unsaved action/)).toBeVisible();
     await page.goBack();
-    await expect(page.getByText(/Discard.*scheduling changes.*leave/)).toBeVisible();
+    await expect(page.getByText(/Discard \d+ scheduling changes? and leave\?/)).toBeVisible();
     await expect(page).toHaveURL(destination);
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page).toHaveURL(before);
