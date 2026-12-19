@@ -375,15 +375,15 @@ import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
-import { openCourtLateness } from './courtLatenessView';
-import { courtLateness } from './courtLateness';
 import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { shownByCompletedToggle } from './catalogShownByCompleted';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
+import { openCourtLateness } from './courtLatenessView';
 import { type TimeBlockCourt } from './timeBlockModal';
 import { relatedMatchUpIds } from './relatedMatchUps';
 import { renderCheckInBadge } from './checkInBadge';
+import { courtLateness } from './courtLateness';
 import { evaluateRest } from './inspectorRest';
 import { renderRestBadge } from './restBadge';
 import {
