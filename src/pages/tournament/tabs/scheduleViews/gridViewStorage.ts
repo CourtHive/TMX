@@ -6,7 +6,7 @@ import type { CheckInPromptMode } from 'services/checkIn/checkInPromptMode';
 const CHECK_IN_PROMPT_MODE_KEY = 'tmx.schedule.checkInPromptMode';
 
 /**
- * `gridView.ts` persists six pieces of view state across page reloads via
+ * `gridView.ts` persists seven pieces of view state across page reloads via
  * `localStorage` (plus the Scheduled panel's collapsed groups, held in memory for the tournament
  * visit; see below):
  *
@@ -18,8 +18,9 @@ const CHECK_IN_PROMPT_MODE_KEY = 'tmx.schedule.checkInPromptMode';
  *     one flag for BOTH the Unscheduled and Scheduled views, because it is a
  *     property of the catalog surface rather than of either tab)
  *   - whether warning-severity scheduling issues decorate their grid cells
+ *   - whether a hidden court is shown again when a matchUp is added to it
  *
- * All six read / write pairs share a common contract: writes wrap
+ * All seven read / write pairs share a common contract: writes wrap
  * `localStorage` in a `try { … } catch {}` so a sandboxed iframe (or
  * Storage-blocked browser) silently no-ops; reads return a sane default on
  * the same exception path so the UI always boots into a valid state.
@@ -45,6 +46,7 @@ const SCHEDULED_GROUPBY_KEY = 'schedule2:scheduled-groupby';
 const SCHEDULED_FILTERS_KEY = 'schedule2:scheduled-filters';
 const INSPECTOR_VISIBLE_KEY = 'schedule2:inspector-visible';
 const GRID_WARNING_BARS_KEY = 'schedule2:grid-warning-bars';
+const REVEAL_HIDDEN_ON_NEW_KEY = 'schedule2:reveal-hidden-on-new';
 
 const VALID_GROUPBY: MatchUpCatalogGroupBy[] = ['event', 'draw', 'round', 'structure', 'time', 'status'];
 
@@ -211,6 +213,28 @@ export function writeGridWarningBars(visible: boolean): void {
   try {
     if (visible) localStorage.removeItem(GRID_WARNING_BARS_KEY);
     else localStorage.setItem(GRID_WARNING_BARS_KEY, 'false');
+  } catch {
+    // storage unavailable
+  }
+}
+
+/**
+ * Whether a hidden court is shown again on its own when a matchUp is added to it (CA 2026-12-19). Off by default:
+ * hiding a court is a choice, so the grid flags the new matchUp and leaves the court hidden unless the user opts in
+ * from the court list. Only an explicit `'true'` turns it on.
+ */
+export function readRevealHiddenOnNew(): boolean {
+  try {
+    return localStorage.getItem(REVEAL_HIDDEN_ON_NEW_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeRevealHiddenOnNew(reveal: boolean): void {
+  try {
+    if (reveal) localStorage.setItem(REVEAL_HIDDEN_ON_NEW_KEY, 'true');
+    else localStorage.removeItem(REVEAL_HIDDEN_ON_NEW_KEY);
   } catch {
     // storage unavailable
   }
