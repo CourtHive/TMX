@@ -1431,6 +1431,12 @@
       "notBefore": "Days before {{date}} are not offered: {{matchUp}}, which feeds into this match, is scheduled {{when}}.",
       "linkedMatchUp": "a linked match"
     },
+    "staleDrawSaveSkipped_one": "{{count}} scheduling change could not be saved — its draw was deleted by another user. Any remaining changes were saved.",
+    "staleDrawSaveSkipped_other": "{{count}} scheduling changes could not be saved — their draw was deleted by another user. Any remaining changes were saved.",
+    "drawRemovedRefreshing": "That match's draw was just removed by another change — refreshing",
+    "unsavedTitle": "Unsaved scheduling changes",
+    "discardBeforeLeaving_one": "Discard {{count}} scheduling change and leave?",
+    "discardBeforeLeaving_other": "Discard {{count}} scheduling changes and leave?",
     "liveFeed": {
       "outOfDate": "Live scores may be out of date.",
       "lastUpdated": "Last updated {{time}}.",
@@ -1483,7 +1489,9 @@
     "send": "Send",
     "details": "Details",
     "validationDetails": "Validation details",
-    "remove": "Remove"
+    "remove": "Remove",
+    "dismiss": "Dismiss",
+    "returnToEvent": "Return to event"
   },
   "modals": {
     "chooseProvider": {
@@ -1562,7 +1570,8 @@
       "lightPalette": "Light mode theme",
       "darkPalette": "Dark mode theme",
       "font": "Font",
-      "dangerZone": "Danger Zone"
+      "dangerZone": "Danger Zone",
+      "useProviderDefault": "Use provider default"
     },
     "editTournamentName": {
       "title": "Edit Tournament Name",
@@ -2385,7 +2394,9 @@
     "practiceCapacity": "Practice capacity",
     "practiceUnlimited": "Unlimited",
     "practiceNoneAllocated": "None allocated",
-    "practiceClosed": "Closed"
+    "practiceClosed": "Closed",
+    "burstColorCompetitive": "Coloring: competitiveness — click for progression",
+    "burstColorProgression": "Coloring: progression — click for competitiveness"
   },
   "drawers": {
     "editTournament": {
@@ -2599,7 +2610,9 @@
     },
     "statusOutOfScope": "This status is unavailable for this match",
     "durableCommandNotStored": "Durable command could not be stored for this session",
-    "durableQueueFailed": "The change could not be queued durably; keep this page open"
+    "durableQueueFailed": "The change could not be queued durably; keep this page open",
+    "scheduleCleared_one": "Cleared {{count}} matchUp",
+    "scheduleCleared_other": "Cleared {{count}} matchUps"
   },
   "loginMenu": {
     "authorization": "Authorization",
@@ -3833,7 +3846,8 @@
     "noConflicts": "No player conflicts to resolve on this day",
     "resolveConflicts": "Resolve player conflicts?",
     "nowOccupied": "That court's Now slot is occupied",
-    "courtInPlay": "Live on one court at the same time"
+    "courtInPlay": "Live on one court at the same time",
+    "discardFailed": "The pending schedule could not be discarded. Please try again."
   },
   "welcome": {
     "events": "Create events, manage draws, and run tournaments from start to finish.",
@@ -4524,5 +4538,8 @@
     "emailFailed": "needs support review",
     "deliveryUnknown": "unconfirmed",
     "deliveryNotSent": "not sent"
+  },
+  "draw": {
+    "deletedByAnother": "The draw you were viewing was removed by another user."
   }
 }

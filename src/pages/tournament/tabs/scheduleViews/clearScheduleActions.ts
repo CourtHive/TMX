@@ -100,10 +100,7 @@ function executeClear(matchUps: any[], includeCompleted: boolean, onCleared?: ()
     callback: (result: any) => {
       if (result?.success) {
         scheduleToast({
-          message: t('toasts.scheduleCleared', {
-            count: matchUpIds.length,
-            defaultValue: `Cleared ${matchUpIds.length} matchUps`,
-          }),
+          message: t('toasts.scheduleCleared', { count: matchUpIds.length }),
           intent: 'is-success',
         });
         onCleared?.();

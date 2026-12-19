@@ -92,7 +92,7 @@ export function buildInlineNotice(opts: {
 
   if (opts.onDismiss) {
     const dismiss = document.createElement('button');
-    dismiss.setAttribute('aria-label', t('common.dismiss', { defaultValue: 'Dismiss' }));
+    dismiss.setAttribute('aria-label', t('common.dismiss'));
     dismiss.style.cssText =
       'background: none; border: none; cursor: pointer; color: var(--tmx-text-muted, #888); font-size: 1rem; line-height: 1; padding: 2px;';
     dismiss.innerHTML = '<i class="fa-solid fa-xmark"></i>';

@@ -2264,11 +2264,7 @@ function showStaleDrawBanner(droppedCount: number): void {
 
   const banner = buildInlineNotice({
     intent: 'warning',
-    message: t('schedule.staleDrawSaveSkipped', {
-      n: droppedCount,
-      defaultValue:
-        '{{n}} scheduling change(s) could not be saved — their draw was deleted by another user. Any remaining changes were saved.',
-    }),
+    message: t('schedule.staleDrawSaveSkipped', { count: droppedCount }),
     onDismiss: () => clearStaleDrawBanner(),
   });
 
@@ -2358,9 +2354,7 @@ function executeMethods(methods: any[], onRefresh: () => void, onSettled?: () =>
     // instead — the refresh re-derives the grid so the orphaned matchUp drops.
     if (batchReferencesMissingDraw(methods, getExistingDrawIds())) {
       scheduleToast({
-        message: t('schedule.drawRemovedRefreshing', {
-          defaultValue: "That match's draw was just removed by another change — refreshing",
-        }),
+        message: t('schedule.drawRemovedRefreshing'),
         intent: INTENT_WARNING,
       });
       settled();
@@ -2470,9 +2464,7 @@ export function discardPendingGridChanges(): boolean {
   if (!result.success) {
     console.error('[schedule2] bulk discard error', result);
     scheduleToast({
-      message: t('gridView.discardFailed', {
-        defaultValue: 'The pending schedule could not be discarded. Please try again.',
-      }),
+      message: t('gridView.discardFailed'),
       intent: INTENT_DANGER,
     });
     return false;

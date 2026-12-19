@@ -165,9 +165,7 @@ export function executeMethods({ mode, methods, onRefresh, onResult }: ExecuteOp
     // server-side ("Missing drawDefinition"); detect it and refresh instead.
     if (batchReferencesMissingDraw(methods, getExistingDrawIds())) {
       tmxToast({
-        message: t('schedule.drawRemovedRefreshing', {
-          defaultValue: "That match's draw was just removed by another change — refreshing",
-        }),
+        message: t('schedule.drawRemovedRefreshing'),
         intent: INTENT_WARNING,
       });
       onResult?.({ success: false, error: 'MISSING_DRAW_DEFINITION' });
@@ -234,11 +232,7 @@ export async function savePending(): Promise<void> {
 
   if (staleCount) {
     tmxToast({
-      message: t('schedule.staleDrawSaveSkipped', {
-        n: staleCount,
-        defaultValue:
-          '{{n}} scheduling change(s) could not be saved — their draw was deleted by another user. Any remaining changes were saved.',
-      }),
+      message: t('schedule.staleDrawSaveSkipped', { count: staleCount }),
       intent: INTENT_WARNING,
     });
   }
