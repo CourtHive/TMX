@@ -379,9 +379,11 @@ import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { shownByCompletedToggle } from './catalogShownByCompleted';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
+import { openCourtLateness } from './courtLatenessView';
 import { type TimeBlockCourt } from './timeBlockModal';
 import { relatedMatchUpIds } from './relatedMatchUps';
 import { renderCheckInBadge } from './checkInBadge';
+import { courtLateness } from './courtLateness';
 import { evaluateRest } from './inspectorRest';
 import { renderRestBadge } from './restBadge';
 import {
@@ -889,6 +891,7 @@ export function renderGridView(
       openScheduleLockMenu({ target, scheduledDate: currentDate, onLocksChanged: refresh }),
     timingAvailable: hasCallTimingData(),
     onOpenTimingReport: openTimingVarianceReport,
+    onOpenCourtTiming: () => openCourtTiming(),
     datePublished: isOrderOfPlayDatePublished(currentDate, getOrderOfPlayPublishState()),
     onTogglePublish: () => confirmTogglePublish(),
     // Setting the venue zone re-frames every clock on the page, so redraw.
@@ -2065,6 +2068,20 @@ function hasCallTimingData(): boolean {
   return (matchUps || []).some((m: any) => m?.schedule?.calledAt && m?.schedule?.scheduledTime);
 }
 
+/**
+ * Open the court timing overlay for the viewed date (CA, 2026-12-19): every court's lateness on one time axis, or
+ * one court's line when `courtId` is given. Built from the page's cached matchUps and the courts the grid draws
+ * (every court of the date, shown or hidden).
+ */
+function openCourtTiming(courtId?: string): void {
+  const courts: any[] = getScheduleGridData(currentDate, {}).courtsData || [];
+  const { matchUps } = getCachedAllMatchUps() || {};
+  const { now, timeZone } = lateClock();
+  const scheduledDate = currentDate;
+  const model = courtLateness({ matchUps: matchUps || [], courts, scheduledDate, now, timeZone });
+  openCourtLateness({ courts: model, scheduledDate, now, timeZone }, courtId);
+}
+
 /** Deep-link straight to the Call Timing Variance report for this tournament. */
 function openTimingVarianceReport(): void {
   const tournamentId = tournamentEngine.getTournament()?.tournamentRecord?.tournamentId;
@@ -3166,6 +3183,10 @@ function buildGridHeaders(params: {
           {
             option: 'Print court card(s)',
             onClick: () => printCourtMatchUpCards({ courtId: court.courtId, courtName, scheduledDate }),
+          },
+          {
+            option: t('schedule.lateness.title'),
+            onClick: () => openCourtTiming(court.courtId),
           },
           ...headerUseOptions(court.courtId, courtName, scheduledDate, onUseChanged),
         ],

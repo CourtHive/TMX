@@ -37,6 +37,8 @@ const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
 const BG_PRIMARY = 'background: var(--tmx-bg-primary)';
 const BORDER_RADIUS_6 = 'border-radius: 6px';
+const FONT_SIZE_875 = 'font-size: 0.875rem';
+const ARIA_LABEL = 'aria-label';
 const CURSOR_POINTER = 'cursor: pointer';
 
 export interface GridActionBarParams {
@@ -58,6 +60,8 @@ export interface GridActionBarParams {
   timingAvailable?: boolean;
   /** Open the Call Timing Variance report. When omitted, the shortcut never renders. */
   onOpenTimingReport?: () => void;
+  /** Open the court timing overlay (every court's lateness through the day). */
+  onOpenCourtTiming?: () => void;
   /** Whether warning-severity issues currently decorate their grid cells. */
   warningBarsVisible?: boolean;
   /**
@@ -188,6 +192,7 @@ export function buildGridActionBar(params: GridActionBarParams): GridActionBar {
   };
   bar.appendChild(timingSlot);
   setTimingAvailable(!!timingAvailable);
+  if (params.onOpenCourtTiming) bar.appendChild(buildCourtTimingButton(params.onOpenCourtTiming));
 
   // Order-of-play publish pill — immediately right of the timing shortcut. Its
   // own `display: contents` slot so setDatePublished can re-render it in place
@@ -270,7 +275,7 @@ function buildPublishPill(published: boolean, onToggle: () => void): HTMLElement
   btn.title = published
     ? 'Order of play for this date is published — click to unpublish'
     : 'Order of play for this date is not published — click to publish';
-  btn.setAttribute('aria-label', btn.title);
+  btn.setAttribute(ARIA_LABEL, btn.title);
   const dot = published
     ? '<i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i>'
     : '<i class="fa-regular fa-circle" style="font-size: 0.5rem;"></i>';
@@ -301,7 +306,7 @@ function buildTimingReportButton(onOpen: () => void): HTMLElement {
   btn.type = 'button';
   btn.className = 'spl-timing-report-btn';
   btn.style.cssText = [
-    'font-size: 0.875rem',
+    FONT_SIZE_875,
     'padding: 4px 9px',
     BORDER_RADIUS_6,
     BORDER_PRIMARY,
@@ -313,8 +318,31 @@ function buildTimingReportButton(onOpen: () => void): HTMLElement {
     'gap: 6px',
   ].join('; ');
   btn.title = 'Call timing variance available — view report';
-  btn.setAttribute('aria-label', 'View call timing variance report');
+  btn.setAttribute(ARIA_LABEL, 'View call timing variance report');
   btn.innerHTML = '<i class="fa-solid fa-stopwatch"></i>';
+  btn.addEventListener('click', onOpen);
+  return btn;
+}
+
+function buildCourtTimingButton(onOpen: () => void): HTMLElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.courtTimingButton = 'true';
+  btn.style.cssText = [
+    FONT_SIZE_875,
+    'padding: 4px 9px',
+    BORDER_RADIUS_6,
+    BORDER_PRIMARY,
+    BG_PRIMARY,
+    CURSOR_POINTER,
+    'color: var(--tmx-text-primary)',
+    DISPLAY_INLINE_FLEX,
+    ALIGN_ITEMS_CENTER,
+    'gap: 6px',
+  ].join('; ');
+  btn.title = t('schedule.lateness.title');
+  btn.setAttribute(ARIA_LABEL, t('schedule.lateness.title'));
+  btn.innerHTML = '<i class="fa-solid fa-chart-gantt" aria-hidden="true"></i>';
   btn.addEventListener('click', onOpen);
   return btn;
 }
@@ -412,7 +440,7 @@ function buildIssuesButton(issues: ScheduleIssue[], warningBars?: WarningBarsCon
       : 'color: var(--tmx-accent-orange, #f59e0b)';
   btn.style.cssText = [
     'position: relative',
-    'font-size: 0.875rem',
+    FONT_SIZE_875,
     'padding: 4px 8px',
     BORDER_RADIUS_6,
     BORDER_PRIMARY,
