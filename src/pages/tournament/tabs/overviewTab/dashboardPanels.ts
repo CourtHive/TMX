@@ -340,9 +340,7 @@ export function createSunburstPanel(structures: StructureInfo[], registration: (
   const setColorToggleAppearance = () => {
     const competitive = burstColor === 'competitive';
     colorToggleBtn.innerHTML = `<i class="fa ${competitive ? 'fa-fire' : 'fa-seedling'}"></i>`;
-    colorToggleBtn.title = competitive
-      ? t('dashboard.burstColorCompetitive', { defaultValue: 'Coloring: competitiveness — click for progression' })
-      : t('dashboard.burstColorProgression', { defaultValue: 'Coloring: progression — click for competitiveness' });
+    colorToggleBtn.title = competitive ? t('dashboard.burstColorCompetitive') : t('dashboard.burstColorProgression');
   };
   setColorToggleAppearance();
   header.appendChild(colorToggleBtn);

@@ -111,11 +111,8 @@ export function routeTMX() {
       };
       if (hasUnsavedGridChanges()) {
         confirmModal({
-          title: t('schedule.unsavedTitle', { defaultValue: 'Unsaved scheduling changes' }),
-          query: t('schedule.discardBeforeLeaving', {
-            n: getUnsavedGridChangeCount(),
-            defaultValue: 'Discard {{n}} scheduling changes and leave?',
-          }),
+          title: t('schedule.unsavedTitle'),
+          query: t('schedule.discardBeforeLeaving', { count: getUnsavedGridChangeCount() }),
           okIntent: 'is-warning',
           okAction: () => {
             try {

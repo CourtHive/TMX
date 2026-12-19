@@ -350,7 +350,7 @@ export async function renderSettingsGrid(
       options: [
         {
           value: PROVIDER_DEFAULT_FONT,
-          label: t('modals.settings.useProviderDefault', { defaultValue: 'Use provider default' }),
+          label: t('modals.settings.useProviderDefault'),
           selected: currentPdfFont === PROVIDER_DEFAULT_FONT,
         },
         ...getCachedFontCatalog().map((font) => ({
