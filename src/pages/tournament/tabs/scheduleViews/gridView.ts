@@ -148,8 +148,17 @@ import {
 import { COMPETITION_ENGINE, MINIMUM_SCHEDULE_COLUMNS, REPORTS_TAB, TOURNAMENT } from 'constants/tmxConstants';
 import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
 import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
-import { hiddenCourtIds, syncVisibilityDate } from './visibilityState';
 import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
+import {
+  acknowledgeHiddenCourts,
+  hiddenCourtIds,
+  hideCourt,
+  newMatchUpsOnHiddenCourts,
+  pruneHiddenCourts,
+  showAllCourts,
+  showCourt,
+  syncVisibilityDate,
+} from './visibilityState';
 import {
   courtUseMenuOptions,
   decorateDisabledCell,
@@ -396,6 +405,8 @@ import {
   writeInspectorVisible,
   readGridWarningBars,
   writeGridWarningBars,
+  readRevealHiddenOnNew,
+  writeRevealHiddenOnNew,
   type SidebarTab,
 } from './gridViewStorage';
 import {
@@ -2849,19 +2860,33 @@ function delegateGridEvents(root: HTMLElement, callbacks: GridCallbacks): void {
 // Court Visibility
 // ============================================================================
 
-function getCourtMatchUpCounts(rows: any[], courtsData: any[], courtPrefix: string): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const court of courtsData) counts.set(court.courtId, 0);
+/** The matchUpIds on each court, keyed by courtId; every court has an entry. */
+function getCourtMatchUpIds(rows: any[], courtsData: any[], courtPrefix: string): Map<string, string[]> {
+  const ids = new Map<string, string[]>();
+  for (const court of courtsData) ids.set(court.courtId, []);
   for (const row of rows) {
     for (let ci = 0; ci < courtsData.length; ci++) {
       const cellData = row[`${courtPrefix}${ci}`];
-      if (cellData?.matchUpId) {
-        const courtId = courtsData[ci].courtId;
-        counts.set(courtId, (counts.get(courtId) ?? 0) + 1);
-      }
+      if (cellData?.matchUpId) ids.get(courtsData[ci].courtId)?.push(cellData.matchUpId);
     }
   }
-  return counts;
+  return ids;
+}
+
+/** What the court-visibility corner and its popover need to know about the courts. */
+type CourtVisibility = {
+  allCourtsData: any[];
+  /** matchUpIds per court, hidden courts included */
+  courtMatchUpIds: Map<string, string[]>;
+  /** matchUps added to hidden courts since the court list was last opened */
+  newOnHidden: Map<string, string[]>;
+  onVisibilityChanged: () => void;
+};
+
+function countNew(newOnHidden: Map<string, string[]>): number {
+  let total = 0;
+  for (const ids of newOnHidden.values()) total += ids.length;
+  return total;
 }
 
 function destroyVisibilityTip(): void {
@@ -2871,11 +2896,16 @@ function destroyVisibilityTip(): void {
   }
 }
 
-function buildVisibilityPopover(
-  allCourtsData: any[],
-  matchUpCounts: Map<string, number>,
-  onChanged: () => void,
-): HTMLElement {
+const POPOVER_BUTTON_CLASS = 'button font-medium';
+const POPOVER_BUTTON_STYLE = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+
+function buildVisibilityPopover({
+  allCourtsData,
+  courtMatchUpIds,
+  newOnHidden,
+  onVisibilityChanged,
+}: CourtVisibility): HTMLElement {
+  const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
   pop.style.cssText =
     'padding: 10px; min-width: 220px; max-width: 300px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;';
@@ -2885,32 +2915,46 @@ function buildVisibilityPopover(
   actions.style.cssText = DISPLAY_FLEX + '; gap: 6px; margin-bottom: 8px;';
 
   const showAllBtn = document.createElement('button');
-  showAllBtn.className = 'button font-medium';
-  showAllBtn.style.cssText = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+  showAllBtn.className = POPOVER_BUTTON_CLASS;
+  showAllBtn.style.cssText = POPOVER_BUTTON_STYLE;
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
-    hiddenCourtIds.clear();
+    showAllCourts();
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   const hideEmptyBtn = document.createElement('button');
-  hideEmptyBtn.className = 'button font-medium';
-  hideEmptyBtn.style.cssText = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+  hideEmptyBtn.className = POPOVER_BUTTON_CLASS;
+  hideEmptyBtn.style.cssText = POPOVER_BUTTON_STYLE;
   hideEmptyBtn.textContent = t('schedule.hideEmpty');
   hideEmptyBtn.addEventListener('click', () => {
     for (const court of allCourtsData) {
-      if ((matchUpCounts.get(court.courtId) ?? 0) === 0) {
-        hiddenCourtIds.add(court.courtId);
-      }
+      if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   actions.appendChild(showAllBtn);
   actions.appendChild(hideEmptyBtn);
   pop.appendChild(actions);
+
+  if (newOnHidden.size) {
+    const showNewBtn = document.createElement('button');
+    showNewBtn.className = POPOVER_BUTTON_CLASS;
+    showNewBtn.style.cssText =
+      POPOVER_BUTTON_STYLE +
+      ' margin-bottom: 8px; width: 100%;' +
+      ' background: var(--tmx-fill-caution); color: var(--tmx-fill-caution-ink); border-color: var(--tmx-fill-caution);';
+    showNewBtn.textContent = t('schedule.showCourtsWithNew', { count: newOnHidden.size });
+    showNewBtn.addEventListener('click', () => {
+      for (const courtId of newOnHidden.keys()) showCourt(courtId);
+      destroyVisibilityTip();
+      onVisibilityChanged();
+    });
+    pop.appendChild(showNewBtn);
+  }
 
   // court list grouped by venue
   const venueMap = new Map<string, any[]>();
@@ -2930,7 +2974,8 @@ function buildVisibilityPopover(
     }
 
     for (const court of courts) {
-      const count = matchUpCounts.get(court.courtId) ?? 0;
+      const count = countOn(court.courtId);
+      const added = newOnHidden.get(court.courtId)?.length ?? 0;
       const isHidden = hiddenCourtIds.has(court.courtId);
 
       const row = document.createElement('label');
@@ -2945,12 +2990,12 @@ function buildVisibilityPopover(
       checkbox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) {
-          hiddenCourtIds.delete(court.courtId);
+          showCourt(court.courtId);
         } else {
-          hiddenCourtIds.add(court.courtId);
+          hideCourt(court.courtId, courtMatchUpIds.get(court.courtId));
         }
         destroyVisibilityTip();
-        onChanged();
+        onVisibilityChanged();
       });
 
       const name = document.createElement('span');
@@ -2963,10 +3008,32 @@ function buildVisibilityPopover(
 
       row.appendChild(checkbox);
       row.appendChild(name);
+      if (added) {
+        const fresh = document.createElement('span');
+        fresh.style.cssText = 'font-size: 0.625rem; font-weight: 700; color: var(--tmx-status-warning);';
+        fresh.textContent = t('schedule.newOnCourt', { count: added });
+        row.appendChild(fresh);
+      }
       row.appendChild(badge);
       pop.appendChild(row);
     }
   }
+
+  // Off by default: hiding a court is a choice, so a new matchUp is flagged rather than shown.
+  const reveal = document.createElement('label');
+  reveal.style.cssText =
+    DISPLAY_FLEX +
+    '; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sp-line, #e5e7eb); cursor: pointer;';
+  const revealBox = document.createElement('input');
+  revealBox.type = 'checkbox';
+  revealBox.checked = readRevealHiddenOnNew();
+  revealBox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
+  revealBox.addEventListener('change', () => writeRevealHiddenOnNew(revealBox.checked));
+  const revealText = document.createElement('span');
+  revealText.textContent = t('schedule.revealHiddenOnNew');
+  reveal.appendChild(revealBox);
+  reveal.appendChild(revealText);
+  pop.appendChild(reveal);
 
   return pop;
 }
@@ -2978,9 +3045,7 @@ function buildGridHeaders(params: {
   courtCount: number;
   emptyCount: number;
   handleAddVenue: () => void;
-  allCourtsData?: any[];
-  matchUpCounts?: Map<string, number>;
-  onVisibilityChanged?: () => void;
+  visibility?: CourtVisibility;
   scheduledDate?: string;
   disabledIds?: Set<string>;
   onUseChanged?: () => void;
@@ -2992,9 +3057,7 @@ function buildGridHeaders(params: {
     courtCount,
     emptyCount,
     handleAddVenue,
-    allCourtsData,
-    matchUpCounts,
-    onVisibilityChanged,
+    visibility,
     scheduledDate,
     disabledIds,
     onUseChanged,
@@ -3006,23 +3069,46 @@ function buildGridHeaders(params: {
     DISPLAY_FLEX +
     '; align-items: center; justify-content: center; gap: 4px;';
 
+  corner.dataset.courtVisibility = 'true';
   const eyeIcon = document.createElement('i');
   eyeIcon.className = hiddenCourtIds.size > 0 ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
   eyeIcon.style.cssText = 'font-size: 0.75rem;';
   corner.appendChild(eyeIcon);
 
-  if (hiddenCourtIds.size > 0) {
-    const badge = document.createElement('span');
-    badge.style.cssText =
-      'font-size: 0.5625rem; font-weight: 700; background: var(--tmx-fill-accent); color: var(--chc-on-link); border-radius: 50%; min-width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;';
+  // The badge counts hidden courts; while a hidden court has a matchUp added out of sight it turns caution and
+  // counts those matchUps instead, until the court list is opened.
+  let badge: HTMLElement | undefined;
+  const showHiddenCount = () => {
+    if (!badge) return;
+    badge.style.background = 'var(--tmx-fill-accent)';
+    badge.style.color = 'var(--chc-on-link)';
     badge.textContent = String(hiddenCourtIds.size);
+    corner.title = '';
+  };
+  if (hiddenCourtIds.size > 0) {
+    badge = document.createElement('span');
+    badge.style.cssText =
+      'font-size: 0.5625rem; font-weight: 700; border-radius: 50%; min-width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;';
     corner.appendChild(badge);
+    const added = visibility ? countNew(visibility.newOnHidden) : 0;
+    if (added) {
+      badge.style.background = 'var(--tmx-fill-caution)';
+      badge.style.color = 'var(--tmx-fill-caution-ink)';
+      badge.textContent = String(added);
+      corner.title = t('schedule.newOnHiddenCourts', { count: added });
+    } else {
+      showHiddenCount();
+    }
   }
 
-  if (allCourtsData && matchUpCounts && onVisibilityChanged) {
+  if (visibility) {
     corner.addEventListener('click', () => {
       destroyVisibilityTip();
-      const content = buildVisibilityPopover(allCourtsData, matchUpCounts, onVisibilityChanged);
+      const content = buildVisibilityPopover(visibility);
+      // Opening the list is seeing it: the rows above still say what was added, and the corner stops flagging it.
+      acknowledgeHiddenCourts(visibility.courtMatchUpIds);
+      visibility.newOnHidden = new Map();
+      showHiddenCount();
       visibilityTip = tippy(corner, {
         content,
         theme: 'light-border',
@@ -3184,12 +3270,15 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // Run proConflicts and annotate cell data with issue styling info
     if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix, date);
 
-    // Court visibility: compute matchUp counts, then filter to visible courts
-    const matchUpCounts = getCourtMatchUpCounts(rows, allCourtsData, courtPrefix);
+    // Court visibility: the matchUps on each court, then filter to visible courts
+    const courtMatchUpIds = getCourtMatchUpIds(rows, allCourtsData, courtPrefix);
+    pruneHiddenCourts(allCourtsData.map((c) => c.courtId));
 
-    // Prune hiddenCourtIds of courts that no longer exist
-    for (const id of hiddenCourtIds) {
-      if (!allCourtsData.some((c) => c.courtId === id)) hiddenCourtIds.delete(id);
+    // A matchUp added to a hidden court out of sight is flagged, or its court shown if the user asked for that.
+    let newOnHidden = newMatchUpsOnHiddenCourts(courtMatchUpIds);
+    if (newOnHidden.size && readRevealHiddenOnNew()) {
+      for (const courtId of newOnHidden.keys()) showCourt(courtId);
+      newOnHidden = new Map();
     }
 
     // Build visible courts with mapping to original indices (for cell data lookup)
@@ -3276,9 +3365,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       courtCount,
       emptyCount,
       handleAddVenue,
-      allCourtsData,
-      matchUpCounts,
-      onVisibilityChanged,
+      visibility: { allCourtsData, courtMatchUpIds, newOnHidden, onVisibilityChanged },
       scheduledDate: date,
       disabledIds,
       onUseChanged: () => {
