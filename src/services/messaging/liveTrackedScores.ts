@@ -20,6 +20,8 @@
  *      authoritative `winningSide` / completed-status check to decide.
  */
 
+import { updateTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
+
 const STORAGE_PREFIX = 'liveTrackedScores:';
 const TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -171,6 +173,15 @@ export function loadLiveTrackedScores(tournamentId: string): void {
  */
 export function recordLiveTrackedScore(matchUpId: string | undefined, frame?: any): void {
   if (!matchUpId || !activeTournamentId) return;
+  // Promoted crowd sessions also arrive on /live. Caching one as a tracker would leave
+  // LIVE on screen after demotion and overwrite an independent tracker's score.
+  if (frame?.source === 'crowd') {
+    const score = sanitizeLiveScore(frame.score);
+    if (frame.tournamentId === activeTournamentId && score) {
+      updateTrustedCrowdScore(matchUpId, frame.sessionId, frame.crowdVersion, score);
+    }
+    return;
+  }
   const previous = activeMap.get(matchUpId);
   const entry: LiveTrackedEntry = { lastSeenAt: now().toISOString() };
   const score = sanitizeLiveScore(frame?.score) ?? previous?.score;

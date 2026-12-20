@@ -8,6 +8,7 @@ import {
   hasActiveCrowdActivity,
   setActiveCountsFromSnapshot,
   subscribeCrowdActivity,
+  updateTrustedCrowdScore,
 } from './crowdActivityIndex';
 
 describe('crowdActivityIndex', () => {
@@ -120,6 +121,28 @@ describe('crowdActivityIndex — promoted sessions', () => {
     expect(listener).toHaveBeenCalledTimes(2);
 
     setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(2) }]);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('orders pushed scores against polls and lets only a poll select or drop a feed', () => {
+    const row = { matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(2), version: 3 };
+    updateTrustedCrowdScore('m1', 's1', 4, score(3));
+    expect(hasTrustedSessions()).toBe(false);
+    setActiveCountsFromSnapshot([row]);
+    const listener = vi.fn();
+    subscribeCrowdActivity(listener);
+    updateTrustedCrowdScore('m1', 'wrong', 5, score(5));
+    updateTrustedCrowdScore('m1', 's1', 2, score(1));
+    updateTrustedCrowdScore('m1', 's1', Number.NaN, score(2));
+    expect(listener).not.toHaveBeenCalled();
+    updateTrustedCrowdScore('m1', 's1', 4, score(3));
+    expect(listener).toHaveBeenCalledWith('m1', 1);
+    setActiveCountsFromSnapshot([row]);
+    expect(getTrustedCrowdScore('m1')?.currentScore).toEqual(score(3));
+    expect(listener).toHaveBeenCalledTimes(1);
+    setActiveCountsFromSnapshot([{ ...row, trusted: false }]);
+    updateTrustedCrowdScore('m1', 's1', 5, score(4));
+    expect(hasTrustedSessions()).toBe(false);
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
