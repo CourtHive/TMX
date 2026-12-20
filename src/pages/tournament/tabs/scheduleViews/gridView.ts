@@ -593,7 +593,10 @@ export function renderGridView(
   // the strip rather than overlapping it; the offset toggles to 0 when the
   // strip is hidden.
   const gridWrapper = document.createElement('div');
-  gridWrapper.style.cssText = 'display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto;';
+  // overscroll-behavior: a swipe that reaches the grid's edge stops there, instead of scrolling the page or
+  // starting the browser's back/forward swipe.
+  gridWrapper.style.cssText =
+    'display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain;';
   // +2 accounts for the strip's bottom accent rule.
   gridWrapper.style.setProperty('--strip-offset', `${STRIP_CELL_HEIGHT_PX + 2}px`);
   activeStrip.element.style.position = 'sticky';
@@ -2599,6 +2602,27 @@ interface GridSlot {
   context?: GridCellContext;
 }
 
+/**
+ * The grid's ground (the fixed layouts' gutters, classic's ruled lines): the time column and the court columns only,
+ * so the placeholder columns, which hold no court, show nothing under their header. Absolutely positioned, so it
+ * takes no part in placing the cells; its courtCount is in the frame key, so a change of courts rebuilds it.
+ */
+function gridGround(courtCount: number, fixedLayout: boolean): HTMLElement {
+  const ground = document.createElement('div');
+  ground.className = 'schedule-grid-ground';
+  ground.setAttribute('aria-hidden', 'true');
+  ground.style.cssText = [
+    'position: absolute',
+    'inset: 0',
+    'z-index: -1',
+    'pointer-events: none',
+    `grid-column: 1 / ${courtCount + 2}`,
+    'grid-row: auto / auto',
+    fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
+  ].join('; ');
+  return ground;
+}
+
 function emptyGridCell(style: string): HTMLElement {
   const cell = document.createElement('div');
   cell.style.cssText = style;
@@ -3238,6 +3262,7 @@ function buildGridHeaders(params: {
     const th = document.createElement('div');
     th.style.cssText = stickyHeader + '; opacity: 0.6;';
     if (ei === 0) {
+      th.dataset.addVenue = 'true';
       const addVenueLabel = t('pages.venues.addVenue.title');
       if (courtCount === 0) {
         th.innerHTML = `<button style="font-size: 0.6875rem; font-weight: 600; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--tmx-accent-blue, #3b82f6); background: var(--tmx-bg-primary, #fff); color: var(--tmx-accent-blue, #3b82f6); cursor: pointer;">${addVenueLabel}</button>`;
@@ -3278,7 +3303,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
   const MIN_PLACEHOLDER_ROWS = 8;
 
   const root = document.createElement('div');
-  root.style.cssText = 'width: 100%; height: 100%; overflow: auto;';
+  root.style.cssText = 'width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain;';
   gridRootElement = root;
   delegateGridEvents(root, callbacks);
 
@@ -3368,7 +3393,10 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
       fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
-      fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
+      // The ground is its own layer (gridGround), under the time and court columns only; isolation keeps it
+      // above whatever is behind the grid and below every cell.
+      'position: relative',
+      'isolation: isolate',
       `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
@@ -3404,10 +3432,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'justify-content: center',
     ].join('; ');
 
-    // A placeholder column has no court: in a fixed layout it is bare ground, so only real slots are drawn.
+    // A court's empty slot: in a fixed layout it is bare ground, so only real slots are drawn.
     const EMPTY_CELL = fixedLayout
       ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};`
       : 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
+    // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
+    const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
     const onVisibilityChanged = () => {
       destroyVisibilityTip();
@@ -3452,7 +3482,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       const placeholders: GridSlot[] = [];
       // Placeholder cells for empty columns
       for (let ei = 0; ei < emptyCount; ei++) {
-        placeholders.push({ signature: 'placeholder', build: () => emptyGridCell(EMPTY_CELL) });
+        placeholders.push({ signature: 'placeholder', build: () => emptyGridCell(PLACEHOLDER_CELL) });
       }
       rowSlots.push([
         ...describeRowCourtCells({
@@ -3511,7 +3541,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       const grid = document.createElement('div');
       grid.dataset.cellLayout = layout;
       grid.style.cssText = gridStyle;
-      grid.append(...chrome);
+      grid.append(gridGround(courtCount, fixedLayout), ...chrome);
       const slotNodes: HTMLElement[] = [];
       rowSlots.forEach((row, ri) => {
         grid.appendChild(rowLabels[ri]);
