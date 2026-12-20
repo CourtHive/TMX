@@ -31,6 +31,8 @@ import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledC
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
+import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
+import { isReclick } from 'components/popovers/popoverReclick';
 import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
@@ -47,12 +49,14 @@ import { isRunningDesk } from 'services/authentication/isRunningDesk';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { decoratesCell, severityOf } from './scheduleIssueSeverity';
 import { mutationRequest } from 'services/mutation/mutationRequest';
+import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
+import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -60,7 +64,6 @@ import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
-import { tipster } from 'components/popovers/tipster';
 import { attachCatalogSend } from './catalogSend';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
@@ -144,11 +147,26 @@ import {
 } from 'services/schedulePreferences/scheduleDisplayExtension';
 
 // constants
-import { COMPETITION_ENGINE, MINIMUM_SCHEDULE_COLUMNS, REPORTS_TAB, TOURNAMENT } from 'constants/tmxConstants';
+import {
+  COMPETITION_ENGINE,
+  LIVE_FEED_NOTICE,
+  MINIMUM_SCHEDULE_COLUMNS,
+  REPORTS_TAB,
+  TOURNAMENT,
+} from 'constants/tmxConstants';
 import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
 import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
-import { hiddenCourtIds, syncVisibilityDate } from './visibilityState';
 import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
+import {
+  acknowledgeHiddenCourts,
+  hiddenCourtIds,
+  hideCourt,
+  newMatchUpsOnHiddenCourts,
+  pruneHiddenCourts,
+  showAllCourts,
+  showCourt,
+  syncVisibilityDate,
+} from './visibilityState';
 import {
   courtUseMenuOptions,
   decorateDisabledCell,
@@ -360,6 +378,7 @@ import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActi
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
+import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
@@ -369,9 +388,11 @@ import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { shownByCompletedToggle } from './catalogShownByCompleted';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
+import { openCourtLateness } from './courtLatenessView';
 import { type TimeBlockCourt } from './timeBlockModal';
 import { relatedMatchUpIds } from './relatedMatchUps';
 import { renderCheckInBadge } from './checkInBadge';
+import { courtLateness } from './courtLateness';
 import { evaluateRest } from './inspectorRest';
 import { renderRestBadge } from './restBadge';
 import {
@@ -395,6 +416,8 @@ import {
   writeInspectorVisible,
   readGridWarningBars,
   writeGridWarningBars,
+  readRevealHiddenOnNew,
+  writeRevealHiddenOnNew,
   type SidebarTab,
 } from './gridViewStorage';
 import {
@@ -571,7 +594,10 @@ export function renderGridView(
   // the strip rather than overlapping it; the offset toggles to 0 when the
   // strip is hidden.
   const gridWrapper = document.createElement('div');
-  gridWrapper.style.cssText = 'display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto;';
+  // overscroll-behavior: a swipe that reaches the grid's edge stops there, instead of scrolling the page or
+  // starting the browser's back/forward swipe.
+  gridWrapper.style.cssText =
+    'display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain;';
   // +2 accounts for the strip's bottom accent rule.
   gridWrapper.style.setProperty('--strip-offset', `${STRIP_CELL_HEIGHT_PX + 2}px`);
   activeStrip.element.style.position = 'sticky';
@@ -752,6 +778,7 @@ export function renderGridView(
   const panelWrapper = document.createElement('div');
   panelWrapper.style.cssText = 'display: flex; flex-direction: column; height: 100%; overflow: hidden;';
   container.appendChild(panelWrapper);
+  liveFeedHost = panelWrapper;
 
   const panelArea = document.createElement('div');
   panelArea.style.cssText = 'flex: 1; min-height: 0; overflow: hidden;';
@@ -877,6 +904,7 @@ export function renderGridView(
       openScheduleLockMenu({ target, scheduledDate: currentDate, onLocksChanged: refresh }),
     timingAvailable: hasCallTimingData(),
     onOpenTimingReport: openTimingVarianceReport,
+    onOpenCourtTiming: () => openCourtTiming(),
     datePublished: isOrderOfPlayDatePublished(currentDate, getOrderOfPlayPublishState()),
     onTogglePublish: () => confirmTogglePublish(),
     // Setting the venue zone re-frames every clock on the page, so redraw.
@@ -1006,6 +1034,8 @@ export function renderGridView(
 
   // ── Inject sidebar controls: collapse toggle + Unscheduled/Scheduled tabs ──
   injectSidebarControls(container, refresh, showInspector);
+
+  syncLiveFeedNotice();
 }
 
 // ============================================================================
@@ -1443,7 +1473,9 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   }
 
   scheduledFilterBtn.addEventListener('click', () => {
+    const reclick = isReclick(scheduledFilterTip);
     destroyScheduledFilterTip();
+    if (reclick) return;
     scheduledFilterTip = tippy(scheduledFilterBtn, {
       content: buildScheduledFilterPopover(),
       placement: currentCatalogPlacement === 'bottom' ? 'top-start' : PLACEMENT_BOTTOM_START,
@@ -2053,6 +2085,20 @@ function hasCallTimingData(): boolean {
   return (matchUps || []).some((m: any) => m?.schedule?.calledAt && m?.schedule?.scheduledTime);
 }
 
+/**
+ * Open the court timing overlay for the viewed date (CA, 2026-12-19): every court's lateness on one time axis, or
+ * one court's line when `courtId` is given. Built from the page's cached matchUps and the courts the grid draws
+ * (every court of the date, shown or hidden).
+ */
+function openCourtTiming(courtId?: string): void {
+  const courts: any[] = getScheduleGridData(currentDate, {}).courtsData || [];
+  const { matchUps } = getCachedAllMatchUps() || {};
+  const { now, timeZone } = lateClock();
+  const scheduledDate = currentDate;
+  const model = courtLateness({ matchUps: matchUps || [], courts, scheduledDate, now, timeZone });
+  openCourtLateness({ courts: model, scheduledDate, now, timeZone }, courtId);
+}
+
 /** Deep-link straight to the Call Timing Variance report for this tournament. */
 function openTimingVarianceReport(): void {
   const tournamentId = tournamentEngine.getTournament()?.tournamentRecord?.tournamentId;
@@ -2224,16 +2270,47 @@ function showStaleDrawBanner(droppedCount: number): void {
 
   const banner = buildInlineNotice({
     intent: 'warning',
-    message: t('schedule.staleDrawSaveSkipped', {
-      n: droppedCount,
-      defaultValue:
-        '{{n}} scheduling change(s) could not be saved — their draw was deleted by another user. Any remaining changes were saved.',
-    }),
+    message: t('schedule.staleDrawSaveSkipped', { count: droppedCount }),
     onDismiss: () => clearStaleDrawBanner(),
   });
 
   actionBarContainer.insertBefore(banner, actionBarContainer.firstChild);
   staleDrawBanner = banner;
+}
+
+// ── Live score feed notice ──
+// Today's grid draws live scores from the score relay. When the relay has been down for the grace period
+// (liveFeedStatus), the scores on screen stay and a notice says they may be out of date, since when, with a Retry
+// as other stale data does. It sits at the top of the grid's flex column, so the grid shrinks to make room.
+
+let liveFeedHost: HTMLElement | null = null;
+let liveFeedNotice: HTMLElement | null = null;
+let liveFeedSubscribed = false;
+
+function liveFeedMessage(): string {
+  const at = liveFeedLostAt();
+  const outOfDate = t('schedule.liveFeed.outOfDate');
+  if (at === undefined) return outOfDate;
+  const time = new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `${outOfDate} ${t('schedule.liveFeed.lastUpdated', { time })}`;
+}
+
+function syncLiveFeedNotice(): void {
+  if (!liveFeedSubscribed) {
+    liveFeedSubscribed = true;
+    onLiveFeedChange(syncLiveFeedNotice);
+  }
+  liveFeedNotice?.remove();
+  liveFeedNotice = null;
+  if (!isLiveFeedDown() || !isLiveDay() || !liveFeedHost?.isConnected) return;
+
+  liveFeedNotice = buildInlineNotice({
+    intent: 'warning',
+    message: liveFeedMessage(),
+    action: { label: t('schedule.liveFeed.retry'), onClick: () => retryRelayNow() },
+  });
+  liveFeedNotice.id = LIVE_FEED_NOTICE;
+  liveFeedHost.insertBefore(liveFeedNotice, liveFeedHost.firstChild);
 }
 
 /**
@@ -2283,9 +2360,7 @@ function executeMethods(methods: any[], onRefresh: () => void, onSettled?: () =>
     // instead — the refresh re-derives the grid so the orphaned matchUp drops.
     if (batchReferencesMissingDraw(methods, getExistingDrawIds())) {
       scheduleToast({
-        message: t('schedule.drawRemovedRefreshing', {
-          defaultValue: "That match's draw was just removed by another change — refreshing",
-        }),
+        message: t('schedule.drawRemovedRefreshing'),
         intent: INTENT_WARNING,
       });
       settled();
@@ -2395,9 +2470,7 @@ export function discardPendingGridChanges(): boolean {
   if (!result.success) {
     console.error('[schedule2] bulk discard error', result);
     scheduleToast({
-      message: t('gridView.discardFailed', {
-        defaultValue: 'The pending schedule could not be discarded. Please try again.',
-      }),
+      message: t('gridView.discardFailed'),
       intent: INTENT_DANGER,
     });
     return false;
@@ -2530,6 +2603,27 @@ interface GridSlot {
   signature: string;
   build: () => HTMLElement;
   context?: GridCellContext;
+}
+
+/**
+ * The grid's ground (the fixed layouts' gutters, classic's ruled lines): the time column and the court columns only,
+ * so the placeholder columns, which hold no court, show nothing under their header. Absolutely positioned, so it
+ * takes no part in placing the cells; its courtCount is in the frame key, so a change of courts rebuilds it.
+ */
+function gridGround(courtCount: number, fixedLayout: boolean): HTMLElement {
+  const ground = document.createElement('div');
+  ground.className = 'schedule-grid-ground';
+  ground.setAttribute('aria-hidden', 'true');
+  ground.style.cssText = [
+    'position: absolute',
+    'inset: 0',
+    'z-index: -1',
+    'pointer-events: none',
+    `grid-column: 1 / ${courtCount + 2}`,
+    'grid-row: auto / auto',
+    fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
+  ].join('; ');
+  return ground;
 }
 
 function emptyGridCell(style: string): HTMLElement {
@@ -2848,19 +2942,33 @@ function delegateGridEvents(root: HTMLElement, callbacks: GridCallbacks): void {
 // Court Visibility
 // ============================================================================
 
-function getCourtMatchUpCounts(rows: any[], courtsData: any[], courtPrefix: string): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const court of courtsData) counts.set(court.courtId, 0);
+/** The matchUpIds on each court, keyed by courtId; every court has an entry. */
+function getCourtMatchUpIds(rows: any[], courtsData: any[], courtPrefix: string): Map<string, string[]> {
+  const ids = new Map<string, string[]>();
+  for (const court of courtsData) ids.set(court.courtId, []);
   for (const row of rows) {
     for (let ci = 0; ci < courtsData.length; ci++) {
       const cellData = row[`${courtPrefix}${ci}`];
-      if (cellData?.matchUpId) {
-        const courtId = courtsData[ci].courtId;
-        counts.set(courtId, (counts.get(courtId) ?? 0) + 1);
-      }
+      if (cellData?.matchUpId) ids.get(courtsData[ci].courtId)?.push(cellData.matchUpId);
     }
   }
-  return counts;
+  return ids;
+}
+
+/** What the court-visibility corner and its popover need to know about the courts. */
+type CourtVisibility = {
+  allCourtsData: any[];
+  /** matchUpIds per court, hidden courts included */
+  courtMatchUpIds: Map<string, string[]>;
+  /** matchUps added to hidden courts since the court list was last opened */
+  newOnHidden: Map<string, string[]>;
+  onVisibilityChanged: () => void;
+};
+
+function countNew(newOnHidden: Map<string, string[]>): number {
+  let total = 0;
+  for (const ids of newOnHidden.values()) total += ids.length;
+  return total;
 }
 
 function destroyVisibilityTip(): void {
@@ -2870,11 +2978,16 @@ function destroyVisibilityTip(): void {
   }
 }
 
-function buildVisibilityPopover(
-  allCourtsData: any[],
-  matchUpCounts: Map<string, number>,
-  onChanged: () => void,
-): HTMLElement {
+const POPOVER_BUTTON_CLASS = 'button font-medium';
+const POPOVER_BUTTON_STYLE = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+
+function buildVisibilityPopover({
+  allCourtsData,
+  courtMatchUpIds,
+  newOnHidden,
+  onVisibilityChanged,
+}: CourtVisibility): HTMLElement {
+  const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
   pop.style.cssText =
     'padding: 10px; min-width: 220px; max-width: 300px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;';
@@ -2884,32 +2997,46 @@ function buildVisibilityPopover(
   actions.style.cssText = DISPLAY_FLEX + '; gap: 6px; margin-bottom: 8px;';
 
   const showAllBtn = document.createElement('button');
-  showAllBtn.className = 'button font-medium';
-  showAllBtn.style.cssText = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+  showAllBtn.className = POPOVER_BUTTON_CLASS;
+  showAllBtn.style.cssText = POPOVER_BUTTON_STYLE;
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
-    hiddenCourtIds.clear();
+    showAllCourts();
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   const hideEmptyBtn = document.createElement('button');
-  hideEmptyBtn.className = 'button font-medium';
-  hideEmptyBtn.style.cssText = 'font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;';
+  hideEmptyBtn.className = POPOVER_BUTTON_CLASS;
+  hideEmptyBtn.style.cssText = POPOVER_BUTTON_STYLE;
   hideEmptyBtn.textContent = t('schedule.hideEmpty');
   hideEmptyBtn.addEventListener('click', () => {
     for (const court of allCourtsData) {
-      if ((matchUpCounts.get(court.courtId) ?? 0) === 0) {
-        hiddenCourtIds.add(court.courtId);
-      }
+      if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
     destroyVisibilityTip();
-    onChanged();
+    onVisibilityChanged();
   });
 
   actions.appendChild(showAllBtn);
   actions.appendChild(hideEmptyBtn);
   pop.appendChild(actions);
+
+  if (newOnHidden.size) {
+    const showNewBtn = document.createElement('button');
+    showNewBtn.className = POPOVER_BUTTON_CLASS;
+    showNewBtn.style.cssText =
+      POPOVER_BUTTON_STYLE +
+      ' margin-bottom: 8px; width: 100%;' +
+      ' background: var(--tmx-fill-caution); color: var(--tmx-fill-caution-ink); border-color: var(--tmx-fill-caution);';
+    showNewBtn.textContent = t('schedule.showCourtsWithNew', { count: newOnHidden.size });
+    showNewBtn.addEventListener('click', () => {
+      for (const courtId of newOnHidden.keys()) showCourt(courtId);
+      destroyVisibilityTip();
+      onVisibilityChanged();
+    });
+    pop.appendChild(showNewBtn);
+  }
 
   // court list grouped by venue
   const venueMap = new Map<string, any[]>();
@@ -2929,7 +3056,8 @@ function buildVisibilityPopover(
     }
 
     for (const court of courts) {
-      const count = matchUpCounts.get(court.courtId) ?? 0;
+      const count = countOn(court.courtId);
+      const added = newOnHidden.get(court.courtId)?.length ?? 0;
       const isHidden = hiddenCourtIds.has(court.courtId);
 
       const row = document.createElement('label');
@@ -2944,12 +3072,12 @@ function buildVisibilityPopover(
       checkbox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) {
-          hiddenCourtIds.delete(court.courtId);
+          showCourt(court.courtId);
         } else {
-          hiddenCourtIds.add(court.courtId);
+          hideCourt(court.courtId, courtMatchUpIds.get(court.courtId));
         }
         destroyVisibilityTip();
-        onChanged();
+        onVisibilityChanged();
       });
 
       const name = document.createElement('span');
@@ -2962,10 +3090,32 @@ function buildVisibilityPopover(
 
       row.appendChild(checkbox);
       row.appendChild(name);
+      if (added) {
+        const fresh = document.createElement('span');
+        fresh.style.cssText = 'font-size: 0.625rem; font-weight: 700; color: var(--tmx-status-warning);';
+        fresh.textContent = t('schedule.newOnCourt', { count: added });
+        row.appendChild(fresh);
+      }
       row.appendChild(badge);
       pop.appendChild(row);
     }
   }
+
+  // Off by default: hiding a court is a choice, so a new matchUp is flagged rather than shown.
+  const reveal = document.createElement('label');
+  reveal.style.cssText =
+    DISPLAY_FLEX +
+    '; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sp-line, #e5e7eb); cursor: pointer;';
+  const revealBox = document.createElement('input');
+  revealBox.type = 'checkbox';
+  revealBox.checked = readRevealHiddenOnNew();
+  revealBox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
+  revealBox.addEventListener('change', () => writeRevealHiddenOnNew(revealBox.checked));
+  const revealText = document.createElement('span');
+  revealText.textContent = t('schedule.revealHiddenOnNew');
+  reveal.appendChild(revealBox);
+  reveal.appendChild(revealText);
+  pop.appendChild(reveal);
 
   return pop;
 }
@@ -2977,9 +3127,7 @@ function buildGridHeaders(params: {
   courtCount: number;
   emptyCount: number;
   handleAddVenue: () => void;
-  allCourtsData?: any[];
-  matchUpCounts?: Map<string, number>;
-  onVisibilityChanged?: () => void;
+  visibility?: CourtVisibility;
   scheduledDate?: string;
   disabledIds?: Set<string>;
   onUseChanged?: () => void;
@@ -2991,9 +3139,7 @@ function buildGridHeaders(params: {
     courtCount,
     emptyCount,
     handleAddVenue,
-    allCourtsData,
-    matchUpCounts,
-    onVisibilityChanged,
+    visibility,
     scheduledDate,
     disabledIds,
     onUseChanged,
@@ -3005,23 +3151,49 @@ function buildGridHeaders(params: {
     DISPLAY_FLEX +
     '; align-items: center; justify-content: center; gap: 4px;';
 
+  corner.dataset.courtVisibility = 'true';
   const eyeIcon = document.createElement('i');
   eyeIcon.className = hiddenCourtIds.size > 0 ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
   eyeIcon.style.cssText = 'font-size: 0.75rem;';
   corner.appendChild(eyeIcon);
 
-  if (hiddenCourtIds.size > 0) {
-    const badge = document.createElement('span');
-    badge.style.cssText =
-      'font-size: 0.5625rem; font-weight: 700; background: var(--tmx-fill-accent); color: var(--chc-on-link); border-radius: 50%; min-width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;';
+  // The badge counts hidden courts; while a hidden court has a matchUp added out of sight it turns caution and
+  // counts those matchUps instead, until the court list is opened.
+  let badge: HTMLElement | undefined;
+  const showHiddenCount = () => {
+    if (!badge) return;
+    badge.style.background = 'var(--tmx-fill-accent)';
+    badge.style.color = 'var(--chc-on-link)';
     badge.textContent = String(hiddenCourtIds.size);
+    corner.title = '';
+  };
+  if (hiddenCourtIds.size > 0) {
+    badge = document.createElement('span');
+    badge.style.cssText =
+      'font-size: 0.5625rem; font-weight: 700; border-radius: 50%; min-width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;';
     corner.appendChild(badge);
+    const added = visibility ? countNew(visibility.newOnHidden) : 0;
+    if (added) {
+      badge.style.background = 'var(--tmx-fill-caution)';
+      badge.style.color = 'var(--tmx-fill-caution-ink)';
+      badge.textContent = String(added);
+      corner.title = t('schedule.newOnHiddenCourts', { count: added });
+    } else {
+      showHiddenCount();
+    }
   }
 
-  if (allCourtsData && matchUpCounts && onVisibilityChanged) {
+  if (visibility) {
     corner.addEventListener('click', () => {
+      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
+      const reclick = isReclick(visibilityTip);
       destroyVisibilityTip();
-      const content = buildVisibilityPopover(allCourtsData, matchUpCounts, onVisibilityChanged);
+      if (reclick) return;
+      const content = buildVisibilityPopover(visibility);
+      // Opening the list is seeing it: the rows above still say what was added, and the corner stops flagging it.
+      acknowledgeHiddenCourts(visibility.courtMatchUpIds);
+      visibility.newOnHidden = new Map();
+      showHiddenCount();
       visibilityTip = tippy(corner, {
         content,
         theme: 'light-border',
@@ -3044,10 +3216,16 @@ function buildGridHeaders(params: {
     const th = document.createElement('div');
     th.style.cssText = stickyHeader + '; cursor: pointer;';
     th.title = courtName;
+    th.dataset.courtHeader = court.courtId;
     th.textContent = showCourtIdentifiers() ? courtName : '';
     if (disabledIds?.has(court.courtId)) decorateDisabledHeader(th, courtName);
     th.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
+      // A second click on the header closes its menu rather than opening it again.
+      if (isReclick(getTipster())) {
+        destroyTipster();
+        return;
+      }
       const visible = showCourtIdentifiers();
       const addremove = visible ? t('remove') : t('add');
       const courtInfo = { courtId: court.courtId, courtName };
@@ -3080,6 +3258,10 @@ function buildGridHeaders(params: {
             option: 'Print court card(s)',
             onClick: () => printCourtMatchUpCards({ courtId: court.courtId, courtName, scheduledDate }),
           },
+          {
+            option: t('schedule.lateness.title'),
+            onClick: () => openCourtTiming(court.courtId),
+          },
           ...headerUseOptions(court.courtId, courtName, scheduledDate, onUseChanged),
         ],
       });
@@ -3092,6 +3274,7 @@ function buildGridHeaders(params: {
     const th = document.createElement('div');
     th.style.cssText = stickyHeader + '; opacity: 0.6;';
     if (ei === 0) {
+      th.dataset.addVenue = 'true';
       const addVenueLabel = t('pages.venues.addVenue.title');
       if (courtCount === 0) {
         th.innerHTML = `<button style="font-size: 0.6875rem; font-weight: 600; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--tmx-accent-blue, #3b82f6); background: var(--tmx-bg-primary, #fff); color: var(--tmx-accent-blue, #3b82f6); cursor: pointer;">${addVenueLabel}</button>`;
@@ -3132,7 +3315,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
   const MIN_PLACEHOLDER_ROWS = 8;
 
   const root = document.createElement('div');
-  root.style.cssText = 'width: 100%; height: 100%; overflow: auto;';
+  root.style.cssText = 'width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain;';
   gridRootElement = root;
   delegateGridEvents(root, callbacks);
 
@@ -3183,12 +3366,15 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // Run proConflicts and annotate cell data with issue styling info
     if (allCourtsData.length) annotateConflicts(rows, allCourtsData, courtPrefix, date);
 
-    // Court visibility: compute matchUp counts, then filter to visible courts
-    const matchUpCounts = getCourtMatchUpCounts(rows, allCourtsData, courtPrefix);
+    // Court visibility: the matchUps on each court, then filter to visible courts
+    const courtMatchUpIds = getCourtMatchUpIds(rows, allCourtsData, courtPrefix);
+    pruneHiddenCourts(allCourtsData.map((c) => c.courtId));
 
-    // Prune hiddenCourtIds of courts that no longer exist
-    for (const id of hiddenCourtIds) {
-      if (!allCourtsData.some((c) => c.courtId === id)) hiddenCourtIds.delete(id);
+    // A matchUp added to a hidden court out of sight is flagged, or its court shown if the user asked for that.
+    let newOnHidden = newMatchUpsOnHiddenCourts(courtMatchUpIds);
+    if (newOnHidden.size && readRevealHiddenOnNew()) {
+      for (const courtId of newOnHidden.keys()) showCourt(courtId);
+      newOnHidden = new Map();
     }
 
     // Build visible courts with mapping to original indices (for cell data lookup)
@@ -3219,7 +3405,10 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
       fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
-      fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
+      // The ground is its own layer (gridGround), under the time and court columns only; isolation keeps it
+      // above whatever is behind the grid and below every cell.
+      'position: relative',
+      'isolation: isolate',
       `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
@@ -3255,10 +3444,12 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       'justify-content: center',
     ].join('; ');
 
-    // A placeholder column has no court: in a fixed layout it is bare ground, so only real slots are drawn.
+    // A court's empty slot: in a fixed layout it is bare ground, so only real slots are drawn.
     const EMPTY_CELL = fixedLayout
       ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};`
       : 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
+    // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
+    const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
     const onVisibilityChanged = () => {
       destroyVisibilityTip();
@@ -3275,9 +3466,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       courtCount,
       emptyCount,
       handleAddVenue,
-      allCourtsData,
-      matchUpCounts,
-      onVisibilityChanged,
+      visibility: { allCourtsData, courtMatchUpIds, newOnHidden, onVisibilityChanged },
       scheduledDate: date,
       disabledIds,
       onUseChanged: () => {
@@ -3305,7 +3494,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       const placeholders: GridSlot[] = [];
       // Placeholder cells for empty columns
       for (let ei = 0; ei < emptyCount; ei++) {
-        placeholders.push({ signature: 'placeholder', build: () => emptyGridCell(EMPTY_CELL) });
+        placeholders.push({ signature: 'placeholder', build: () => emptyGridCell(PLACEHOLDER_CELL) });
       }
       rowSlots.push([
         ...describeRowCourtCells({
@@ -3364,7 +3553,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       const grid = document.createElement('div');
       grid.dataset.cellLayout = layout;
       grid.style.cssText = gridStyle;
-      grid.append(...chrome);
+      grid.append(gridGround(courtCount, fixedLayout), ...chrome);
       const slotNodes: HTMLElement[] = [];
       rowSlots.forEach((row, ri) => {
         grid.appendChild(rowLabels[ri]);
@@ -4978,10 +5167,9 @@ function buildIssueEntry(
 ): ScheduleIssue {
   const participants = labelFn(issue.matchUpId);
   const conflictLabels = (issue.issueIds || []).map((id: string) => labelFn(id));
-  const messagePrefix = prefix || '';
   return {
     severity: mapSeverity(issue.issue),
-    message: `${messagePrefix}${issue.issueType}: ${participants}${conflictLabels.length ? ' conflicts with ' + conflictLabels.join(', ') : ''}`,
+    message: scheduleIssueMessage({ issueType: issue.issueType, participants, conflictLabels, prefix }),
     issueType: issue.issueType,
     ...(prefix && { prefix }),
     participants,

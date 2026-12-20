@@ -16,6 +16,7 @@ export interface TrustedCrowdScore {
   sessionId: string;
   currentScore: any;
   updatedAt?: string;
+  version?: number;
 }
 
 export interface CrowdSnapshotRow {
@@ -24,6 +25,7 @@ export interface CrowdSnapshotRow {
   trusted?: boolean;
   currentScore?: any;
   updatedAt?: string;
+  version?: number;
 }
 
 const counts: Map<string, number> = new Map();
@@ -67,10 +69,17 @@ export function setActiveCountsFromSnapshot(snapshot: CrowdSnapshotRow[]): void 
     if (!row.trusted || !row.currentScore) continue;
     const held = nextTrusted.get(row.matchUpId);
     if (held && (held.updatedAt ?? '') >= (row.updatedAt ?? '')) continue;
+    const previous = trustedScores.get(row.matchUpId);
+    // A REST request can be in flight when a newer /live frame arrives. Trust still comes from REST.
+    if (previous && previous.sessionId === row.sessionId && (previous.version ?? 0) > (row.version ?? 0)) {
+      nextTrusted.set(row.matchUpId, previous);
+      continue;
+    }
     nextTrusted.set(row.matchUpId, {
       sessionId: row.sessionId ?? '',
       currentScore: row.currentScore,
       updatedAt: row.updatedAt,
+      version: row.version,
     });
   }
 
@@ -85,12 +94,30 @@ export function setActiveCountsFromSnapshot(snapshot: CrowdSnapshotRow[]): void 
     if (trusted) trustedScores.set(id, trusted);
     else trustedScores.delete(id);
     if (prev === now && !trustedChanged) continue;
-    for (const fn of listeners) {
-      try {
-        fn(id, now);
-      } catch (err) {
-        console.warn('[crowdActivityIndex] listener threw', err);
-      }
+    notify(id, now);
+  }
+}
+
+/** A pushed score can update the selected feed, but can never select or resurrect a session. */
+export function updateTrustedCrowdScore(
+  matchUpId: string,
+  sessionId: string,
+  version: number,
+  currentScore: unknown,
+): void {
+  const held = trustedScores.get(matchUpId);
+  if (!sessionId || !held || held.sessionId !== sessionId) return;
+  if (!Number.isSafeInteger(version) || version <= (held.version ?? 0)) return;
+  trustedScores.set(matchUpId, { ...held, currentScore, version });
+  notify(matchUpId, getActiveSessionCount(matchUpId));
+}
+
+function notify(id: string, now: number): void {
+  for (const fn of listeners) {
+    try {
+      fn(id, now);
+    } catch (err) {
+      console.warn('[crowdActivityIndex] listener threw', err);
     }
   }
 }

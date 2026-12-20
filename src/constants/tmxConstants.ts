@@ -42,6 +42,10 @@ export const SPLASH = 'splash';
 export const HOME = 'home';
 
 export const SYNC_INDICATOR = 'syncIndicator';
+/** Beside the sync indicator while the local copy is known to be behind the server: says so, and since when. */
+export const SYNC_STALE_LABEL = 'syncStaleLabel';
+/** Above today's schedule grid while the live score feed is down. */
+export const LIVE_FEED_NOTICE = 'liveFeedNotice';
 
 export const SUPER_ADMIN = 'superadmin';
 export const ROTATING_SETTLEMENT_TREATMENT = 'rotatingSettlementTreatment';
@@ -134,6 +138,8 @@ export const MINIMUM_SCHEDULE_COLUMNS = 10;
 export const CONFLICT_PARTICIPANTS = 'participantConflict';
 export const CONFLICT_MATCHUP_ORDER = 'matchUpConflict';
 export const CONFLICT_COURT_DOUBLE_BOOKING = 'courtDoubleBooking';
+// competition-factory's two-or-more-live-on-one-court conflict; the value proConflicts reports (not yet in 8.4.0)
+export const CONFLICT_COURT_IN_PLAY = 'courtInPlayConflict';
 export const SCHEDULE_ISSUE_IDS = 'ISSUE_IDS';
 export const SCHEDULE_ISSUE = 'ISSUE';
 

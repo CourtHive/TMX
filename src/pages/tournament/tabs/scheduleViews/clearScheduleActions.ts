@@ -20,7 +20,7 @@ import { isScheduleLocked } from './scheduleLocks';
 import { competitionEngine } from 'services/factory/engine';
 import { isCompletedStatus } from 'courthive-components';
 import { tipster } from 'components/popovers/tipster';
-import { hiddenCourtIds } from './visibilityState';
+import { hiddenCourtIds, showAllCourts } from './visibilityState';
 import { scheduleToast } from './scheduleToast';
 
 import { BULK_SCHEDULE_MATCHUPS } from 'constants/mutationConstants';
@@ -100,10 +100,7 @@ function executeClear(matchUps: any[], includeCompleted: boolean, onCleared?: ()
     callback: (result: any) => {
       if (result?.success) {
         scheduleToast({
-          message: t('toasts.scheduleCleared', {
-            count: matchUpIds.length,
-            defaultValue: `Cleared ${matchUpIds.length} matchUps`,
-          }),
+          message: t('toasts.scheduleCleared', { count: matchUpIds.length }),
           intent: 'is-success',
         });
         onCleared?.();
@@ -205,7 +202,7 @@ function openConfirm(scope: Scope, scheduledDate: string, params: OpenClearMenuP
 
   const reopen = () => {
     closeModal();
-    hiddenCourtIds.clear();
+    showAllCourts();
     // Defer one tick so the previous modal teardown completes before reopening.
     setTimeout(() => openConfirm(scope, scheduledDate, params), 0);
   };

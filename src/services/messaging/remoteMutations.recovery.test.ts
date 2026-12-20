@@ -18,7 +18,10 @@ const h = vi.hoisted(() => ({
   scoring: false,
   current: true,
   indicator: undefined as any,
+  label: undefined as any,
 }));
+
+const byId = (id: string) => ({ syncIndicator: h.indicator, syncStaleLabel: h.label })[id] ?? null;
 
 vi.mock('competition-factory', async (importOriginal) => {
   const actual = (await importOriginal()) as any;
@@ -106,7 +109,9 @@ describe('remoteMutations — guarded automatic recovery', () => {
       classList: { add: vi.fn(), remove: vi.fn() },
       addEventListener: vi.fn(),
     };
-    vi.stubGlobal('document', { getElementById: () => h.indicator, querySelector: () => null });
+    h.label = { hidden: true, dataset: {}, addEventListener: vi.fn() };
+    // By id, as the DOM does: the indicator and the out-of-date label beside it are separate elements.
+    vi.stubGlobal('document', { getElementById: (id: string) => byId(id), querySelector: () => null });
     dirty = false;
     initRemoteMutationHandler();
   });
@@ -137,6 +142,9 @@ describe('remoteMutations — guarded automatic recovery', () => {
     expect(h.requestTournament).not.toHaveBeenCalled();
     expect(isSyncStale()).toBe(true);
     expect(h.indicator.title).toBeUndefined();
+    // The label beside the icon says so in words, with the time of the server write this copy is current as of.
+    expect(h.label.hidden).toBe(false);
+    expect(h.label.textContent).toBe('remoteMutations.outOfDateSince');
   });
 
   it('waits for a draft, says why, and recovers once the surface settles', async () => {
@@ -295,7 +303,9 @@ describe('remoteMutations — the stale indicator click', () => {
       classList: { add: vi.fn(), remove: vi.fn() },
       addEventListener: vi.fn(),
     };
-    vi.stubGlobal('document', { getElementById: () => h.indicator, querySelector: () => null });
+    h.label = { hidden: true, dataset: {}, addEventListener: vi.fn() };
+    // By id, as the DOM does: the indicator and the out-of-date label beside it are separate elements.
+    vi.stubGlobal('document', { getElementById: (id: string) => byId(id), querySelector: () => null });
     releases = [];
     initRemoteMutationHandler();
   });
@@ -405,7 +415,9 @@ describe('remoteMutations — detaching and navigation', () => {
       classList: { add: vi.fn(), remove: vi.fn() },
       addEventListener: vi.fn(),
     };
-    vi.stubGlobal('document', { getElementById: () => h.indicator, querySelector: () => null });
+    h.label = { hidden: true, dataset: {}, addEventListener: vi.fn() };
+    // By id, as the DOM does: the indicator and the out-of-date label beside it are separate elements.
+    vi.stubGlobal('document', { getElementById: (id: string) => byId(id), querySelector: () => null });
     initRemoteMutationHandler();
     clearSyncIndicator();
     h.indicator.classList.remove.mockClear();

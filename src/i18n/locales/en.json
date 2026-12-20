@@ -1109,7 +1109,53 @@
     "noTimeSet": "No time set",
     "showAll": "Show all",
     "hideEmpty": "Hide empty",
+    "lateness": {
+      "title": "Court timing",
+      "overviewIntro": "Each court through the day: one block per match at its planned time, coloured by how late it was called. Select a court for its line.",
+      "allCourts": "All courts",
+      "noPlan": "No planned times to compare against",
+      "nothingYet": "Nothing called yet",
+      "now": "now",
+      "onTimeLine": "on time",
+      "lineCaption": "Minutes between the planned time and the call; above the line is late. Dashed: due and not yet called.",
+      "behind_one": "running {{count}} min behind",
+      "behind_other": "running {{count}} min behind",
+      "ahead_one": "running {{count}} min ahead",
+      "ahead_other": "running {{count}} min ahead",
+      "onTimeNow": "on time",
+      "worst": "worst {{value}}",
+      "calledCount_one": "{{count}} called",
+      "calledCount_other": "{{count}} called",
+      "waitingCount_one": "{{count}} due and not yet called",
+      "waitingCount_other": "{{count}} due and not yet called",
+      "pointLate_one": "called {{count}} min late",
+      "pointLate_other": "called {{count}} min late",
+      "pointEarly_one": "called {{count}} min early",
+      "pointEarly_other": "called {{count}} min early",
+      "pointOnTime": "called on time",
+      "pointWaiting_one": "waiting {{count}} min",
+      "pointWaiting_other": "waiting {{count}} min",
+      "band": {
+        "early": "5+ min early",
+        "onTime": "on time",
+        "late": "5–14 min late",
+        "veryLate": "15+ min late",
+        "waiting": "due, not yet called"
+      },
+      "table": {
+        "planned": "Planned",
+        "match": "Match",
+        "status": "Call"
+      }
+    },
     "empty": "empty",
+    "showCourtsWithNew_one": "Show the court with a new match",
+    "showCourtsWithNew_other": "Show the {{count}} courts with new matches",
+    "newOnCourt_one": "+{{count}} new",
+    "newOnCourt_other": "+{{count}} new",
+    "newOnHiddenCourts_one": "{{count}} match added on a hidden court",
+    "newOnHiddenCourts_other": "{{count}} matches added on hidden courts",
+    "revealHiddenOnNew": "Show a hidden court when a match is added to it",
     "now": "Now",
     "sendMatchUp": "Send {{matchUp}} to court",
     "courtQueue": "Queue",
@@ -1182,6 +1228,7 @@
       "waiting": "Waiting",
       "tbd": "TBD",
       "bye": "BYE",
+      "byeReserved": "BYE — Court reserved",
       "winner": "winner"
     },
     "card": {
@@ -1384,6 +1431,17 @@
       "notAfter": "Days after {{date}} are not offered: {{matchUp}}, which this match feeds into, is scheduled {{when}}. Move or clear that match to schedule this one later.",
       "notBefore": "Days before {{date}} are not offered: {{matchUp}}, which feeds into this match, is scheduled {{when}}.",
       "linkedMatchUp": "a linked match"
+    },
+    "staleDrawSaveSkipped_one": "{{count}} scheduling change could not be saved — its draw was deleted by another user. Any remaining changes were saved.",
+    "staleDrawSaveSkipped_other": "{{count}} scheduling changes could not be saved — their draw was deleted by another user. Any remaining changes were saved.",
+    "drawRemovedRefreshing": "That match's draw was just removed by another change — refreshing",
+    "unsavedTitle": "Unsaved scheduling changes",
+    "discardBeforeLeaving_one": "Discard {{count}} scheduling change and leave?",
+    "discardBeforeLeaving_other": "Discard {{count}} scheduling changes and leave?",
+    "liveFeed": {
+      "outOfDate": "Live scores may be out of date.",
+      "lastUpdated": "Last updated {{time}}.",
+      "retry": "Retry"
     }
   },
   "penalties": {
@@ -1432,7 +1490,9 @@
     "send": "Send",
     "details": "Details",
     "validationDetails": "Validation details",
-    "remove": "Remove"
+    "remove": "Remove",
+    "dismiss": "Dismiss",
+    "returnToEvent": "Return to event"
   },
   "modals": {
     "chooseProvider": {
@@ -1511,7 +1571,8 @@
       "lightPalette": "Light mode theme",
       "darkPalette": "Dark mode theme",
       "font": "Font",
-      "dangerZone": "Danger Zone"
+      "dangerZone": "Danger Zone",
+      "useProviderDefault": "Use provider default"
     },
     "editTournamentName": {
       "title": "Edit Tournament Name",
@@ -2334,7 +2395,9 @@
     "practiceCapacity": "Practice capacity",
     "practiceUnlimited": "Unlimited",
     "practiceNoneAllocated": "None allocated",
-    "practiceClosed": "Closed"
+    "practiceClosed": "Closed",
+    "burstColorCompetitive": "Coloring: competitiveness — click for progression",
+    "burstColorProgression": "Coloring: progression — click for competitiveness"
   },
   "drawers": {
     "editTournament": {
@@ -2548,7 +2611,9 @@
     },
     "statusOutOfScope": "This status is unavailable for this match",
     "durableCommandNotStored": "Durable command could not be stored for this session",
-    "durableQueueFailed": "The change could not be queued durably; keep this page open"
+    "durableQueueFailed": "The change could not be queued durably; keep this page open",
+    "scheduleCleared_one": "Cleared {{count}} matchUp",
+    "scheduleCleared_other": "Cleared {{count}} matchUps"
   },
   "loginMenu": {
     "authorization": "Authorization",
@@ -3781,7 +3846,9 @@
     "noScheduled": "No scheduled matches to resolve on this day",
     "noConflicts": "No player conflicts to resolve on this day",
     "resolveConflicts": "Resolve player conflicts?",
-    "nowOccupied": "That court's Now slot is occupied"
+    "nowOccupied": "That court's Now slot is occupied",
+    "courtInPlay": "Live on one court at the same time",
+    "discardFailed": "The pending schedule could not be discarded. Please try again."
   },
   "welcome": {
     "events": "Create events, manage draws, and run tournaments from start to finish.",
@@ -4217,7 +4284,10 @@
     "updateFailed": "Remote update failed — please reload",
     "tournamentReplaced": "An administrator changed this tournament on the server — reloading",
     "refreshWaiting": "Newer changes are on the server. They load once your unsaved entry or pending change finishes",
-    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it"
+    "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it",
+    "outOfDate": "Out of date",
+    "outOfDateSince": "Out of date · updated {{time}}",
+    "outOfDateAction": "This copy is behind the server. Click to load the latest."
   },
   "mutationPrompts": {
     "modify": "Modify?",
@@ -4469,5 +4539,8 @@
     "emailFailed": "needs support review",
     "deliveryUnknown": "unconfirmed",
     "deliveryNotSent": "not sent"
+  },
+  "draw": {
+    "deletedByAnother": "The draw you were viewing was removed by another user."
   }
 }

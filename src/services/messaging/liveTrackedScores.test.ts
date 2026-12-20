@@ -4,6 +4,11 @@
  * mark/read, persistence, rehydration, per-tournament isolation, the
  * 24-hour TTL, and the completion-driven prune.
  */
+import {
+  __resetCrowdActivityIndex,
+  getTrustedCrowdScore,
+  setActiveCountsFromSnapshot,
+} from 'services/crowd/crowdActivityIndex';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetLiveTrackedScoresForTest,
@@ -42,6 +47,7 @@ beforeEach(() => {
   storage = new MemoryStorage();
   (globalThis as any).localStorage = storage;
   _resetLiveTrackedScoresForTest();
+  __resetCrowdActivityIndex();
 });
 
 afterEach(() => {
@@ -50,6 +56,30 @@ afterEach(() => {
 });
 
 describe('liveTrackedScores', () => {
+  it('routes a promoted crowd frame only to its active session and never persists a tracker badge', () => {
+    loadLiveTrackedScores(TOURNAMENT_A);
+    const score = { sets: [{ side1Score: 2, side2Score: 3 }] };
+    const frame = { source: 'crowd', tournamentId: TOURNAMENT_A, sessionId: 's1', crowdVersion: 2, score };
+    setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: {}, version: 1 }]);
+    recordLiveTrackedScore('m1', { ...frame, tournamentId: TOURNAMENT_B });
+    expect(getTrustedCrowdScore('m1')?.version).toBe(1);
+    recordLiveTrackedScore('m1', frame);
+    expect(getTrustedCrowdScore('m1')?.currentScore).toEqual(score);
+    expect(storage.getItem(STORAGE_KEY_A)).toBeNull();
+    setActiveCountsFromSnapshot([]);
+    recordLiveTrackedScore('m1', frame);
+    expect(isMatchUpLiveTracked('m1')).toBe(false);
+    expect(getTrustedCrowdScore('m1')).toBeUndefined();
+  });
+
+  it('keeps a tracker score intact when an older relay sends an unversioned crowd frame', () => {
+    loadLiveTrackedScores(TOURNAMENT_A);
+    const score = { sets: [{ side1Score: 1, side2Score: 0 }] };
+    recordLiveTrackedScore('m1', { source: 'tracker', score });
+    recordLiveTrackedScore('m1', { source: 'crowd', score: { sets: [{ side1Score: 6 }] } });
+    expect(getLiveTrackedScore('m1')?.score).toEqual(score);
+  });
+
   it('marks a matchUp and reports it as live-tracked', () => {
     loadLiveTrackedScores(TOURNAMENT_A);
     recordLiveTrackedScore('m1');
