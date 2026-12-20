@@ -1,5 +1,28 @@
 # Changelog
 
+## [9.7.0](https://github.com/CourtHive/TMX/compare/v9.6.4...v9.7.0) (2026-12-20)
+
+
+### Features
+
+* **schedule:** court timing overlay, how far ahead or behind each court ran ([#2296](https://github.com/CourtHive/TMX/issues/2296)) ([9dc5f92](https://github.com/CourtHive/TMX/commit/9dc5f920ef6ef8f478270c1bcc20369615966052))
+* **schedule:** flag a matchUp added to a hidden court ([#2295](https://github.com/CourtHive/TMX/issues/2295)) ([42475ce](https://github.com/CourtHive/TMX/commit/42475cee48291d1999faff149f4477dce74ba57a))
+* **schedule:** say so when two matchUps are live on one court ([#2280](https://github.com/CourtHive/TMX/issues/2280)) ([1cb5bfe](https://github.com/CourtHive/TMX/commit/1cb5bfe686f19c23f29b8498a4cd062b5f191356))
+* **staleness:** say "out of date" in words, and when the live feed is down ([#2298](https://github.com/CourtHive/TMX/issues/2298)) ([6261ed0](https://github.com/CourtHive/TMX/commit/6261ed01392264e377a9ea6405e425ce7ade9be1))
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.6.0 ([#2303](https://github.com/CourtHive/TMX/issues/2303)) ([e25a627](https://github.com/CourtHive/TMX/commit/e25a6276dc5714171d8b2be2b6bac6c1ed833cd8))
+* **deps:** update courthive-components to 8.5.2 ([#2301](https://github.com/CourtHive/TMX/issues/2301)) ([0d59d1d](https://github.com/CourtHive/TMX/commit/0d59d1d4b497b4c907f05c1948c83cf2e9af23c0))
+* **deps:** update courthive-components to 8.5.3 ([#2305](https://github.com/CourtHive/TMX/issues/2305)) ([c890945](https://github.com/CourtHive/TMX/commit/c8909452c6ae4930977ba31416863811f4ed2f8f))
+* **deps:** update pdf-factory to 2.0.4 ([#2306](https://github.com/CourtHive/TMX/issues/2306)) ([55fc262](https://github.com/CourtHive/TMX/commit/55fc2627157dc6d2796c6d5aca5fb218e232d8c5))
+* **i18n:** give twelve defaultValue-only strings real keys in en.json ([#2297](https://github.com/CourtHive/TMX/issues/2297)) ([2e124ce](https://github.com/CourtHive/TMX/commit/2e124ce423a47c42d030dbed47f70a66ba792571))
+* keep promoted crowd scores out of the tracker cache ([#2308](https://github.com/CourtHive/TMX/issues/2308)) ([15163d4](https://github.com/CourtHive/TMX/commit/15163d4cb44df533e7972943b3bb6302876488fb))
+* **schedule:** a second click on what opened a popover closes it ([#2307](https://github.com/CourtHive/TMX/issues/2307)) ([fa7d166](https://github.com/CourtHive/TMX/commit/fa7d1669f535bdce8df2aa2823bd246fe9692506))
+* **schedule:** exclude byes from lateness and label reserved courts ([#2302](https://github.com/CourtHive/TMX/issues/2302)) ([f73b564](https://github.com/CourtHive/TMX/commit/f73b5648459b8fc067c5d4f5db99a6e8eeba7d68))
+* **schedule:** the add-venue column is a header with no cells; the grid keeps its swipes ([#2300](https://github.com/CourtHive/TMX/issues/2300)) ([e05fe94](https://github.com/CourtHive/TMX/commit/e05fe9444dbd0d3d12f9b7bc96d7386f58c7ed18))
+
 ## [9.6.4](https://github.com/CourtHive/TMX/compare/v9.6.3...v9.6.4) (2026-12-18)
 
 
