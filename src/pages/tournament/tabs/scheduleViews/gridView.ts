@@ -31,6 +31,8 @@ import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledC
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
+import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
+import { isReclick } from 'components/popovers/popoverReclick';
 import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
@@ -62,7 +64,6 @@ import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
-import { tipster } from 'components/popovers/tipster';
 import { attachCatalogSend } from './catalogSend';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
@@ -1472,7 +1473,9 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   }
 
   scheduledFilterBtn.addEventListener('click', () => {
+    const reclick = isReclick(scheduledFilterTip);
     destroyScheduledFilterTip();
+    if (reclick) return;
     scheduledFilterTip = tippy(scheduledFilterBtn, {
       content: buildScheduledFilterPopover(),
       placement: currentCatalogPlacement === 'bottom' ? 'top-start' : PLACEMENT_BOTTOM_START,
@@ -3182,7 +3185,10 @@ function buildGridHeaders(params: {
 
   if (visibility) {
     corner.addEventListener('click', () => {
+      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
+      const reclick = isReclick(visibilityTip);
       destroyVisibilityTip();
+      if (reclick) return;
       const content = buildVisibilityPopover(visibility);
       // Opening the list is seeing it: the rows above still say what was added, and the corner stops flagging it.
       acknowledgeHiddenCourts(visibility.courtMatchUpIds);
@@ -3210,10 +3216,16 @@ function buildGridHeaders(params: {
     const th = document.createElement('div');
     th.style.cssText = stickyHeader + '; cursor: pointer;';
     th.title = courtName;
+    th.dataset.courtHeader = court.courtId;
     th.textContent = showCourtIdentifiers() ? courtName : '';
     if (disabledIds?.has(court.courtId)) decorateDisabledHeader(th, courtName);
     th.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
+      // A second click on the header closes its menu rather than opening it again.
+      if (isReclick(getTipster())) {
+        destroyTipster();
+        return;
+      }
       const visible = showCourtIdentifiers();
       const addremove = visible ? t('remove') : t('add');
       const courtInfo = { courtId: court.courtId, courtName };

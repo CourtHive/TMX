@@ -24,6 +24,7 @@ import { venueNowClock, venueToday } from 'functions/venueTimeFrame';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionNowMs } from 'services/clock/competitionClock';
 import { evaluateRest, formatDuration } from './inspectorRest';
+import { isReclick } from 'components/popovers/popoverReclick';
 import { destroyTipster } from 'components/popovers/tipster';
 import { competitionEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
@@ -315,10 +316,11 @@ function showCellInspector(matchUpId: string, scheduledDate: string, pills: HTML
 }
 
 function showPopover(target: HTMLElement, content: HTMLElement): void {
-  // Toggle off when the same target is clicked twice in a row.
-  const sameTarget = cellTip?.reference === target;
+  // A second click on the cell (or strip cell) that opened the popover closes it. Asked at the press, not
+  // here: an outside click leaves the hidden tip attached, so comparing anchors kept the next click shut.
+  const reclick = isReclick(cellTip);
   destroyCellTip();
-  if (sameTarget) return;
+  if (reclick) return;
   cellTip = tippy(target, {
     content,
     theme: 'light-border',
