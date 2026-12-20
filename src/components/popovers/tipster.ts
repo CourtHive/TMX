@@ -23,6 +23,10 @@ type TipsterParams = {
 class TipsterManager {
   private instance: Instance | undefined;
 
+  get current(): Instance | undefined {
+    return this.instance;
+  }
+
   destroy = (target?: any): void => {
     if (this.instance) {
       (this.instance as any)?.destroy(true);
@@ -111,3 +115,5 @@ const tipsterManager = new TipsterManager();
 
 export const tipster = tipsterManager.create;
 export const destroyTipster = tipsterManager.destroy;
+/** The open tipster menu, if any: for a handler that closes its menu on a second click (`isReclick`). */
+export const getTipster = (): Instance | undefined => tipsterManager.current;
