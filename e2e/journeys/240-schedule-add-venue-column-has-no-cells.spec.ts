@@ -8,6 +8,7 @@ import { TournamentPage } from '../pages/TournamentPage';
  *
  *  1. The placeholder columns hold no court, so nothing is drawn under their header: the grid's ground (the fixed
  *     layouts' gutters, classic's ruled lines) ends at the last court, in every layout.
+ *     The now strip above the grid is tinted the same way: under its spacer and the courts only.
  *  2. A swipe that reaches the grid's edge stops there: the grid's scroll containers contain overscroll on both
  *     axes, so a wheel past the edge moves no outer scroller.
  */
@@ -92,6 +93,22 @@ test.describe('Journey 240 — the add-venue column has no cells', () => {
       });
     }
   }
+
+  test('the now strip is tinted under the spacer and the courts only', async ({ page }) => {
+    await openGrid(page, 12, 'cards');
+    const m = await page.evaluate((grid) => {
+      const strip = document.querySelector('.spl-active-strip') as HTMLElement;
+      const ground = strip.querySelector(':scope > .spl-active-strip-ground') as HTMLElement;
+      const addVenue = document.querySelector(`${grid} [data-add-venue]`) as HTMLElement;
+      return {
+        stripBackground: getComputedStyle(strip).backgroundColor,
+        groundRight: ground.getBoundingClientRect().right,
+        addVenueLeft: addVenue.getBoundingClientRect().left,
+      };
+    }, GRID);
+    expect(m.stripBackground).toBe('rgba(0, 0, 0, 0)');
+    expect(m.groundRight).toBeLessThanOrEqual(m.addVenueLeft + 0.5);
+  });
 
   test('a wheel past the grid edge moves no outer scroller', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
