@@ -15,6 +15,7 @@
  *     long they have waited past it.
  *   - FOLLOWED_BY does not: it names an order, not a clock time. The factory clears the time when
  *     it writes one (`timeCommitment.ts`), so this only guards a record that carries both.
+ *   - A BYE may hold a court, but nobody is waiting to play.
  *   - Called, in progress or completed: not waiting, so not late.
  *
  * `minutesLate` and `scheduledTimeLate` are pure: the caller supplies the instant and the venue zone
@@ -32,7 +33,7 @@ import { t } from 'i18n';
 // constants and types
 import type { CardTimeLate } from 'courthive-components';
 
-const { IN_PROGRESS } = matchUpStatusConstants;
+const { BYE, IN_PROGRESS } = matchUpStatusConstants;
 const { FOLLOWED_BY } = factoryConstants.timeItemConstants;
 
 export const LATE_GRACE_MINUTES = 10;
@@ -41,6 +42,7 @@ const MS_PER_MINUTE = 60_000;
 /** The part of a matchUp lateness reads. Structural, so a hydrated matchUp satisfies it. */
 export interface LateSource {
   matchUpStatus?: string;
+  sides?: { bye?: boolean }[];
   schedule?: {
     scheduledDate?: string;
     scheduledTime?: string;
@@ -58,6 +60,7 @@ export function lateClock(): { now: Date; timeZone?: string } {
 export function minutesLate(matchUp: LateSource | undefined, now: Date, timeZone?: string): number | undefined {
   const { scheduledDate, scheduledTime, timeModifiers, calledAt } = matchUp?.schedule ?? {};
   if (!scheduledDate || !scheduledTime || calledAt) return undefined;
+  if (matchUp?.matchUpStatus?.toUpperCase() === BYE || matchUp?.sides?.some((side) => side?.bye)) return undefined;
   if (timeModifiers?.includes(FOLLOWED_BY)) return undefined;
   if (matchUp?.matchUpStatus === IN_PROGRESS || isCompletedStatus(matchUp?.matchUpStatus)) return undefined;
   const nowMs = now.getTime();

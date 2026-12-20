@@ -25,18 +25,28 @@ describe('schedule annotation labels', () => {
     expect(getScheduleCellConfig().timeModifierLabels).toEqual(labels);
   });
 
+  it('keeps the BYE side name distinct from the court reservation label', () => {
+    expect(getScheduleCellConfig('cards')).toMatchObject({
+      layoutLabels: { bye: 'BYE', byeReserved: 'BYE — Court reserved' },
+    });
+  });
+
   it('resolves a new locale at render time and falls back to English for an older locale bundle', async () => {
     i18next.addResourceBundle(
       'fr',
       'translation',
       {
-        schedule: { timeModifiers: { NOT_BEFORE: { label: 'Pas avant', short: 'Pas avant' } } },
+        schedule: {
+          cell: { byeReserved: 'Exempt — Court réservé' },
+          timeModifiers: { NOT_BEFORE: { label: 'Pas avant', short: 'Pas avant' } },
+        },
       },
       true,
       true,
     );
     await i18next.changeLanguage('fr');
     expect(getScheduleCellConfig().timeModifierLabels.NOT_BEFORE.short).toBe('Pas avant');
+    expect(getScheduleCellConfig('tiles')).toMatchObject({ layoutLabels: { byeReserved: 'Exempt — Court réservé' } });
     expect(getScheduleAnnotationLabels().TO_BE_ANNOUNCED.short).toBe('TBA');
     await i18next.changeLanguage('en');
     expect(getScheduleCellConfig().timeModifierLabels.NOT_BEFORE.short).toBe('NB');
