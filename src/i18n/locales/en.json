@@ -1228,6 +1228,7 @@
       "waiting": "Waiting",
       "tbd": "TBD",
       "bye": "BYE",
+      "byeReserved": "BYE — Court reserved",
       "winner": "winner"
     },
     "card": {

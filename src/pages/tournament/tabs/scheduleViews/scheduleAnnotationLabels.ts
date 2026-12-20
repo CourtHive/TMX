@@ -36,7 +36,7 @@ export function getScheduleAnnotationLabels() {
 
 /** The words the fixed cell layouts print. Rebuilt at render time, as the annotation labels are. */
 function getCellLayoutLabels(): ScheduleCellLayoutLabels {
-  return {
+  const labels = {
     final: t('schedule.cell.final'),
     retired: t('schedule.cell.retired'),
     defaulted: t('schedule.cell.defaulted'),
@@ -49,8 +49,10 @@ function getCellLayoutLabels(): ScheduleCellLayoutLabels {
     waiting: t('schedule.cell.waiting'),
     tbd: t('schedule.cell.tbd'),
     bye: t('schedule.cell.bye'),
+    byeReserved: t('schedule.cell.byeReserved'),
     winner: t('schedule.cell.winner'),
   };
+  return labels;
 }
 
 /** `layout` omitted is the classic cell: the Now strip and other fixed-height surfaces use it. */

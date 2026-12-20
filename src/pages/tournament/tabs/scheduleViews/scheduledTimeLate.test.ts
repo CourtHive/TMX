@@ -73,6 +73,14 @@ describe('scheduledTimeLate — what the card draws', () => {
     expect(scheduledTimeLate(waiting(), at('16:05'), ZONE)).toBeUndefined();
   });
 
+  it('never times a BYE, even when the court slot keeps its original time', () => {
+    const scheduled = waiting({ scheduledTime: '08:30' });
+    const now = at('09:54');
+    expect(scheduledTimeLate(scheduled, now, ZONE)?.label).toBe('+1h 24m');
+    expect(scheduledTimeLate({ ...scheduled, matchUpStatus: 'BYE' }, now, ZONE)).toBeUndefined();
+    expect(scheduledTimeLate({ ...scheduled, sides: [{}, { bye: true }] }, now, ZONE)).toBeUndefined();
+  });
+
   it('labels the elapsed time and says it in words', () => {
     expect(scheduledTimeLate(waiting(), at('16:25'), ZONE)).toEqual({
       label: '+25m',
