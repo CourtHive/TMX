@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.9.0](https://github.com/CourtHive/TMX/compare/v9.8.0...v9.9.0) (2026-12-21)
+
+
+### Features
+
+* **crowd:** follow provider scores in the open dialog without promotion ([#2323](https://github.com/CourtHive/TMX/issues/2323)) ([afad8eb](https://github.com/CourtHive/TMX/commit/afad8eb628f35cb09138f6c638bd421046d0f016))
+
 ## [9.8.0](https://github.com/CourtHive/TMX/compare/v9.7.0...v9.8.0) (2026-12-21)
 
 
