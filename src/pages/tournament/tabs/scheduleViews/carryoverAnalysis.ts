@@ -18,7 +18,7 @@ const CONCLUDED_STATUSES = new Set<string>([...factoryConstants.completedMatchUp
  * a match already on court yesterday: listed, never cleared by default, since clearing it is rarely what is meant.
  * INCOMPLETE (CA 2026-12-14): stopped part-way with a partial score, to be resumed — started, like a suspension.
  */
-const UNDER_WAY_STATUSES = new Set<string>(['IN_PROGRESS', 'SUSPENDED', 'INCOMPLETE', 'AWAITING_RESULT']);
+export const UNDER_WAY_STATUSES = new Set<string>(['IN_PROGRESS', 'SUSPENDED', 'INCOMPLETE', 'AWAITING_RESULT']);
 
 export type CarryoverItem = {
   matchUpId: string;

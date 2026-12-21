@@ -17,7 +17,8 @@ import { TournamentPage } from '../pages/TournamentPage';
 
 const DATE = todayLocal();
 const STRIP = '.spl-active-strip';
-const CLEAR_BTN = 'button:has(i.fa-eraser)';
+// The action bar's Clear menu, not the Scheduled tab's own eraser button.
+const CLEAR_BTN = 'button[data-clear-schedule="menu"]';
 
 interface Seed {
   tournamentId: string;

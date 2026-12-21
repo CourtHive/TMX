@@ -57,6 +57,7 @@ import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
 import { scheduleIssueMessage } from './scheduleIssueMessage';
+import { openClearListedUnplaced } from './clearScheduleActions';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -64,7 +65,9 @@ import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
+import { isOnGrid } from './clearScheduleScopes';
 import { attachCatalogSend } from './catalogSend';
+import './scheduledClear.css';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
 import { context } from 'services/context';
@@ -1209,7 +1212,25 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   scheduledFilterBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
 
+  // Clear the listed cards (CA 2026-12-20): at the end of a day the matchUps still dated today but never placed on a
+  // court go back to Unscheduled. It acts on what the search and filters list, so one event's leftovers can go alone.
+  const scheduledClearBtn = document.createElement('button');
+  scheduledClearBtn.type = 'button';
+  scheduledClearBtn.className = 'tmx-scheduled-clear-btn';
+  scheduledClearBtn.dataset.scheduledClear = 'true';
+  scheduledClearBtn.title = t('clearSchedule.listedTip');
+  scheduledClearBtn.setAttribute('aria-label', t('clearSchedule.listedTip'));
+  scheduledClearBtn.innerHTML = '<i class="fa-solid fa-eraser" aria-hidden="true"></i>';
+  scheduledClearBtn.addEventListener('click', () => {
+    if (bulkMode) {
+      scheduleToast({ message: t('clearSchedule.exitBulkMode'), intent: 'is-info' });
+      return;
+    }
+    openClearListedUnplaced({ scheduledDate: currentDate, listedIds: new Set(scheduledListedIds), onCleared: refresh });
+  });
+
   scheduledTitleRow.appendChild(scheduledTitle);
+  scheduledTitleRow.appendChild(scheduledClearBtn);
   scheduledTitleRow.appendChild(scheduledFilterBtn);
 
   const scheduledMeta = document.createElement('div');
@@ -1504,7 +1525,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   syncCatalogToolbar = () => {
     const bottom = currentCatalogPlacement === 'bottom';
     if (bottom) {
-      tools.append(catalogFilter, catalogToolbar, scheduledFilterBtn, scheduledToolbar);
+      tools.append(catalogFilter, catalogToolbar, scheduledClearBtn, scheduledFilterBtn, scheduledToolbar);
       // In the strip: after the group-by select, before the ◀ ▶ card navigation, in the active toolbar.
       const activeToolbar = sidebarTab === 'scheduled' ? scheduledToolbar : catalogToolbar;
       activeToolbar.insertBefore(collapseAll.element, activeToolbar.querySelector('.spl-catalog-scroll'));
@@ -1514,7 +1535,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
       catalogPanel.insertBefore(catalogToolbar, catalogPanel.querySelector('.sp-catalog'));
       catalogFilterHome.appendChild(catalogFilter);
       scheduledPanel.insertBefore(scheduledToolbar, scheduledCardsContainer);
-      scheduledFilterHome.appendChild(scheduledFilterBtn);
+      scheduledFilterHome.append(scheduledClearBtn, scheduledFilterBtn);
     }
     collapseAll.element.after(showInspector);
     const scheduled = sidebarTab === 'scheduled';
@@ -1522,6 +1543,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     catalogFilter.hidden = bottom && scheduled;
     scheduledToolbar.hidden = bottom && !scheduled;
     scheduledFilterBtn.hidden = bottom && !scheduled;
+    scheduledClearBtn.hidden = bottom && !scheduled;
   };
   catalogDock = layout.querySelector<HTMLElement>(':scope > [data-panel="catalog-region"]');
   holdDock();
@@ -1567,6 +1589,8 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   /** The matchUps behind the listed cards (after search and filters), by id, as last rendered. */
   let lateSources = new Map<string, any>();
   let scheduledListedCount = 0;
+  /** The ids of the listed cards (after search and filters), for the Clear button to act on. */
+  let scheduledListedIds = new Set<string>();
 
   /** Not in Plan mode: a plan's times are a projection, and nobody is waiting on a projection. */
   const lateFor = (matchUpId: string, now: Date, timeZone?: string) =>
@@ -1596,6 +1620,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     clearInterval(latenessTicker);
     latenessClockUnsubscribe();
   };
+
+  /** Nothing listed to act on, or a Plan scenario's projection, which a clear would not touch: no button. */
+  function syncScheduledClearButton(): void {
+    scheduledClearBtn.style.display = scheduledListedIds.size && !planContext ? '' : 'none';
+  }
 
   function updateScheduledPanel(): void {
     reconcileScheduledSelections();
@@ -1648,6 +1677,8 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     const listed = new Set(filtered.map((item) => item.matchUpId));
     lateSources = new Map(scheduled.filter((m: any) => listed.has(m.matchUpId)).map((m: any) => [m.matchUpId, m]));
     scheduledListedCount = filtered.length;
+    scheduledListedIds = listed;
+    syncScheduledClearButton();
     const { now, timeZone } = lateClock();
     paintScheduledMeta(now, timeZone);
     // Reset first: the two early returns below draw no groups, and the button must not offer to act on
@@ -4786,7 +4817,7 @@ function listScheduledOrphans(scheduledDate: string): any[] {
     if (m.schedule?.scheduledDate !== scheduledDate) return false;
     // Already on the grid — don't show. The grid places a matchUp by court AND order (the factory's
     // `courtGridRows`), so a court with no order is on no cell, and is listed here to be placed again.
-    if (m.schedule?.courtId && m.schedule?.courtOrder) return false;
+    if (isOnGrid(m.schedule)) return false;
     return true; // date match is sufficient — time is optional
   });
   filtered.sort((a: any, b: any) => {
