@@ -46,6 +46,7 @@ export interface CrowdScoringSession {
   version: number;
   createdAt: string;
   updatedAt: string;
+  scoreReceivedAt?: string;
   crowdScoredBy?: CrowdScorerAttribution;
 }
 

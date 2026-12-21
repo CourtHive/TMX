@@ -104,6 +104,7 @@ export function withLiveScore<T>(
     },
     liveTracked: true,
     liveChangedAt: live.changedAt,
+    lastReportedAt: live.lastReportedAt,
   };
 }
 
@@ -115,5 +116,10 @@ export function pickLiveScore(
   if (tracker?.score || !trustedCrowd) return tracker;
   const score = sanitizeLiveScore(trustedCrowd?.currentScore);
   if (!score) return tracker;
-  return { lastSeenAt: trustedCrowd.updatedAt ?? '', score, changedAt: trustedCrowd.changedAt };
+  return {
+    lastSeenAt: trustedCrowd.scoreReceivedAt ?? trustedCrowd.updatedAt ?? '',
+    lastReportedAt: trustedCrowd.lastReportedAt,
+    score,
+    changedAt: trustedCrowd.changedAt,
+  };
 }

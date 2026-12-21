@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __resetCrowdActivityIndex,
+  PROVIDER_QUIET_MS,
   getActiveSessionCount,
   getAllMatchUpsWithActivity,
   getTrustedCrowdScore,
@@ -122,6 +123,52 @@ describe('crowdActivityIndex — promoted sessions', () => {
 
     setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(2) }]);
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('dates a promoted provider score by receipt through promotion, replay and REST races', () => {
+    const old = new Date(Date.now() - PROVIDER_QUIET_MS).toISOString();
+    const recent = new Date().toISOString();
+    const row = {
+      matchUpId: 'm1',
+      sessionId: 's1',
+      trusted: true,
+      currentScore: score(3),
+      crowdScoredBy: { audience: 'provider-feed' },
+      scoreReceivedAt: old,
+      updatedAt: recent,
+      version: 1,
+    };
+    setActiveCountsFromSnapshot([row]);
+    const held = () => getTrustedCrowdScore('m1');
+    expect(held()?.lastReportedAt).toBe(old);
+    const listener = vi.fn();
+    subscribeCrowdActivity(listener);
+    updateTrustedCrowdScore('m1', 's1', 1, score(3), recent);
+    expect(held()?.lastReportedAt).toBe(old);
+    expect(listener).not.toHaveBeenCalled();
+    updateTrustedCrowdScore('m1', 's1', 2, score(3), recent);
+    setActiveCountsFromSnapshot([row]);
+    expect(held()?.lastReportedAt).toBeUndefined();
+    expect(held()?.scoreReceivedAt).toBe(recent);
+    expect(held()?.changedAt).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(1);
+    updateTrustedCrowdScore('m1', 's1', 3, score(4), old);
+    expect(held()?.lastReportedAt).toBe(old);
+    expect(held()?.changedAt).toBeUndefined();
+    setActiveCountsFromSnapshot([{ ...row, version: 4, currentScore: score(4), scoreReceivedAt: recent }]);
+    expect(held()?.lastReportedAt).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not infer age from trust metadata, malformed times or personal scorers', () => {
+    const old = new Date(Date.now() - PROVIDER_QUIET_MS).toISOString();
+    const row = { trusted: true, currentScore: score(2), updatedAt: old, crowdScoredBy: { audience: 'provider-feed' } };
+    setActiveCountsFromSnapshot([
+      { ...row, matchUpId: 'legacy' },
+      { ...row, matchUpId: 'bad', scoreReceivedAt: 'unknown' },
+      { ...row, matchUpId: 'person', scoreReceivedAt: old, crowdScoredBy: { audience: 'provider' } },
+    ]);
+    for (const id of ['legacy', 'bad', 'person']) expect(getTrustedCrowdScore(id)?.lastReportedAt).toBeUndefined();
   });
 
   it('orders pushed scores against polls and lets only a poll select or drop a feed', () => {

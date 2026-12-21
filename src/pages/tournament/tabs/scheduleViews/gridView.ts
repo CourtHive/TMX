@@ -384,7 +384,7 @@ import { createCollapseAllButton, everyGroupCollapsed, toggledCollapsedGroups } 
 import { registerScheduleMutationControl, resetScheduleMutationControl } from './scheduleMutationControl';
 import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from './gridSearchIndex';
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
-import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
+import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { highlightLiveChange } from 'services/messaging/liveScoreChange';
@@ -469,7 +469,8 @@ function scheduleDisplayCell(matchUp: any) {
 function createCrowdBadgeFor(matchUpId?: string): HTMLElement | undefined {
   const count = matchUpId && isLiveDay() ? getActiveSessionCount(matchUpId) : 0;
   if (!matchUpId || !count) return undefined;
-  return createCrowdBadge({ matchUpId, count, trusted: !!getTrustedCrowdScore(matchUpId) });
+  const trusted = getTrustedCrowdScore(matchUpId);
+  return createCrowdBadge({ matchUpId, count, trusted: !!trusted, lastReportedAt: trusted?.lastReportedAt });
 }
 
 /**
@@ -486,6 +487,10 @@ function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void
   if (isLive) highlightLiveChange(cellContent, display.liveChangedAt);
   const crowdBadge = createCrowdBadgeFor(matchUpId);
   if (!isLive && !crowdBadge) return;
+  if (display.lastReportedAt) {
+    const status = cellContent.querySelector<HTMLElement>('.spl-gc-status, .spl-grid-cell__status-badge--live');
+    if (status) markLastReported(status, display.lastReportedAt);
+  }
 
   // A fixed layout already says "Live" (its status word, and its fill); only the crowd badge is new
   // information, and it goes on the cell's bottom line.
@@ -501,7 +506,7 @@ function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void
     scoreLine.className = 'tmx-cell-activity';
     cellContent.appendChild(scoreLine);
   }
-  if (isLive) scoreLine.prepend(createLiveTag());
+  if (isLive) scoreLine.prepend(createLiveTag(display.lastReportedAt));
   if (crowdBadge) scoreLine.prepend(crowdBadge);
 }
 
@@ -604,6 +609,7 @@ export function renderGridView(
         const crowdBadge = createCrowdBadgeFor(matchUp.matchUpId);
         if (crowdBadge) cell.appendChild(crowdBadge);
         if (cellData.liveTracked) highlightLiveChange(cell, cellData.liveChangedAt);
+        if (cellData.lastReportedAt) cell.dataset.lastReportedAt = cellData.lastReportedAt;
         return cell;
       },
     },
@@ -2697,7 +2703,8 @@ function cellActivityKey(matchUpId: string | undefined, cellData: any): unknown 
   if (!matchUpId) return null;
   const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
   const count = isLiveDay() ? getActiveSessionCount(matchUpId) : 0;
-  return [isLive, count, count ? !!getTrustedCrowdScore(matchUpId) : false];
+  const trusted = count ? getTrustedCrowdScore(matchUpId) : undefined;
+  return [isLive, count, !!trusted, trusted?.lastReportedAt];
 }
 
 /** One court cell, from the data its signature describes. */
@@ -4033,6 +4040,10 @@ function refreshActiveStrip(date: string): void {
   // After the data: building it settles `latestCellLayout`, which the config is drawn for.
   stripCellConfig = getScheduleCellConfig(latestCellLayout, true);
   activeStrip?.setData(data);
+  for (const cell of activeStrip?.element.querySelectorAll<HTMLElement>('[data-last-reported-at]') ?? []) {
+    const pill = cell.closest('.spl-active-strip-cell')?.querySelector<HTMLElement>('.spl-active-strip-state-pill');
+    if (pill && cell.dataset.lastReportedAt) markLastReported(pill, cell.dataset.lastReportedAt);
+  }
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
   if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
   // "Now" only means something today: never auto-call on another date.

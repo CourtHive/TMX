@@ -57,6 +57,7 @@ export interface LiveScore {
 
 export interface LiveTrackedEntry {
   lastSeenAt: string;
+  lastReportedAt?: string;
   changedAt?: number;
   score?: LiveScore;
   matchUpStatus?: string;
@@ -181,7 +182,7 @@ export function recordLiveTrackedScore(matchUpId: string | undefined, frame?: an
   if (frame?.source === 'crowd') {
     const score = sanitizeLiveScore(frame.score);
     if (frame.tournamentId === activeTournamentId && score) {
-      updateTrustedCrowdScore(matchUpId, frame.sessionId, frame.crowdVersion, score);
+      updateTrustedCrowdScore(matchUpId, frame.sessionId, frame.crowdVersion, score, frame.scoreReceivedAt);
     }
     return;
   }

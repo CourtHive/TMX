@@ -733,6 +733,14 @@ body {
   background: var(--chc-container-success);
   color: var(--chc-on-success);
 }
+.tmx-live-tag.tmx-last-reported,
+.tmx-crowd-badge.tmx-last-reported,
+.spl-active-strip-state-pill.tmx-last-reported,
+.spl-gc-status.tmx-last-reported,
+.tmx-m abbr.tmx-last-reported {
+  background: var(--tmx-container-warning);
+  color: var(--chc-on-warning);
+}
 .tmx-crowd-badge:hover {
   filter: brightness(1.15);
 }

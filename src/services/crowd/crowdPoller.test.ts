@@ -220,10 +220,12 @@ describe('crowdPoller — auth refusal backoff', () => {
     expect(logs.filter((m) => m.includes(POLL_FAILED))).toHaveLength(2);
   });
 
-  it('an explicit runOnce still polls during a backoff', async () => {
+  it('honors auth backoff on automatic refreshes and permits an explicit refresh', async () => {
     fetchSessions.mockRejectedValue(refusal(401));
     const { poller } = harness();
     await flush();
+    await poller.runOnce({ automatic: true });
+    expect(fetchSessions).toHaveBeenCalledTimes(1);
     await poller.runOnce();
     expect(fetchSessions).toHaveBeenCalledTimes(2);
   });

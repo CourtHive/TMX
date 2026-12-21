@@ -45,7 +45,7 @@ export interface CrowdPoller {
   /** Disposer — call to stop the poll. Safe to call multiple times. */
   stop: () => void;
   /** Run one poll immediately; resolves with the active session count. */
-  runOnce: () => Promise<number>;
+  runOnce: (options?: { automatic: boolean }) => Promise<number>;
 }
 
 const FORTY_FIVE_SECONDS = 45_000;
@@ -62,7 +62,8 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
   let stopped = false;
   let generation = 0;
 
-  async function runOnce(): Promise<number> {
+  async function runOnce({ automatic = false } = {}): Promise<number> {
+    if (automatic && now() < resumeAt) return 0;
     if (stopped || !isCrowdScoringEnabled() || !hasRelayCredential()) return 0;
     const request = ++generation;
     try {
@@ -98,10 +99,7 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
 
   // The interval keeps its cadence; a tick inside an auth backoff is skipped. An explicit runOnce() (a view asking
   // for fresh counts) still polls, so a recovered session shows at once.
-  const handle = setTimer(() => {
-    if (now() < resumeAt) return;
-    void runOnce();
-  }, intervalMs);
+  const handle = setTimer(() => void runOnce({ automatic: true }), intervalMs);
 
   return {
     stop: () => {

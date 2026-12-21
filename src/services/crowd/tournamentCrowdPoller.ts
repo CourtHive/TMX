@@ -15,6 +15,7 @@
 import {
   getTrustedCrowdScore,
   hasTrustedSessions,
+  refreshProviderScoreAges,
   setActiveCountsFromSnapshot,
   subscribeCrowdActivity,
 } from './crowdActivityIndex';
@@ -31,7 +32,10 @@ export const TRUSTED_INTERVAL_MS = 10_000;
 function syncFastPoll(): void {
   const want = !!poller && hasTrustedSessions();
   if (want && !fastTimer) {
-    fastTimer = setInterval(() => void poller?.runOnce(), TRUSTED_INTERVAL_MS);
+    fastTimer = setInterval(() => {
+      refreshProviderScoreAges();
+      void poller?.runOnce({ automatic: true });
+    }, TRUSTED_INTERVAL_MS);
   } else if (!want && fastTimer) {
     clearInterval(fastTimer);
     fastTimer = undefined;
@@ -78,11 +82,16 @@ export function stopTournamentCrowdPoller(): void {
 // A new promoted feed can send its first frame before the normal discovery poll.
 // Coalesce a burst from multiple courts. Only an authenticated REST read can establish trust.
 export function discoverPromotedSession(tournamentId: string, matchUpId: string, sessionId: string): void {
-  if (!poller || pollerTournamentId !== tournamentId || !matchUpId || !sessionId || discovery) return;
-  if (getTrustedCrowdScore(matchUpId)?.sessionId === sessionId) return;
+  if (!matchUpId || !sessionId || getTrustedCrowdScore(matchUpId)?.sessionId === sessionId) return;
+  resyncTournamentCrowdActivity(tournamentId);
+}
+
+// Socket replay cannot tell us which promoted sessions disappeared while offline.
+export function resyncTournamentCrowdActivity(tournamentId: string): void {
+  if (!poller || pollerTournamentId !== tournamentId || discovery) return;
   discovery = setTimeout(() => {
     discovery = undefined;
-    void poller?.runOnce();
+    void poller?.runOnce({ automatic: true });
   }, 500);
 }
 

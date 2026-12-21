@@ -206,6 +206,45 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     ).toHaveCount(0);
   });
 
+  test('a quiet feed is recovered from the relay and a reconnect reconciles it without a new point', async ({
+    page,
+  }) => {
+    const seed = await seedScheduledMatchUp(page, { tournamentId: TOURNAMENT_ID, date: DATE, nextDate: NEXT_DATE });
+    await expect.poll(() => relay.subscribedTo()).toBe(TOURNAMENT_ID);
+    const session = {
+      ...ionSportSession(seed.matchUpId),
+      sessionId: 'late-join',
+      crowdScoredBy: { personId: null, displayName: 'Test Venue', audience: 'provider-feed', verified: false },
+      trusted: true,
+      updatedAt: new Date().toISOString(),
+      scoreReceivedAt: new Date(Date.now() - 16 * 60_000).toISOString(),
+    };
+    relay.sessions.push(session);
+    const tournamentPage = new TournamentPage(page);
+    await tournamentPage.navigateToMatchUps();
+    const row = page.locator('.tabulator-row', { has: page.locator('.tmx-crowd-badge--trusted') });
+    await expect(row.locator('.tmx-live-tag')).toHaveText('Last reported');
+    await expect(row.locator('.tmx-live-score')).toHaveText('3-2');
+
+    await page.goto(`/#/tournament/${TOURNAMENT_ID}/event/${seed.eventId}/draw/${seed.drawId}`);
+    const cell = page.locator(`.tmx-m[id="${seed.matchUpId}"]`);
+    await expect(cell.getByText('Earlier', { exact: true })).toHaveCount(2);
+    await expect(cell.getByText('LIVE', { exact: true })).toHaveCount(0);
+
+    const before = relay.connections();
+    relay.drop();
+    session.currentScore.sets[0].side1Score = 4;
+    session.version++;
+    session.scoreReceivedAt = new Date().toISOString();
+    await expect.poll(() => relay.connections()).toBeGreaterThan(before);
+    await expect(cell.getByText('LIVE', { exact: true })).toHaveCount(2, { timeout: 4000 });
+    await expect(cell.locator('.tmx-scr').first()).toContainText('4');
+    relay.drop();
+    session.status = 'cancelled-by-td-finalize';
+    await expect(cell.locator('.tmx-crowd-badge')).toHaveCount(0, { timeout: 5000 });
+    await expect(cell.getByText('LIVE', { exact: true })).toHaveCount(0);
+  });
+
   test('the scheduled clock and lateness disappear while a provider score is live and return on demotion', async ({
     page,
   }) => {
@@ -215,6 +254,7 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     const session = {
       ...ionSportSession(seed.matchUpId),
       sessionId: 'schedule-feed',
+      scoreReceivedAt: new Date(new Date(DATE + 'T10:00:00').getTime() - 16 * 60_000).toISOString(),
       crowdScoredBy: { personId: null, displayName: 'Test Venue', audience: 'provider-feed', verified: false },
     };
     relay.sessions.push(session);
@@ -231,6 +271,24 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     await toggleTrust('Promote');
     await expect(card).toHaveAttribute('data-state', 'live');
     await expect(card.locator('.spl-gc-time, .spl-gc-late, [data-late]')).toHaveCount(0);
+    await expect(card.locator('.spl-gc-status')).toHaveText('Earlier');
+    const strip = page.locator('.spl-active-strip-cell', {
+      has: page.locator(`.spl-grid-cell[data-matchup-id="${seed.matchUpId}"]`),
+    });
+    await expect(strip.locator('.spl-active-strip-state-pill')).toHaveText('Earlier');
+    session.version++;
+    session.scoreReceivedAt = new Date(DATE + 'T10:00:00').toISOString();
+    relay.sendScore({
+      matchUpId: seed.matchUpId,
+      tournamentId: TOURNAMENT_ID,
+      source: 'crowd',
+      sessionId: session.sessionId,
+      crowdVersion: session.version,
+      score: session.currentScore,
+      scoreReceivedAt: session.scoreReceivedAt,
+    });
+    await expect(card.locator('.spl-gc-status')).toHaveText('Live');
+    await expect(strip.locator('.spl-active-strip-state-pill')).toHaveText('LIVE');
     await toggleTrust('Demote');
     await expect(card.locator('.spl-gc-time')).toContainText('07:45');
     await expect(card.locator('.spl-gc-late')).toBeVisible();

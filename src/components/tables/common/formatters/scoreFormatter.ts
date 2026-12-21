@@ -30,7 +30,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     const score = document.createElement('span');
     score.className = 'tmx-live-score';
     score.textContent = liveScore;
-    content.append(createLiveTag(), score);
+    content.append(createLiveTag(live?.lastReportedAt), score);
     score.title = liveScore;
     highlightLiveChange(score, live?.changedAt);
   } else if (statusLabel) {
@@ -47,6 +47,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
         matchUpId,
         count: crowdCount,
         trusted: !!trustedCrowd,
+        lastReportedAt: trustedCrowd?.lastReportedAt,
         matchUpLabel: data.matchUp?.roundName,
       }),
     );
