@@ -1226,7 +1226,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   scheduledClearBtn.className = 'tmx-scheduled-clear-btn';
   scheduledClearBtn.dataset.scheduledClear = 'true';
   scheduledClearBtn.title = t('clearSchedule.listedTip');
-  scheduledClearBtn.setAttribute('aria-label', t('clearSchedule.listedTip'));
+  scheduledClearBtn.setAttribute(ARIA_LABEL, t('clearSchedule.listedTip'));
   scheduledClearBtn.innerHTML = '<i class="fa-solid fa-eraser" aria-hidden="true"></i>';
   scheduledClearBtn.addEventListener('click', () => {
     if (bulkMode) {
@@ -3038,7 +3038,7 @@ function buildVisibilityPopover({
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.dataset.courtVisibilityClose = 'true';
-  closeBtn.setAttribute('aria-label', t('common.close'));
+  closeBtn.setAttribute(ARIA_LABEL, t('common.close'));
   closeBtn.title = t('common.close');
   closeBtn.textContent = '\u00D7';
   closeBtn.style.cssText =
