@@ -707,6 +707,7 @@ function buildClearButton(bulkMode: boolean, onClearSchedule: (target: HTMLEleme
     ALIGN_ITEMS_CENTER,
     'gap: 6px',
   ].join('; ');
+  btn.dataset.clearSchedule = 'menu';
   btn.disabled = bulkMode;
   btn.title = bulkMode ? 'Exit bulk mode to use Clear actions' : 'Clear schedule data';
   btn.innerHTML =

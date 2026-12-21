@@ -57,6 +57,7 @@ import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
 import { buildCatalogReorderMethods } from './catalogReorder';
 import { scheduleIssueMessage } from './scheduleIssueMessage';
+import { openClearListedUnplaced } from './clearScheduleActions';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
@@ -64,7 +65,9 @@ import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
+import { isOnGrid } from './clearScheduleScopes';
 import { attachCatalogSend } from './catalogSend';
+import './scheduledClear.css';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
 import { context } from 'services/context';
@@ -319,6 +322,13 @@ let actionBar: HTMLElement | null = null;
 let actionBarContainer: HTMLElement | null = null;
 let gridRootElement: HTMLElement | null = null;
 let visibilityTip: Instance | null = null;
+/**
+ * Opens the court list on this render's corner. A change in the list re-renders the grid, which rebuilds the corner
+ * the popover hangs from, so the change reopens the list here, on the new corner and from the new state: the
+ * operator may want several changes in one visit (CA 2026-12-20). It closes on its ×, a second click on the corner,
+ * or a click outside.
+ */
+let openVisibilityTip: (() => void) | null = null;
 // Late-bound refresh closure for the active grid render. Exposed via refreshGridView()
 // so remote mutations (other clients editing the tournament) can update cells in place.
 let currentRefresh: (() => void) | null = null;
@@ -1209,7 +1219,25 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   scheduledFilterBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
 
+  // Clear the listed cards (CA 2026-12-20): at the end of a day the matchUps still dated today but never placed on a
+  // court go back to Unscheduled. It acts on what the search and filters list, so one event's leftovers can go alone.
+  const scheduledClearBtn = document.createElement('button');
+  scheduledClearBtn.type = 'button';
+  scheduledClearBtn.className = 'tmx-scheduled-clear-btn';
+  scheduledClearBtn.dataset.scheduledClear = 'true';
+  scheduledClearBtn.title = t('clearSchedule.listedTip');
+  scheduledClearBtn.setAttribute(ARIA_LABEL, t('clearSchedule.listedTip'));
+  scheduledClearBtn.innerHTML = '<i class="fa-solid fa-eraser" aria-hidden="true"></i>';
+  scheduledClearBtn.addEventListener('click', () => {
+    if (bulkMode) {
+      scheduleToast({ message: t('clearSchedule.exitBulkMode'), intent: 'is-info' });
+      return;
+    }
+    openClearListedUnplaced({ scheduledDate: currentDate, listedIds: new Set(scheduledListedIds), onCleared: refresh });
+  });
+
   scheduledTitleRow.appendChild(scheduledTitle);
+  scheduledTitleRow.appendChild(scheduledClearBtn);
   scheduledTitleRow.appendChild(scheduledFilterBtn);
 
   const scheduledMeta = document.createElement('div');
@@ -1504,7 +1532,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   syncCatalogToolbar = () => {
     const bottom = currentCatalogPlacement === 'bottom';
     if (bottom) {
-      tools.append(catalogFilter, catalogToolbar, scheduledFilterBtn, scheduledToolbar);
+      tools.append(catalogFilter, catalogToolbar, scheduledClearBtn, scheduledFilterBtn, scheduledToolbar);
       // In the strip: after the group-by select, before the ◀ ▶ card navigation, in the active toolbar.
       const activeToolbar = sidebarTab === 'scheduled' ? scheduledToolbar : catalogToolbar;
       activeToolbar.insertBefore(collapseAll.element, activeToolbar.querySelector('.spl-catalog-scroll'));
@@ -1514,7 +1542,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
       catalogPanel.insertBefore(catalogToolbar, catalogPanel.querySelector('.sp-catalog'));
       catalogFilterHome.appendChild(catalogFilter);
       scheduledPanel.insertBefore(scheduledToolbar, scheduledCardsContainer);
-      scheduledFilterHome.appendChild(scheduledFilterBtn);
+      scheduledFilterHome.append(scheduledClearBtn, scheduledFilterBtn);
     }
     collapseAll.element.after(showInspector);
     const scheduled = sidebarTab === 'scheduled';
@@ -1522,6 +1550,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     catalogFilter.hidden = bottom && scheduled;
     scheduledToolbar.hidden = bottom && !scheduled;
     scheduledFilterBtn.hidden = bottom && !scheduled;
+    scheduledClearBtn.hidden = bottom && !scheduled;
   };
   catalogDock = layout.querySelector<HTMLElement>(':scope > [data-panel="catalog-region"]');
   holdDock();
@@ -1567,6 +1596,8 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   /** The matchUps behind the listed cards (after search and filters), by id, as last rendered. */
   let lateSources = new Map<string, any>();
   let scheduledListedCount = 0;
+  /** The ids of the listed cards (after search and filters), for the Clear button to act on. */
+  let scheduledListedIds = new Set<string>();
 
   /** Not in Plan mode: a plan's times are a projection, and nobody is waiting on a projection. */
   const lateFor = (matchUpId: string, now: Date, timeZone?: string) =>
@@ -1596,6 +1627,11 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     clearInterval(latenessTicker);
     latenessClockUnsubscribe();
   };
+
+  /** Nothing listed to act on, or a Plan scenario's projection, which a clear would not touch: no button. */
+  function syncScheduledClearButton(): void {
+    scheduledClearBtn.style.display = scheduledListedIds.size && !planContext ? '' : 'none';
+  }
 
   function updateScheduledPanel(): void {
     reconcileScheduledSelections();
@@ -1648,6 +1684,8 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     const listed = new Set(filtered.map((item) => item.matchUpId));
     lateSources = new Map(scheduled.filter((m: any) => listed.has(m.matchUpId)).map((m: any) => [m.matchUpId, m]));
     scheduledListedCount = filtered.length;
+    scheduledListedIds = listed;
+    syncScheduledClearButton();
     const { now, timeZone } = lateClock();
     paintScheduledMeta(now, timeZone);
     // Reset first: the two early returns below draw no groups, and the button must not offer to act on
@@ -2989,12 +3027,24 @@ function buildVisibilityPopover({
 }: CourtVisibility): HTMLElement {
   const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
+  pop.dataset.courtVisibilityList = 'true';
   pop.style.cssText =
     'padding: 10px; min-width: 220px; max-width: 300px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;';
 
-  // quick actions
+  // quick actions, with the list's close button at the right: a change keeps the list open, so it needs one
   const actions = document.createElement('div');
-  actions.style.cssText = DISPLAY_FLEX + '; gap: 6px; margin-bottom: 8px;';
+  actions.style.cssText = DISPLAY_FLEX + '; align-items: center; gap: 6px; margin-bottom: 8px;';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.dataset.courtVisibilityClose = 'true';
+  closeBtn.setAttribute(ARIA_LABEL, t('common.close'));
+  closeBtn.title = t('common.close');
+  closeBtn.textContent = '\u00D7';
+  closeBtn.style.cssText =
+    'margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1;' +
+    ' padding: 0 2px; color: var(--sp-muted, var(--tmx-muted));';
+  closeBtn.addEventListener('click', destroyVisibilityTip);
 
   const showAllBtn = document.createElement('button');
   showAllBtn.className = POPOVER_BUTTON_CLASS;
@@ -3002,7 +3052,6 @@ function buildVisibilityPopover({
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
     showAllCourts();
-    destroyVisibilityTip();
     onVisibilityChanged();
   });
 
@@ -3014,12 +3063,12 @@ function buildVisibilityPopover({
     for (const court of allCourtsData) {
       if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
-    destroyVisibilityTip();
     onVisibilityChanged();
   });
 
   actions.appendChild(showAllBtn);
   actions.appendChild(hideEmptyBtn);
+  actions.appendChild(closeBtn);
   pop.appendChild(actions);
 
   if (newOnHidden.size) {
@@ -3032,7 +3081,6 @@ function buildVisibilityPopover({
     showNewBtn.textContent = t('schedule.showCourtsWithNew', { count: newOnHidden.size });
     showNewBtn.addEventListener('click', () => {
       for (const courtId of newOnHidden.keys()) showCourt(courtId);
-      destroyVisibilityTip();
       onVisibilityChanged();
     });
     pop.appendChild(showNewBtn);
@@ -3069,6 +3117,7 @@ function buildVisibilityPopover({
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = !isHidden;
+      checkbox.dataset.visibilityCourt = court.courtId;
       checkbox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) {
@@ -3076,7 +3125,6 @@ function buildVisibilityPopover({
         } else {
           hideCourt(court.courtId, courtMatchUpIds.get(court.courtId));
         }
-        destroyVisibilityTip();
         onVisibilityChanged();
       });
 
@@ -3183,12 +3231,10 @@ function buildGridHeaders(params: {
     }
   }
 
+  openVisibilityTip = null;
   if (visibility) {
-    corner.addEventListener('click', () => {
-      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
-      const reclick = isReclick(visibilityTip);
+    const open = () => {
       destroyVisibilityTip();
-      if (reclick) return;
       const content = buildVisibilityPopover(visibility);
       // Opening the list is seeing it: the rows above still say what was added, and the corner stops flagging it.
       acknowledgeHiddenCourts(visibility.courtMatchUpIds);
@@ -3203,6 +3249,15 @@ function buildGridHeaders(params: {
         appendTo: () => document.body,
       });
       visibilityTip.show();
+    };
+    openVisibilityTip = open;
+    corner.addEventListener('click', () => {
+      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
+      if (isReclick(visibilityTip)) {
+        destroyVisibilityTip();
+        return;
+      }
+      open();
     });
   }
 
@@ -3451,10 +3506,20 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
     const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
+    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`).
     const onVisibilityChanged = () => {
+      // The reopened list is new elements: put the focus back on the court the operator was on.
+      const focusedCourt = (document.activeElement as HTMLElement | null)?.dataset?.visibilityCourt;
       destroyVisibilityTip();
       render(date);
       refreshActiveStrip(date);
+      openVisibilityTip?.();
+      if (focusedCourt)
+        document
+          .querySelector<HTMLElement>(
+            `[data-court-visibility-list] [data-visibility-court="${CSS.escape(focusedCourt)}"]`,
+          )
+          ?.focus();
     };
     // The corner, court headers and placeholder headers: rebuilt on every render, cheap, and their handlers close
     // over this render's courts. Built off-grid, then placed.
@@ -4786,7 +4851,7 @@ function listScheduledOrphans(scheduledDate: string): any[] {
     if (m.schedule?.scheduledDate !== scheduledDate) return false;
     // Already on the grid — don't show. The grid places a matchUp by court AND order (the factory's
     // `courtGridRows`), so a court with no order is on no cell, and is listed here to be placed again.
-    if (m.schedule?.courtId && m.schedule?.courtOrder) return false;
+    if (isOnGrid(m.schedule)) return false;
     return true; // date match is sufficient — time is optional
   });
   filtered.sort((a: any, b: any) => {

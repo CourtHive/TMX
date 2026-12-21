@@ -1,14 +1,20 @@
 /**
  * Clear Schedule actions for the Schedule2 grid view.
  *
- * Three options, all scoped to courts visible in gridView (hiddenCourtIds is
- * the operator's "operational scope" — see visibilityState.ts):
+ * Five options, scoped to courts visible in gridView (hiddenCourtIds is the
+ * operator's "operational scope" — see visibilityState.ts). What each clears is
+ * `clearScheduleScopes.ts`:
  *
- *   1. Clear this day (keep completed)       — active date, exclude COMPLETED
- *   2. Clear this day (including completed)  — active date, include all
- *   3. Clear all schedule data               — every date, include all
+ *   1. Clear this day's unplaced              — the Scheduled tab's list, not started
+ *   2. Clear this day's unplayed              — not started, on a court or not
+ *   3. Clear this day (keep completed)        — active date, exclude COMPLETED
+ *   4. Clear this day (including completed)   — active date, include all
+ *   5. Clear all schedule data                — every date, include all
  *
- * All three use bulkScheduleMatchUps with empty schedule values + removePriorValues
+ * The Scheduled tab's own Clear button (`openClearListedUnplaced`) is option 1
+ * narrowed to the cards its search and filters list.
+ *
+ * All use bulkScheduleMatchUps with empty schedule values + removePriorValues
  * (mirrors the original Schedule page's clearSchedule.ts).
  *
  * When matchUps on hidden courts fall within scope, the confirmation surfaces
@@ -20,6 +26,7 @@ import { isScheduleLocked } from './scheduleLocks';
 import { competitionEngine } from 'services/factory/engine';
 import { isCompletedStatus } from 'courthive-components';
 import { tipster } from 'components/popovers/tipster';
+import { CLEAR_SCOPE, clearScopeBuckets, narrowToListed } from './clearScheduleScopes';
 import { hiddenCourtIds, showAllCourts } from './visibilityState';
 import { scheduleToast } from './scheduleToast';
 
@@ -27,8 +34,11 @@ import { BULK_SCHEDULE_MATCHUPS } from 'constants/mutationConstants';
 import { BOTTOM } from 'constants/tmxConstants';
 import { t } from 'i18n';
 
-const SCOPE = { DAY_PENDING: 'day-pending', DAY_ALL: 'day-all', ALL: 'all' } as const;
-type Scope = (typeof SCOPE)[keyof typeof SCOPE];
+import type { ClearBucket, ClearScope } from './clearScheduleScopes';
+
+type Scope = ClearScope;
+type Bucket = ClearBucket;
+const SCOPE = CLEAR_SCOPE;
 
 type OpenClearMenuParams = {
   target: HTMLElement;
@@ -36,49 +46,21 @@ type OpenClearMenuParams = {
   onCleared?: () => void;
 };
 
-type Bucket = {
-  visible: any[];
-  hidden: any[];
-  /** In scope and on a visible court, but pinned — the engine will skip these. */
-  locked: any[];
-};
-
 /**
- * Build the three buckets used by both menu (counts) and confirm (execution).
- * "Hidden" = matchUps that fall in the date/status scope but sit on a hidden
- * court — those are *excluded* from the clear and surfaced as a warning so
- * the operator can broaden scope before proceeding.
+ * The buckets used by both the menu (counts) and the confirm (execution).
+ * "Hidden" = matchUps in scope that sit on a hidden court: they are *excluded*
+ * from the clear and surfaced as a warning so the operator can broaden scope.
  */
 function buildBuckets(scheduledDate: string): Record<Scope, Bucket> {
   const result = competitionEngine.competitionScheduleMatchUps({ courtCompletedMatchUps: true });
   const matchUps: any[] = (result?.dateMatchUps ?? []).concat(result?.completedMatchUps ?? []);
-
-  const isScheduled = ({ schedule }: any) =>
-    !!(schedule?.scheduledDate || schedule?.scheduledTime || schedule?.courtId || schedule?.courtOrder);
-
-  const scheduled = matchUps.filter(isScheduled);
-
-  const onHiddenCourt = (m: any) => !!m.schedule?.courtId && hiddenCourtIds.has(m.schedule.courtId);
-  const isOnDate = (m: any) => m.schedule?.scheduledDate === scheduledDate;
-  const isPending = (m: any) => !isCompletedStatus(m.matchUpStatus) && !m.winningSide;
-
-  const split = (filter: (m: any) => boolean): Bucket => {
-    const inScope = scheduled.filter(filter);
-    const onVisibleCourt = inScope.filter((m) => !onHiddenCourt(m));
-    return {
-      // Locked matchUps are excluded from `visible` because the engine skips
-      // them: counting them would promise "will clear 12" and then clear 9.
-      visible: onVisibleCourt.filter((m) => !isScheduleLocked(m)),
-      locked: onVisibleCourt.filter(isScheduleLocked),
-      hidden: inScope.filter(onHiddenCourt),
-    };
-  };
-
-  return {
-    [SCOPE.DAY_PENDING]: split((m) => isOnDate(m) && isPending(m)),
-    [SCOPE.DAY_ALL]: split(isOnDate),
-    [SCOPE.ALL]: split(() => true),
-  };
+  return clearScopeBuckets({
+    matchUps,
+    scheduledDate,
+    isHiddenCourt: (courtId) => hiddenCourtIds.has(courtId),
+    isLocked: isScheduleLocked,
+    isCompleted: isCompletedStatus,
+  });
 }
 
 const CLEAR_SCHEDULE: any = {
@@ -166,9 +148,34 @@ function buildConfirmContent(bucket: Bucket, summary: string, onShowAllCourts: (
   return wrap;
 }
 
-function summaryFor(scope: Scope, bucket: Bucket, scheduledDate: string): { title: string; summary: string } {
+function summaryFor(
+  scope: Scope,
+  bucket: Bucket,
+  scheduledDate: string,
+  listed?: Set<string>,
+): { title: string; summary: string } {
   const n = bucket.visible.length;
+  if (listed) {
+    // The listed cards the clear leaves alone: completed or under way. Locked ones have their own note.
+    const lockedIds = new Set(bucket.locked.map((m) => m.matchUpId));
+    const kept = listed.size - n - lockedIds.size;
+    const summary = t('clearSchedule.listedSummary', { count: n, date: scheduledDate });
+    return {
+      title: t('clearSchedule.listedTitle'),
+      summary: kept > 0 ? `${summary} ${t('clearSchedule.listedKept', { count: kept })}` : summary,
+    };
+  }
   switch (scope) {
+    case SCOPE.DAY_UNPLACED:
+      return {
+        title: t('clearSchedule.dayUnplaced'),
+        summary: t('clearSchedule.dayUnplacedSummary', { count: n, date: scheduledDate }),
+      };
+    case SCOPE.DAY_UNPLAYED:
+      return {
+        title: t('clearSchedule.dayUnplayed'),
+        summary: t('clearSchedule.dayUnplayedSummary', { count: n, date: scheduledDate }),
+      };
     case SCOPE.DAY_PENDING:
       return {
         title: t('clearSchedule.dayKeepCompleted'),
@@ -189,31 +196,51 @@ function summaryFor(scope: Scope, bucket: Bucket, scheduledDate: string): { titl
   }
 }
 
-function openConfirm(scope: Scope, scheduledDate: string, params: OpenClearMenuParams): void {
+/** Only the two "including completed" scopes clear a completed matchUp's schedule. */
+const CLEARS_COMPLETED = new Set<Scope>([SCOPE.DAY_ALL, SCOPE.ALL]);
+
+/**
+ * `listed`: the ids of the cards a list shows. The scope is narrowed to them, so a clear from the Scheduled tab
+ * touches only what its search and filters leave on screen.
+ */
+function openConfirm(scope: Scope, scheduledDate: string, onCleared?: () => void, listed?: Set<string>): void {
   const buckets = buildBuckets(scheduledDate);
-  const bucket = buckets[scope];
+  const bucket = listed ? narrowToListed(buckets[scope], listed) : buckets[scope];
   if (!bucket.visible.length) {
     scheduleToast({ message: t('clearSchedule.nothingInScope'), intent: 'is-info' });
     return;
   }
 
-  const { title, summary } = summaryFor(scope, bucket, scheduledDate);
+  const { title, summary } = summaryFor(scope, bucket, scheduledDate, listed);
   const okIntent = scope === SCOPE.ALL ? 'is-danger' : 'is-warning';
 
   const reopen = () => {
     closeModal();
     showAllCourts();
     // Defer one tick so the previous modal teardown completes before reopening.
-    setTimeout(() => openConfirm(scope, scheduledDate, params), 0);
+    setTimeout(() => openConfirm(scope, scheduledDate, onCleared, listed), 0);
   };
 
   confirmModal({
     title,
     query: buildConfirmContent(bucket, summary, reopen),
     okIntent,
-    okAction: () => executeClear(bucket.visible, scope !== SCOPE.DAY_PENDING, params.onCleared),
+    okAction: () => executeClear(bucket.visible, CLEARS_COMPLETED.has(scope), onCleared),
     cancelAction: undefined,
   });
+}
+
+/**
+ * The Scheduled tab's Clear button: its listed cards that have not started go back to Unscheduled. Completed and
+ * under-way cards stay, as in the menu's "unplaced" option.
+ */
+export function openClearListedUnplaced(params: {
+  scheduledDate: string;
+  listedIds: Set<string>;
+  onCleared?: () => void;
+}): void {
+  const { scheduledDate, listedIds, onCleared } = params;
+  openConfirm(SCOPE.DAY_UNPLACED, scheduledDate, onCleared, listedIds);
 }
 
 export function openClearScheduleMenu(params: OpenClearMenuParams): void {
@@ -225,22 +252,17 @@ export function openClearScheduleMenu(params: OpenClearMenuParams): void {
     return `${text}${suffix}`;
   };
 
+  const option = (scope: Scope, label: string) => ({
+    disabled: !buckets[scope].visible.length,
+    option: labelWithCount(label, buckets[scope].visible.length),
+    onClick: () => openConfirm(scope, scheduledDate, params.onCleared),
+  });
   const options = [
-    {
-      disabled: !buckets[SCOPE.DAY_PENDING].visible.length,
-      option: labelWithCount('Clear this day (keep completed)', buckets[SCOPE.DAY_PENDING].visible.length),
-      onClick: () => openConfirm(SCOPE.DAY_PENDING, scheduledDate, params),
-    },
-    {
-      disabled: !buckets[SCOPE.DAY_ALL].visible.length,
-      option: labelWithCount('Clear this day (including completed)', buckets[SCOPE.DAY_ALL].visible.length),
-      onClick: () => openConfirm(SCOPE.DAY_ALL, scheduledDate, params),
-    },
-    {
-      disabled: !buckets[SCOPE.ALL].visible.length,
-      option: labelWithCount('Clear all schedule data', buckets[SCOPE.ALL].visible.length),
-      onClick: () => openConfirm(SCOPE.ALL, scheduledDate, params),
-    },
+    option(SCOPE.DAY_UNPLACED, t('clearSchedule.dayUnplaced')),
+    option(SCOPE.DAY_UNPLAYED, t('clearSchedule.dayUnplayed')),
+    option(SCOPE.DAY_PENDING, t('clearSchedule.dayKeepCompleted')),
+    option(SCOPE.DAY_ALL, t('clearSchedule.dayIncludingCompleted')),
+    option(SCOPE.ALL, t('clearSchedule.allData')),
   ];
 
   if (!options.filter((o) => !o.disabled).length) {
