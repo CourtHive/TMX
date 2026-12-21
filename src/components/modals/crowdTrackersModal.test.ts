@@ -5,6 +5,7 @@
  */
 
 import type { CrowdScoringSession } from 'services/crowd/scoreRelayClient';
+import { isTrustedScorer } from 'services/crowd/classifyScorer';
 import { describe, expect, it } from 'vitest';
 import {
   buildSecondaryLine,
@@ -68,6 +69,19 @@ function official(personId: string, name = 'Olive Official') {
 }
 
 describe('crowdTrackersModalLogic — resolveSessionScorer', () => {
+  it('shows the current provider score for promotion without granting official acceptance', () => {
+    const session = makeSession({
+      crowdScoredBy: { personId: null, displayName: 'Venue', audience: 'provider-feed', verified: false },
+      currentScore: { sets: [{ side1Score: 4, side2Score: 2 }], pointDisplay: ['30', '15'] },
+      version: 6,
+    });
+    const info = resolveSessionScorer(session, [official('person-1')]);
+    expect(info).toMatchObject({ classification: 'provider', verified: false, nominatable: true });
+    expect(scorerBadgeLabel(info.classification)).toBe('PROVIDER FEED');
+    expect(isTrustedScorer(info.classification)).toBe(false);
+    expect(buildSecondaryLine(session, () => '09:22')).toBe('4–2 · 30–15 · v6 · 09:22');
+  });
+
   it('classifies an official-participant scorer as official and nominatable', () => {
     const session = makeSession({
       crowdScoredBy: { personId: 'person-1', displayName: 'O', audience: 'hiveid', verified: false },

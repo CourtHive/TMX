@@ -32,7 +32,7 @@ const CANONICAL_PERSON = 'CANONICAL_PERSON';
 const OFFICIAL_ROLE = 'OFFICIAL';
 const SCOREKEEPER_ROLE = 'SCOREKEEPER';
 
-export type ScorerClassification = 'official' | 'scorekeeper' | 'participant' | 'crowd' | 'anonymous';
+export type ScorerClassification = 'official' | 'scorekeeper' | 'participant' | 'crowd' | 'anonymous' | 'provider';
 
 // Classifications whose real-time crowd scores are trusted (eligible for
 // one-click acceptance, subject to the session's email-verified check).
