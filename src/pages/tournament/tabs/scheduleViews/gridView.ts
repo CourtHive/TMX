@@ -319,6 +319,13 @@ let actionBar: HTMLElement | null = null;
 let actionBarContainer: HTMLElement | null = null;
 let gridRootElement: HTMLElement | null = null;
 let visibilityTip: Instance | null = null;
+/**
+ * Opens the court list on this render's corner. A change in the list re-renders the grid, which rebuilds the corner
+ * the popover hangs from, so the change reopens the list here, on the new corner and from the new state: the
+ * operator may want several changes in one visit (CA 2026-12-20). It closes on its ×, a second click on the corner,
+ * or a click outside.
+ */
+let openVisibilityTip: (() => void) | null = null;
 // Late-bound refresh closure for the active grid render. Exposed via refreshGridView()
 // so remote mutations (other clients editing the tournament) can update cells in place.
 let currentRefresh: (() => void) | null = null;
@@ -2989,12 +2996,24 @@ function buildVisibilityPopover({
 }: CourtVisibility): HTMLElement {
   const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
+  pop.dataset.courtVisibilityList = 'true';
   pop.style.cssText =
     'padding: 10px; min-width: 220px; max-width: 300px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;';
 
-  // quick actions
+  // quick actions, with the list's close button at the right: a change keeps the list open, so it needs one
   const actions = document.createElement('div');
-  actions.style.cssText = DISPLAY_FLEX + '; gap: 6px; margin-bottom: 8px;';
+  actions.style.cssText = DISPLAY_FLEX + '; align-items: center; gap: 6px; margin-bottom: 8px;';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.dataset.courtVisibilityClose = 'true';
+  closeBtn.setAttribute('aria-label', t('common.close'));
+  closeBtn.title = t('common.close');
+  closeBtn.textContent = '\u00D7';
+  closeBtn.style.cssText =
+    'margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1;' +
+    ' padding: 0 2px; color: var(--sp-muted, var(--tmx-muted));';
+  closeBtn.addEventListener('click', destroyVisibilityTip);
 
   const showAllBtn = document.createElement('button');
   showAllBtn.className = POPOVER_BUTTON_CLASS;
@@ -3002,7 +3021,6 @@ function buildVisibilityPopover({
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
     showAllCourts();
-    destroyVisibilityTip();
     onVisibilityChanged();
   });
 
@@ -3014,12 +3032,12 @@ function buildVisibilityPopover({
     for (const court of allCourtsData) {
       if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
-    destroyVisibilityTip();
     onVisibilityChanged();
   });
 
   actions.appendChild(showAllBtn);
   actions.appendChild(hideEmptyBtn);
+  actions.appendChild(closeBtn);
   pop.appendChild(actions);
 
   if (newOnHidden.size) {
@@ -3032,7 +3050,6 @@ function buildVisibilityPopover({
     showNewBtn.textContent = t('schedule.showCourtsWithNew', { count: newOnHidden.size });
     showNewBtn.addEventListener('click', () => {
       for (const courtId of newOnHidden.keys()) showCourt(courtId);
-      destroyVisibilityTip();
       onVisibilityChanged();
     });
     pop.appendChild(showNewBtn);
@@ -3069,6 +3086,7 @@ function buildVisibilityPopover({
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = !isHidden;
+      checkbox.dataset.visibilityCourt = court.courtId;
       checkbox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) {
@@ -3076,7 +3094,6 @@ function buildVisibilityPopover({
         } else {
           hideCourt(court.courtId, courtMatchUpIds.get(court.courtId));
         }
-        destroyVisibilityTip();
         onVisibilityChanged();
       });
 
@@ -3183,12 +3200,10 @@ function buildGridHeaders(params: {
     }
   }
 
+  openVisibilityTip = null;
   if (visibility) {
-    corner.addEventListener('click', () => {
-      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
-      const reclick = isReclick(visibilityTip);
+    const open = () => {
       destroyVisibilityTip();
-      if (reclick) return;
       const content = buildVisibilityPopover(visibility);
       // Opening the list is seeing it: the rows above still say what was added, and the corner stops flagging it.
       acknowledgeHiddenCourts(visibility.courtMatchUpIds);
@@ -3203,6 +3218,15 @@ function buildGridHeaders(params: {
         appendTo: () => document.body,
       });
       visibilityTip.show();
+    };
+    openVisibilityTip = open;
+    corner.addEventListener('click', () => {
+      // A second click on the corner closes the court list, as a second click on a cell closes its menu.
+      if (isReclick(visibilityTip)) {
+        destroyVisibilityTip();
+        return;
+      }
+      open();
     });
   }
 
@@ -3451,10 +3475,20 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
     const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
+    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`).
     const onVisibilityChanged = () => {
+      // The reopened list is new elements: put the focus back on the court the operator was on.
+      const focusedCourt = (document.activeElement as HTMLElement | null)?.dataset?.visibilityCourt;
       destroyVisibilityTip();
       render(date);
       refreshActiveStrip(date);
+      openVisibilityTip?.();
+      if (focusedCourt)
+        document
+          .querySelector<HTMLElement>(
+            `[data-court-visibility-list] [data-visibility-court="${CSS.escape(focusedCourt)}"]`,
+          )
+          ?.focus();
     };
     // The corner, court headers and placeholder headers: rebuilt on every render, cheap, and their handlers close
     // over this render's courts. Built off-grid, then placed.
