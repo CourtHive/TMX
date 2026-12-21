@@ -3000,7 +3000,8 @@ type CourtVisibility = {
   courtMatchUpIds: Map<string, string[]>;
   /** matchUps added to hidden courts since the court list was last opened */
   newOnHidden: Map<string, string[]>;
-  onVisibilityChanged: () => void;
+  /** `close`: a whole-list action (Show all, Hide empty) is done with the list, so it closes it (CA 2026-12-21). */
+  onVisibilityChanged: (options?: { close?: boolean }) => void;
 };
 
 function countNew(newOnHidden: Map<string, string[]>): number {
@@ -3052,7 +3053,7 @@ function buildVisibilityPopover({
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
     showAllCourts();
-    onVisibilityChanged();
+    onVisibilityChanged({ close: true });
   });
 
   const hideEmptyBtn = document.createElement('button');
@@ -3063,7 +3064,7 @@ function buildVisibilityPopover({
     for (const court of allCourtsData) {
       if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
-    onVisibilityChanged();
+    onVisibilityChanged({ close: true });
   });
 
   actions.appendChild(showAllBtn);
@@ -3506,13 +3507,15 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
     const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
-    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`).
-    const onVisibilityChanged = () => {
+    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`), unless
+    // the change was a whole-list action, which leaves nothing more to choose there.
+    const onVisibilityChanged = ({ close = false }: { close?: boolean } = {}) => {
       // The reopened list is new elements: put the focus back on the court the operator was on.
       const focusedCourt = (document.activeElement as HTMLElement | null)?.dataset?.visibilityCourt;
       destroyVisibilityTip();
       render(date);
       refreshActiveStrip(date);
+      if (close) return;
       openVisibilityTip?.();
       if (focusedCourt)
         document
