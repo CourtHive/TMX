@@ -150,6 +150,7 @@ const CLASSIFICATION_BG: Record<string, BadgeColors> = {
   scorekeeper: SUCCESS_GREEN,
   participant: ACCENT,
   crowd: NEUTRAL,
+  provider: ACCENT,
   anonymous: NEUTRAL,
 };
 

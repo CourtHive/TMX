@@ -25,7 +25,7 @@ import { isCrowdScoringEnabled, scoreRelayApi } from 'services/apis/scoreRelayAp
 export interface CrowdScorerAttribution {
   personId: string | null;
   displayName: string;
-  audience: 'admin' | 'hiveid' | 'provider';
+  audience: 'admin' | 'hiveid' | 'provider' | 'provider-feed';
   /** Email-verified (hiveid `email_verified` claim). Only verified scorers are nominatable. */
   verified: boolean;
 }

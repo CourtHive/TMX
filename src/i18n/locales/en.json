@@ -62,6 +62,7 @@
       "official": "OFFICIAL",
       "participant": "PARTICIPANT",
       "crowd": "CROWD",
+      "provider": "PROVIDER FEED",
       "anon": "ANON",
       "verified": "VERIFIED",
       "nominated": "NOMINATED",
