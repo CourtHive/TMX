@@ -109,11 +109,8 @@ async function openGridAndHideEmpty(page: Page, s: Seed): Promise<void> {
   await page.getByRole('button', { name: 'Hide empty' }).click();
   await expect(courtHeader(page, s.courtNames[2])).toHaveCount(0);
   await expect(corner(page)).toHaveText('2');
-  // A change keeps the list open for the next one (#2313); close it so each test starts with it closed.
-  const list = page.locator('[data-court-visibility-list]');
-  await expect(list).toBeVisible();
-  await list.locator('[data-court-visibility-close]').click();
-  await expect(list).toHaveCount(0);
+  // "Hide empty" acts on the whole list and closes it, so each test starts with it closed.
+  await expect(page.locator('[data-court-visibility-list]')).toHaveCount(0);
 }
 
 test.describe('Journey 237 — a matchUp added to a hidden court is flagged', () => {
