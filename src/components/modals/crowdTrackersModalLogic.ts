@@ -34,6 +34,10 @@ export function resolveSessionScorer(
   participants: any[],
   matchUp?: any,
 ): SessionScorerInfo {
+  // A signed organization feed can be followed, never accepted as an official's outcome.
+  if (session.crowdScoredBy?.audience === 'provider-feed') {
+    return { classification: 'provider', participantName: null, verified: false, nominatable: true };
+  }
   const personId = session.crowdScoredBy?.personId ?? null;
   const verified = session.crowdScoredBy?.verified === true;
   const { classification, participantName } = classifyScorer({ participants, personId, matchUp });
@@ -53,6 +57,8 @@ export function resolveSessionScorer(
 
 export function scorerBadgeLabel(classification: ScorerClassification): string {
   switch (classification) {
+    case 'provider':
+      return t('crowd.badge.provider');
     case 'official':
       return t('crowd.badge.official');
     case 'scorekeeper':
@@ -82,5 +88,12 @@ export function buildSecondaryLine(
   // injectable, which is how the tests pin the string without a zone.
   formatTime: (date: Date) => string = (d) => venueLocaleString(d, {}, 'time'),
 ): string {
-  return `${session.pointHistory.length} pts · v${session.version} · updated ${formatTime(new Date(session.updatedAt))}`;
+  const time = formatTime(new Date(session.updatedAt));
+  if (session.crowdScoredBy?.audience === 'provider-feed') {
+    const { sets, pointDisplay, winningSide } = session.currentScore ?? {};
+    const games = Array.isArray(sets) ? sets.map((set) => `${set.side1Score}–${set.side2Score}`).join(' ') : '';
+    const points = !winningSide && Array.isArray(pointDisplay) ? pointDisplay.join('–') : '';
+    return [games, points, `v${session.version}`, time].filter(Boolean).join(' · ');
+  }
+  return `${session.pointHistory.length} pts · v${session.version} · updated ${time}`;
 }

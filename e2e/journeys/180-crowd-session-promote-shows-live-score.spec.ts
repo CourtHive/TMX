@@ -65,6 +65,38 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     await loginAsSuperAdmin(page);
   });
 
+  test('the open dialog follows an organization feed without promoting it', async ({ page }) => {
+    const seed = await seedScheduledMatchUp(page, { tournamentId: TOURNAMENT_ID, date: DATE, nextDate: NEXT_DATE });
+    const session = {
+      ...ionSportSession(seed.matchUpId),
+      sessionId: 'provider-feed-1',
+      crowdScoredBy: { personId: null, displayName: 'Venue', audience: 'provider-feed', verified: false },
+      currentScore: { sets: [{ setNumber: 1, side1Score: 3, side2Score: 2 }], pointDisplay: ['15', '15'] },
+    };
+    relay.sessions.push(session);
+    await expect.poll(() => relay.subscribedTo(), { timeout: 10_000 }).toBe(TOURNAMENT_ID);
+    await page.goto(`/#/tournament/${TOURNAMENT_ID}/event/${seed.eventId}/draw/${seed.drawId}`);
+    const cell = page.locator(`.tmx-m[id="${seed.matchUpId}"]`);
+    const badge = cell.locator('.tmx-crowd-badge');
+    await badge.click();
+    const row = page.locator('[data-testid="crowd-trackers-list"] [data-session-id="provider-feed-1"]');
+    await expect(row).toContainText('PROVIDER FEED');
+    await expect(row).toContainText('3–2 · 15–15');
+    await expect(row.getByRole('button', { name: 'Accept' })).toHaveCount(0);
+    const promote = row.getByRole('button', { name: 'Promote' });
+    await promote.focus();
+    session.currentScore.pointDisplay = ['30', '15'];
+    session.version++;
+    await expect(row).toContainText('3–2 · 30–15', { timeout: 12_000 });
+    await expect(promote).toBeFocused();
+    expect(session.trusted).toBe(false);
+    await expect(badge).not.toHaveClass(/tmx-crowd-badge--trusted/);
+    await expect(cell.getByText('LIVE', { exact: true })).toHaveCount(0);
+    session.status = 'cancelled-by-inactivity';
+    await expect(row).toHaveCount(0, { timeout: 12_000 });
+    await page.getByRole('button', { name: 'Close' }).click();
+  });
+
   test('the TD sees the session, promotes it, and follows its score', async ({ page }) => {
     const seed = await seedScheduledMatchUp(page, { tournamentId: TOURNAMENT_ID, date: DATE, nextDate: NEXT_DATE });
     const session = ionSportSession(seed.matchUpId);
