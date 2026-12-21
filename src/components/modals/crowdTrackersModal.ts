@@ -6,9 +6,8 @@
  * demote / cancel buttons. Calls the slice-3 REST endpoints on score-relay
  * (Decision 6: crowd data never crosses competition-factory-server).
  *
- * The list refreshes after every action so the trusted/cancelled state stays
- * consistent. Errors surface via the scoreRelayApi toast interceptor; the
- * modal stays open so the TD can retry.
+ * Provider snapshots are visible before promotion. Only the open dialog
+ * follows those updates. The bracket still follows the selected feed.
  */
 
 import { openModal } from 'components/modals/baseModal/baseModal';
@@ -66,9 +65,15 @@ const ROW_SECONDARY_STYLE = 'font-size:0.75rem; color:var(--tmx-text-secondary, 
 const ROW_ACTIONS_STYLE = 'display:flex; gap:4px;';
 const BTN_STYLE =
   'padding:3px 8px; border:1px solid var(--tmx-border-primary, #ddd); border-radius:4px; background:var(--tmx-bg-primary, #fff); color:var(--tmx-text-primary, #1a1a1a); cursor:pointer; font-size:0.8rem;';
+const PREVIEW_INTERVAL_MS = 5_000;
 
 export function openCrowdTrackersModal(opts: CrowdTrackersModalOptions): void {
-  const loader = opts.loader ?? ((matchUpId: string) => getSessionsByMatchUpId({ matchUpId, activeOnly: true }));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0;
+  const stopPreview = () => {
+    generation++;
+    clearTimeout(timer);
+  };
   const participantsLoader = opts.participantsLoader ?? loadTournamentParticipants;
   const promote = opts.actions?.promote ?? apiPromoteSession;
   const demote = opts.actions?.demote ?? apiDemoteSession;
@@ -86,12 +91,41 @@ export function openCrowdTrackersModal(opts: CrowdTrackersModalOptions): void {
     list.dataset.testid = 'crowd-trackers-list';
     root.appendChild(list);
 
-    const refresh = async () => {
+    let displayed: CrowdScoringSession[] = [];
+    const schedulePreview = (request: number) => {
+      if (request !== generation || !root.isConnected) return;
+      if (!displayed.some((s) => s.crowdScoredBy?.audience === 'provider-feed')) return;
+      timer = setTimeout(() => {
+        if (request !== generation || !root.isConnected) return;
+        if (document.hidden) schedulePreview(request);
+        else void refresh(true);
+      }, PREVIEW_INTERVAL_MS);
+    };
+
+    const refresh = async (preview = false) => {
+      stopPreview();
+      const request = generation;
       let sessions: CrowdScoringSession[];
       try {
-        sessions = await loader(opts.matchUpId);
-      } catch {
-        // toast handled by axios interceptor
+        sessions = opts.loader
+          ? await opts.loader(opts.matchUpId)
+          : await getSessionsByMatchUpId({ matchUpId: opts.matchUpId, activeOnly: true, silenceErrors: preview });
+      } catch (err) {
+        const statusCode = (err as any)?.response?.status;
+        if (preview && statusCode !== 401 && statusCode !== 403) schedulePreview(request);
+        return;
+      }
+      if (request !== generation || !root.isConnected) return;
+      // Keep keyboard focus and buttons intact while only the score changes.
+      const sameRows =
+        sessions.length === displayed.length &&
+        sessions.every((s, i) => s.sessionId === displayed[i].sessionId && s.trusted === displayed[i].trusted);
+      displayed = sessions;
+      schedulePreview(request);
+      if (preview && sameRows) {
+        list.querySelectorAll<HTMLElement>('[data-crowd-score]').forEach((line, i) => {
+          line.textContent = buildSecondaryLine(sessions[i]);
+        });
         return;
       }
       const participants = participantsLoader();
@@ -108,7 +142,7 @@ export function openCrowdTrackersModal(opts: CrowdTrackersModalOptions): void {
 
   const title = opts.matchUpLabel ? t('crowd.trackersFor', { label: opts.matchUpLabel }) : t('crowd.trackers');
   const buttons = [{ label: t('crowd.close'), close: true, intent: 'is-light' }];
-  openModal({ title, content, buttons });
+  openModal({ title, content, buttons, onClose: stopPreview });
 }
 
 interface RowActions {
@@ -178,6 +212,7 @@ function renderRow(
   meta.appendChild(primary);
 
   const secondary = document.createElement('div');
+  secondary.dataset.crowdScore = '';
   secondary.style.cssText = ROW_SECONDARY_STYLE;
   secondary.textContent = buildSecondaryLine(session);
   meta.appendChild(secondary);
