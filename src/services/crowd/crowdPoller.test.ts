@@ -102,6 +102,23 @@ describe('crowdPoller', () => {
     expect(clearTimer).toHaveBeenCalledWith(99);
   });
 
+  it('does not let an earlier poll restore a demoted match or leak into a different tournament', async () => {
+    const first = Promise.withResolvers<any[]>();
+    const last = Promise.withResolvers<any[]>();
+    const stale = [{ sessionId: 's', matchUpId: 'm', trusted: true, currentScore: { sets: [] } }];
+    fetchSessions.mockReturnValueOnce(first.promise).mockResolvedValueOnce([]).mockReturnValueOnce(last.promise);
+    const poller = startCrowdPoller({ tournamentId: 'old', setTimer: () => 0, clearTimer: () => undefined });
+    await poller.runOnce();
+    first.resolve(stale);
+    await first.promise;
+    expect(getActiveSessionCount('m')).toBe(0);
+    const pending = poller.runOnce();
+    poller.stop();
+    last.resolve(stale);
+    await pending;
+    expect(getActiveSessionCount('m')).toBe(0);
+  });
+
   it('stop() is idempotent', () => {
     fetchSessions.mockResolvedValue([]);
     const clearTimer = vi.fn();

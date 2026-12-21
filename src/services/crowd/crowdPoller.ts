@@ -59,21 +59,26 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
   const now = options.now ?? Date.now;
   let authFailures = 0;
   let resumeAt = 0;
+  let stopped = false;
+  let generation = 0;
 
   async function runOnce(): Promise<number> {
-    if (!isCrowdScoringEnabled() || !hasRelayCredential()) return 0;
+    if (stopped || !isCrowdScoringEnabled() || !hasRelayCredential()) return 0;
+    const request = ++generation;
     try {
       const sessions = await getSessionsByTournamentId({
         tournamentId: options.tournamentId,
         activeOnly: true,
         silenceErrors: true,
       });
+      if (stopped || request !== generation) return 0;
       if (authFailures) log(`relay accepted the session again after ${authFailures} refused poll(s)`);
       authFailures = 0;
       resumeAt = 0;
       setActiveCountsFromSnapshot(sessions);
       return sessions.length;
     } catch (err) {
+      if (stopped || request !== generation) return 0;
       const status = authStatusOf(err);
       if (status) {
         authFailures += 1;
@@ -98,7 +103,6 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
     void runOnce();
   }, intervalMs);
 
-  let stopped = false;
   return {
     stop: () => {
       if (stopped) return;

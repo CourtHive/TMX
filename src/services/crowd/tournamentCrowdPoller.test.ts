@@ -5,6 +5,7 @@ vi.mock('./crowdPoller', () => ({ startCrowdPoller: (opts: any) => startCrowdPol
 
 import {
   TRUSTED_INTERVAL_MS,
+  discoverPromotedSession,
   refreshTournamentCrowdActivity,
   startTournamentCrowdPoller,
   stopTournamentCrowdPoller,
@@ -64,6 +65,29 @@ describe('tournamentCrowdPoller', () => {
     startTournamentCrowdPoller('t1');
     expect(await refreshTournamentCrowdActivity()).toBe(2);
     expect(runOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('coalesces new provider notifications and ignores known sessions and other tournaments', async () => {
+    vi.useFakeTimers();
+    try {
+      startTournamentCrowdPoller('t1');
+      discoverPromotedSession('t1', 'm1', 's1');
+      discoverPromotedSession('t1', 'm2', 's2');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+      setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: {} }]);
+      discoverPromotedSession('t1', 'm1', 's1');
+      discoverPromotedSession('other', 'm3', 's3');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+      discoverPromotedSession('t1', 'm3', 's3');
+      startTournamentCrowdPoller('t2');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+    } finally {
+      stopTournamentCrowdPoller();
+      vi.useRealTimers();
+    }
   });
 
   it('polls every TRUSTED_INTERVAL_MS while a session is promoted, and stops when none is', async () => {

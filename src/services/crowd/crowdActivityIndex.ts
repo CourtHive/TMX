@@ -9,12 +9,15 @@
  * which fans out only the matchUps whose count actually changed.
  */
 
+import { scoreChangeTime } from 'services/messaging/liveScoreChange';
+
 type Listener = (matchUpId: string, activeCount: number) => void;
 
 /** The score of a matchUp's promoted (trusted) crowd session — what the TD chose to follow live. */
 export interface TrustedCrowdScore {
   sessionId: string;
   currentScore: any;
+  changedAt?: number;
   updatedAt?: string;
   version?: number;
 }
@@ -78,6 +81,10 @@ export function setActiveCountsFromSnapshot(snapshot: CrowdSnapshotRow[]): void 
     nextTrusted.set(row.matchUpId, {
       sessionId: row.sessionId ?? '',
       currentScore: row.currentScore,
+      changedAt:
+        previous && previous.sessionId === row.sessionId
+          ? scoreChangeTime(previous.currentScore, row.currentScore, previous.changedAt)
+          : undefined,
       updatedAt: row.updatedAt,
       version: row.version,
     });
@@ -108,7 +115,8 @@ export function updateTrustedCrowdScore(
   const held = trustedScores.get(matchUpId);
   if (!sessionId || !held || held.sessionId !== sessionId) return;
   if (!Number.isSafeInteger(version) || version <= (held.version ?? 0)) return;
-  trustedScores.set(matchUpId, { ...held, currentScore, version });
+  const changedAt = scoreChangeTime(held.currentScore, currentScore, held.changedAt);
+  trustedScores.set(matchUpId, { ...held, currentScore, version, changedAt });
   notify(matchUpId, getActiveSessionCount(matchUpId));
 }
 

@@ -2,6 +2,7 @@ import { formatLiveScore, hasOfficialScore, pickLiveScore } from 'services/messa
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
 import { isMatchUpAwaitingReconciliation } from 'services/crowd/delegatedReconciliation';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { MATCHUP_STATUS_DISPLAY } from './matchUpStatusDisplay';
 import { t } from 'i18n';
@@ -30,6 +31,8 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     score.className = 'tmx-live-score';
     score.textContent = liveScore;
     content.append(createLiveTag(), score);
+    score.title = liveScore;
+    highlightLiveChange(score, live?.changedAt);
   } else if (statusLabel) {
     content.textContent = statusLabel;
   } else if (data.scorePermitted) {

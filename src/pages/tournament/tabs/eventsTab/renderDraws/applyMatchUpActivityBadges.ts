@@ -1,4 +1,5 @@
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { createCrowdBadge } from 'components/elements/matchUpActivityBadges';
 
 const CONTAINER_CLASS = 'tmx-activity-badges';
@@ -19,13 +20,21 @@ const CONTAINER_CLASS = 'tmx-activity-badges';
  * badge sits beside the ⋮ instead of on top of it. A cell with no scheduling row
  * gets it floated top-right.
  */
-export function applyMatchUpActivityBadges(root: HTMLElement | null | undefined): void {
+export function applyMatchUpActivityBadges(
+  root: HTMLElement | null | undefined,
+  display: { matchUpId: string; liveChangedAt?: number }[] = [],
+): void {
   if (!root) return;
   for (const stale of root.querySelectorAll(`.${CONTAINER_CLASS}`)) stale.remove();
 
+  const changes = new Map(display.filter((m) => m.liveChangedAt).map((m) => [m.matchUpId, m.liveChangedAt]));
   const cells = root.querySelectorAll<HTMLElement>('.tmx-m');
   for (const cell of cells) {
     const matchUpId = cell.id;
+    const changedAt = changes.get(matchUpId);
+    if (changedAt) {
+      for (const score of cell.querySelectorAll<HTMLElement>('.tmx-scr')) highlightLiveChange(score, changedAt);
+    }
     const crowdCount = matchUpId ? getActiveSessionCount(matchUpId) : 0;
     if (!crowdCount) continue;
 

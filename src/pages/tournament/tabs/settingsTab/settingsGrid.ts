@@ -4,6 +4,7 @@ import { persistConfigToStorage, loadSettings, saveSettings } from 'services/set
 import { getCachedFontCatalog, ensurePdfFontReady, PROVIDER_DEFAULT_FONT } from 'services/pdf/pdfFont';
 import { buildLinkedTournamentsPanel, LINKED_TOURNAMENTS_PANEL_ID } from './linkedTournaments';
 import { fixtures, factoryConstants } from 'competition-factory';
+import { appendProviderFeedSetting } from './providerFeedSetting';
 import { buildSeedingPolicyPanel } from './seedingPolicyPanel';
 import { connectSocket, connected, disconnectSocket } from 'services/messaging/socketIo';
 import { removeProviderTournament } from 'services/storage/removeProviderTournament';
@@ -473,6 +474,15 @@ export async function renderSettingsGrid(
     },
   ]);
   optionsPanel.appendChild(optionsForm);
+  if (!options?.excludeTournament) {
+    const record = tournamentEngine.q.tournament();
+    appendProviderFeedSetting(
+      optionsPanel,
+      record?.tournamentId,
+      record?.parentOrganisation?.organisationId,
+      getLoginState(),
+    );
+  }
   panels.set('options', optionsPanel);
 
   // --- Connection panel — Electron only ---

@@ -16,6 +16,7 @@ import { profileFormatter } from '../common/formatters/profileFormatter';
 import { participantSorter } from '../common/sorters/participantSorter';
 import { matchUpThreeDotsFormatter } from './matchUpThreeDotsFormatter';
 import { eventFormatter } from '../common/formatters/eventsFormatter';
+import { getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 import { scoreFormatter } from '../common/formatters/scoreFormatter';
 import { titleFormatter } from '../common/formatters/titleFormatter';
 import { matchUpActions } from 'components/popovers/matchUpActions';
@@ -317,13 +318,19 @@ export function getMatchUpColumns({
       // In hotkey entry mode a matchUp ready to score is an entry field (Tab between them, Enter saves and moves on)
       formatter: (cell: any) =>
         isHotkeyEntryMode() && takesHotkeyEntry(cell.getRow().getData().matchUp)
-          ? hotkeyScoreField(cell, (focused) => setFocusData?.({ cell: focused, replaceTableData }))
+          ? hotkeyScoreField(
+              cell,
+              (focused) => setFocusData?.({ cell: focused, replaceTableData }),
+              getTrustedCrowdScore(cell.getRow().getData().matchUp?.matchUpId) ? scoreFormatter(cell) : undefined,
+            )
           : scoreFormatter(cell),
       sorter: scoreSorter,
       field: 'scoreDetail',
       responsive: false,
       title: t('tables.matchUps.score'),
-      width: 140,
+      // Allow the crowd count, LIVE and a deciding set to share this cell.
+      width: 218,
+      variableHeight: true,
     },
     {
       sorter: competitiveProfileSorter,

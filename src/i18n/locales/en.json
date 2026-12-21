@@ -39,6 +39,12 @@
     }
   },
   "crowd": {
+    "autoPromote": "Auto-promote provider feeds",
+    "autoPromoteHint": "Share current and new scores from this tournament’s provider with live displays. Manual choices stay in effect. Official results are unchanged.",
+    "savingPolicy": "Saving…",
+    "policySaved": "Saved for this tournament.",
+    "policyUnavailable": "Couldn’t confirm this setting. Reload it to check.",
+    "retryPolicy": "Reload setting",
     "trackers": "Crowd trackers",
     "trackersFor": "Crowd trackers — {{label}}",
     "loading": "Loading…",
@@ -1156,7 +1162,8 @@
     "newOnCourt_other": "+{{count}} new",
     "newOnHiddenCourts_one": "{{count}} match added on a hidden court",
     "newOnHiddenCourts_other": "{{count}} matches added on hidden courts",
-    "revealHiddenOnNew": "Show a hidden court when a match is added to it",
+    "revealHiddenOnNew": "Show court on new match",
+    "revealHiddenOnNewHint": "Show a hidden court when a match is added to it",
     "now": "Now",
     "sendMatchUp": "Send {{matchUp}} to court",
     "courtQueue": "Queue",

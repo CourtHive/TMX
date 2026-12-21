@@ -22,6 +22,8 @@
 
 import { updateTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 
+import { scoreChangeTime } from './liveScoreChange';
+
 const STORAGE_PREFIX = 'liveTrackedScores:';
 const TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -55,6 +57,7 @@ export interface LiveScore {
 
 export interface LiveTrackedEntry {
   lastSeenAt: string;
+  changedAt?: number;
   score?: LiveScore;
   matchUpStatus?: string;
   winningSide?: number;
@@ -186,6 +189,8 @@ export function recordLiveTrackedScore(matchUpId: string | undefined, frame?: an
   const entry: LiveTrackedEntry = { lastSeenAt: now().toISOString() };
   const score = sanitizeLiveScore(frame?.score) ?? previous?.score;
   if (score) entry.score = score;
+  const changedAt = scoreChangeTime(previous?.score, score, previous?.changedAt);
+  if (changedAt) entry.changedAt = changedAt;
   const matchUpStatus = typeof frame?.matchUpStatus === 'string' ? frame.matchUpStatus : previous?.matchUpStatus;
   if (matchUpStatus) entry.matchUpStatus = matchUpStatus;
   const winningSide = typeof frame?.winningSide === 'number' ? frame.winningSide : previous?.winningSide;

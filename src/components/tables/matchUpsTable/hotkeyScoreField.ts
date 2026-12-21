@@ -24,7 +24,7 @@ export function takesHotkeyEntry(matchUp: any): boolean {
  * The score cell as an entry field. Focus (click or Tab) hands the cell to the keypad; the typed score is written
  * into the field by `hotKeyScoring`, and Enter saves it and moves to the next field.
  */
-export function hotkeyScoreField(cell: any, onFocus: (cell: any) => void): HTMLElement {
+export function hotkeyScoreField(cell: any, onFocus: (cell: any) => void, preview?: HTMLElement): HTMLElement {
   const data = cell.getRow().getData();
   const field = document.createElement('div');
   field.className = HOTKEY_FIELD;
@@ -33,8 +33,14 @@ export function hotkeyScoreField(cell: any, onFocus: (cell: any) => void): HTMLE
   if (data.score) {
     field.textContent = data.score;
   } else {
-    field.textContent = t('pages.matchUps.hotkeyPlaceholder');
-    field.classList.add('is-placeholder');
+    // The live preview is a label only. The keypad starts with the official score
+    // from the row and replaces this label on the first keystroke.
+    if (preview?.querySelector('.tmx-live-score')) {
+      field.append(preview);
+    } else {
+      field.textContent = t('pages.matchUps.hotkeyPlaceholder');
+      field.classList.add('is-placeholder');
+    }
   }
   field.addEventListener('focus', () => onFocus(cell));
   return field;

@@ -49,6 +49,27 @@ export interface CrowdScoringSession {
   crowdScoredBy?: CrowdScorerAttribution;
 }
 
+export interface ProviderFeedPolicyKey {
+  tournamentId: string;
+  providerId: string;
+}
+
+/** A shared relay setting. Never treat an unreachable/older relay as a confirmed off state. */
+export async function providerFeedPolicy(key: ProviderFeedPolicyKey, enabled?: boolean): Promise<boolean> {
+  if (!isCrowdScoringEnabled()) throw new Error('Crowd scoring unavailable');
+  const params = new URLSearchParams({ tournamentId: key.tournamentId, providerId: key.providerId });
+  if (enabled !== undefined) params.set('enabled', String(enabled));
+  const url = '/api/crowd-sessions/provider-policy?' + params.toString();
+  const options = { silenceErrors: true };
+  const response =
+    enabled === undefined ? await scoreRelayApi.get(url, options) : await scoreRelayApi.post(url, undefined, options);
+  const actual = response?.data?.enabled;
+  if (typeof actual !== 'boolean' || (enabled !== undefined && actual !== enabled)) {
+    throw new Error('Unconfirmed provider feed policy');
+  }
+  return actual;
+}
+
 interface SessionListResponse {
   sessions: CrowdScoringSession[];
 }

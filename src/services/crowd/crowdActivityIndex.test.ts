@@ -146,6 +146,29 @@ describe('crowdActivityIndex — promoted sessions', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it('cues changed games and points once across REST and socket delivery, never hydration or a switch', () => {
+    const row = { matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(1), version: 1 };
+    const when = () => getTrustedCrowdScore('m1')?.changedAt;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(100);
+    try {
+      setActiveCountsFromSnapshot([row]);
+      expect(when()).toBeUndefined();
+      updateTrustedCrowdScore('m1', 's1', 2, score(2));
+      expect(when()).toBe(100);
+      clock.mockReturnValue(200);
+      setActiveCountsFromSnapshot([{ ...row, currentScore: score(2), version: 2 }]);
+      updateTrustedCrowdScore('m1', 's1', 3, score(2));
+      expect(when()).toBe(100);
+      const points = { sets: [{ ...score(2).sets[0], side1PointScore: '15', side2PointScore: '0' }] };
+      setActiveCountsFromSnapshot([{ ...row, currentScore: points, version: 4 }]);
+      expect(when()).toBe(200);
+      setActiveCountsFromSnapshot([{ ...row, sessionId: 's2' }]);
+      expect(when()).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('drops the promoted score when the session is demoted or ends', () => {
     setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(1) }]);
     setActiveCountsFromSnapshot([]);
