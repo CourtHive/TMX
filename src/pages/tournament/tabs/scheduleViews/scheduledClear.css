@@ -1,0 +1,22 @@
+/* The Scheduled tab's Clear button: the look of the catalog's filter button beside it, under its own class, so a
+   selector for the filter never finds this button too. */
+.tmx-scheduled-clear-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--sp-muted);
+  line-height: 1;
+  opacity: 0.7;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.tmx-scheduled-clear-btn:hover,
+.tmx-scheduled-clear-btn:focus-visible {
+  opacity: 1;
+  background: var(--sp-chip-bg);
+}
