@@ -1,5 +1,19 @@
 # Changelog
 
+## [9.8.0](https://github.com/CourtHive/TMX/compare/v9.7.0...v9.8.0) (2026-12-21)
+
+
+### Features
+
+* **schedule:** clear the day's unplaced or unplayed matchUps, and the Scheduled tab's listed cards ([#2312](https://github.com/CourtHive/TMX/issues/2312)) ([3a438c6](https://github.com/CourtHive/TMX/commit/3a438c6d56f0d2805c050cadeeb9ba4d3e5ca56d))
+
+
+### Bug Fixes
+
+* **deps:** update courthive-components to 8.5.4 ([#2314](https://github.com/CourtHive/TMX/issues/2314)) ([9b91d69](https://github.com/CourtHive/TMX/commit/9b91d697e2536881bb332b31b84717aefda180ce))
+* **schedule:** the court list stays open while courts are shown and hidden ([#2313](https://github.com/CourtHive/TMX/issues/2313)) ([6ef4fa9](https://github.com/CourtHive/TMX/commit/6ef4fa9c4ff5dccda1c721abc0ae47af8899e3ec))
+* **schedule:** use the ARIA_LABEL constant for the two new aria-labels ([#2317](https://github.com/CourtHive/TMX/issues/2317)) ([19d829d](https://github.com/CourtHive/TMX/commit/19d829d922f63da9b11d763045cdc1b4bde9a60c))
+
 ## [9.7.0](https://github.com/CourtHive/TMX/compare/v9.6.4...v9.7.0) (2026-12-20)
 
 
