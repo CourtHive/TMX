@@ -1,5 +1,17 @@
 # Changelog
 
+## [9.10.0](https://github.com/CourtHive/TMX/compare/v9.9.0...v9.10.0) (2026-12-22)
+
+
+### Features
+
+* **crowd:** follow promoted provider scores and recover quiet matches on reconnect ([#2328](https://github.com/CourtHive/TMX/issues/2328)) ([deb2812](https://github.com/CourtHive/TMX/commit/deb2812c3f99918b5754b7335ed8efb5aabc1c60))
+
+
+### Bug Fixes
+
+* **schedule:** close the court list on show all and hide empty ([#2327](https://github.com/CourtHive/TMX/issues/2327)) ([bdeef3d](https://github.com/CourtHive/TMX/commit/bdeef3d813745bbfe40a5903efcf2216772c29a9))
+
 ## [9.9.0](https://github.com/CourtHive/TMX/compare/v9.8.0...v9.9.0) (2026-12-21)
 
 

@@ -3,7 +3,7 @@
   "packageManager": "pnpm@12.29.0",
   "license": "MIT",
   "private": true,
-  "version": "9.9.0",
+  "version": "9.10.0",
   "type": "module",
   "engines": {
     "node": ">=26",
