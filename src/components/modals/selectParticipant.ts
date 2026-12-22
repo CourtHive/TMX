@@ -164,6 +164,7 @@ export function selectParticipant(params: any): void {
       onChange: (e: Event) => setSearchFilter((e.target as HTMLInputElement).value),
       onKeyUp: (e: Event) => setSearchFilter((e.target as HTMLInputElement).value),
       clearSearch: () => setSearchFilter(''),
+      clearSearchLabel: t('common.clearSearch'),
       placeholder: t('modals.selectParticipant.searchEntries'),
       id: 'participantSearch',
       location: LEFT,

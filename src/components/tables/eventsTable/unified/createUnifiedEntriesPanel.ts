@@ -550,6 +550,7 @@ export function createUnifiedEntriesPanel({
         onChange: (e: any) => applySearchFilter(e.target.value),
         onKeyUp: (e: any) => applySearchFilter(e.target.value),
         clearSearch: () => applySearchFilter(''),
+        clearSearchLabel: t('common.clearSearch'),
         placeholder: t('modals.selectParticipant.searchEntries'),
         id: 'unifiedSearch',
         location: LEFT,

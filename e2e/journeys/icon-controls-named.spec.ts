@@ -12,20 +12,12 @@ import { seedTournament, getTournamentRecord, PROFILE_ROUND_ROBIN, PROFILE_WITH_
  *   last-resort description;
  * - an icon (`<i>`, `<svg>`, a Font Awesome class) that is itself the click target, shown by a pointer cursor its
  *   parent does not have, outside any button or link. The keyboard cannot reach it at all.
- *
- * Controls built by courthive-components are left out until TMX takes the components release that names them
- * (courthive-components #1180): control-bar buttons (`barButton`), the schedule catalog's filter button
- * (`matchUpCatalog`) and the round header's visibility icon (`renderRoundHeader`). The PR that bumps components
- * empties `PENDING_LIBRARY_RELEASE`.
  */
-const PENDING_LIBRARY_RELEASE = ['button.button.font-medium', 'button.spl-catalog-filter-btn', '.tmx-rh-vis'].join(
-  ', ',
-);
 
 type Offender = { kind: string; what: string };
 
 async function offenders(page: Page): Promise<Offender[]> {
-  return page.evaluate((pending) => {
+  return page.evaluate(() => {
     const found: { kind: string; what: string }[] = [];
     const visible = (el: Element) => {
       const box = (el as HTMLElement).getBoundingClientRect();
@@ -44,21 +36,20 @@ async function offenders(page: Page): Promise<Offender[]> {
       !(el.textContent || '').replace(/\s+/g, '') && !!el.querySelector('i, svg, img, [class*="fa-"]');
 
     for (const el of document.querySelectorAll('button, [role="button"], a[href]')) {
-      if (!visible(el) || named(el) || !iconOnly(el) || el.matches(pending)) continue;
+      if (!visible(el) || named(el) || !iconOnly(el)) continue;
       if (el.querySelector('img[alt]:not([alt=""])')) continue;
       found.push({ kind: 'icon-only control without aria-label', what: describe(el) });
     }
 
     for (const el of document.querySelectorAll('i, svg, [class*="fa-"]')) {
       if (!visible(el) || el.closest('button, a[href], [role="button"], [role="menuitem"], label')) continue;
-      if (el.matches(pending)) continue;
       if (getComputedStyle(el).cursor !== 'pointer') continue;
       const parent = el.parentElement;
       if (parent && getComputedStyle(parent).cursor === 'pointer') continue;
       found.push({ kind: 'clickable icon that is not a button', what: describe(el) });
     }
     return found;
-  }, PENDING_LIBRARY_RELEASE);
+  });
 }
 
 async function expectNone(page: Page, route: string, ready: string) {
