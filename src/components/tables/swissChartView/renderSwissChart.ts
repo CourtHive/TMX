@@ -72,7 +72,7 @@ export async function renderSwissChart({
     const header = document.createElement('div');
     header.style.cssText =
       'font-weight: 700; font-size: 13px; padding: 4px 8px; margin-bottom: 6px; ' +
-      'border-bottom: 2px solid var(--sp-border, #ddd); color: var(--sp-text, #333);';
+      'border-bottom: 2px solid var(--sp-border); color: var(--sp-text);';
     header.textContent = round.roundNumber === 0 ? 'Start' : 'Round ' + round.roundNumber;
     col.appendChild(header);
 

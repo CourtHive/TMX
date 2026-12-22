@@ -40,14 +40,14 @@ function styledButton(label: string, kind: 'default' | 'accent' | 'danger' = 'de
         : 'var(--tmx-bg-secondary)';
   const color =
     kind === 'accent' ? 'var(--chc-on-link)' : kind === 'danger' ? 'var(--chc-on-danger)' : 'var(--tmx-text-primary)';
-  btn.style.cssText = `padding:4px 10px;border-radius:6px;border:1px solid var(--tmx-border-primary,#d1d5db);background:${bg};color:${color};font-size:0.75rem;cursor:pointer;`;
+  btn.style.cssText = `padding:4px 10px;border-radius:6px;border:1px solid var(--tmx-border-primary);background:${bg};color:${color};font-size:0.75rem;cursor:pointer;`;
   return btn;
 }
 
 function renderEmptyState(container: HTMLElement, tournamentId: string, rerender: () => void): void {
   container.innerHTML = '';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'padding:2rem;text-align:center;color:var(--tmx-text-muted,#6b7280);';
+  wrap.style.cssText = 'padding:2rem;text-align:center;color:var(--tmx-text-muted);';
   const msg = document.createElement('div');
   msg.textContent = t('schedule.plan.empty');
   msg.style.marginBottom = '1rem';
@@ -91,7 +91,7 @@ function buildPlanChrome(args: {
 
   const select = document.createElement('select');
   select.style.cssText =
-    'padding:4px 8px;border-radius:6px;border:1px solid var(--tmx-border-primary,#d1d5db);background:var(--tmx-bg-primary,#fff);color:var(--tmx-text-primary,#111);font-size:0.75rem;';
+    'padding:4px 8px;border-radius:6px;border:1px solid var(--tmx-border-primary);background:var(--tmx-bg-primary);color:var(--tmx-text-primary);font-size:0.75rem;';
   for (const s of scenarios) {
     const opt = document.createElement('option');
     opt.value = s.scenarioId;
@@ -121,7 +121,7 @@ function buildPlanChrome(args: {
   }
   const summary = document.createElement('span');
   summary.textContent = t('schedule.plan.summary', { planned, unscheduled, skipped: completedSet.size });
-  summary.style.cssText = 'font-size:0.75rem;color:var(--tmx-text-muted,#6b7280);white-space:nowrap;';
+  summary.style.cssText = 'font-size:0.75rem;color:var(--tmx-text-muted);white-space:nowrap;';
 
   const renameBtn = styledButton(t('schedule.plan.rename'));
   renameBtn.addEventListener('click', () => {
@@ -129,7 +129,7 @@ function buildPlanChrome(args: {
     input.value = activeName;
     input.setAttribute('aria-label', t('schedule.plan.nameLabel'));
     input.style.cssText =
-      'padding:4px 8px;border-radius:6px;border:1px solid var(--tmx-accent-blue,#2563eb);background:var(--tmx-bg-primary,#fff);color:var(--tmx-text-primary,#111);font-size:0.75rem;';
+      'padding:4px 8px;border-radius:6px;border:1px solid var(--tmx-accent-blue);background:var(--tmx-bg-primary);color:var(--tmx-text-primary);font-size:0.75rem;';
     select.replaceWith(input);
     input.focus();
     input.select();
@@ -236,7 +236,7 @@ function buildPlanChrome(args: {
     const warn = document.createElement('span');
     warn.textContent = t('schedule.plan.outOfDate');
     warn.title = t('schedule.plan.outOfDateTip');
-    warn.style.cssText = 'font-size:0.75rem;color:var(--tmx-status-warning,#b45309);font-weight:600;';
+    warn.style.cssText = 'font-size:0.75rem;color:var(--tmx-status-warning);font-weight:600;';
     const rebase = styledButton(t('schedule.plan.rebase'));
     rebase.addEventListener('click', async () => {
       await rebaseScheduleScenario(tournamentId, scenarioId);

@@ -4,13 +4,13 @@
   overflow: auto;
   box-sizing: border-box;
   padding: 1.25rem;
-  border: 1px solid var(--sp-border, #888);
+  border: 1px solid var(--sp-border);
   border-radius: 0.5rem;
-  color: var(--sp-text, #222);
-  background: var(--sp-bg, white);
+  color: var(--sp-text);
+  background: var(--sp-bg);
 }
 .tmx-support-form::backdrop {
-  background: rgb(0 0 0 / 55%);
+  background: color-mix(in srgb, var(--tmx-shade) 55%, transparent);
 }
 .tmx-support-form h2 {
   margin-top: 0;
@@ -39,7 +39,7 @@
   padding: 0.5rem;
   color: inherit;
   background: inherit;
-  border: 1px solid var(--sp-border, #888);
+  border: 1px solid var(--sp-border);
   border-radius: 0.25rem;
   font: inherit;
 }
@@ -52,18 +52,18 @@
 }
 .tmx-support-form button {
   padding: 0.5rem 0.75rem;
-  color: var(--sp-text, #222);
-  background: var(--sp-bg, white);
-  border: 1px solid var(--sp-border, #888);
+  color: var(--sp-text);
+  background: var(--sp-bg);
+  border: 1px solid var(--sp-border);
   border-radius: 0.3rem;
   cursor: pointer;
 }
 .tmx-support-form .tmx-support-close {
   margin-inline-start: auto;
   font-weight: 700;
-  color: var(--sp-bg, white);
-  background: var(--sp-text, #222);
-  border-color: var(--sp-text, #222);
+  color: var(--sp-bg);
+  background: var(--sp-text);
+  border-color: var(--sp-text);
 }
 .tmx-support-form button:disabled {
   opacity: 0.5;

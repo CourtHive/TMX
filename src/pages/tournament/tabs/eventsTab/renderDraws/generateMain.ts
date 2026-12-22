@@ -12,7 +12,7 @@ export function generateMain({ drawData, eventId, drawId }: { drawData: any; eve
 
   const message = document.createElement('p');
   message.textContent = t('drawers.addDraw.noMainDraw');
-  message.style.cssText = 'color: var(--tmx-text-secondary, #888); margin-bottom: 1em;';
+  message.style.cssText = 'color: var(--tmx-text-secondary); margin-bottom: 1em;';
   generatePanel.appendChild(message);
 
   const button = document.createElement('button');

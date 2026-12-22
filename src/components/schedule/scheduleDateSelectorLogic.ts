@@ -30,7 +30,7 @@ export function publishedDotHtml(isPublished: boolean): string {
   return (
     ' <span title="Order of play published" aria-label="Order of play published"' +
     ' style="display: inline-block; width: 7px; height: 7px; border-radius: 50%;' +
-    ' background: var(--tmx-accent-green, #22c55e); vertical-align: middle;"></span>'
+    ' background: var(--tmx-accent-green); vertical-align: middle;"></span>'
   );
 }
 

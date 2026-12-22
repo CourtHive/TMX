@@ -106,8 +106,8 @@ function buildConfirmContent(bucket: Bucket, summary: string, onShowAllCourts: (
       'align-items: center',
       'gap: 6px',
       'padding: 8px 12px',
-      'border: 1px solid var(--tmx-accent-orange, #d97706)',
-      'background: color-mix(in srgb, var(--tmx-accent-orange, #d97706) 10%, transparent)',
+      'border: 1px solid var(--tmx-accent-orange)',
+      'background: color-mix(in srgb, var(--tmx-accent-orange) 10%, transparent)',
       'border-radius: 6px',
       'font-size: 0.8125rem',
     ].join('; ');
@@ -122,15 +122,15 @@ function buildConfirmContent(bucket: Bucket, summary: string, onShowAllCourts: (
       'flex-direction: column',
       'gap: 6px',
       'padding: 10px 12px',
-      'border: 1px solid var(--tmx-panel-yellow-border, #f59e0b)',
-      'background: var(--tmx-panel-yellow-bg, rgba(245,158,11,0.08))',
+      'border: 1px solid var(--tmx-panel-yellow-border)',
+      'background: var(--tmx-panel-yellow-bg)',
       'border-radius: 6px',
       'font-size: 0.8125rem',
     ].join('; ');
 
     const msg = document.createElement('div');
     msg.innerHTML =
-      `<i class="fa-solid fa-triangle-exclamation" style="margin-right:6px; color: var(--tmx-panel-yellow-border, #f59e0b);"></i>` +
+      `<i class="fa-solid fa-triangle-exclamation" style="margin-right:6px; color: var(--tmx-panel-yellow-border);"></i>` +
       `<strong>${bucket.hidden.length}</strong> matchUp${bucket.hidden.length === 1 ? '' : 's'} on hidden courts will not be cleared.`;
     warn.appendChild(msg);
 

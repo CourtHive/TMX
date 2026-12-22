@@ -4,10 +4,10 @@
 .tmx-view-toggle {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--tmx-border-primary, #d1d5db);
+  border: 1px solid var(--tmx-border-primary);
   border-radius: 0.375rem;
   overflow: hidden;
-  background: var(--tmx-bg-primary, #ffffff);
+  background: var(--tmx-bg-primary);
   height: 1.75rem;
 }
 
@@ -19,7 +19,7 @@
   padding: 0 0.5rem;
   border: 0;
   background: transparent;
-  color: var(--tmx-text-secondary, #6b7280);
+  color: var(--tmx-text-secondary);
   cursor: pointer;
   font-size: 0.8rem;
   line-height: 1;
@@ -29,20 +29,20 @@
 }
 
 .tmx-view-toggle__btn + .tmx-view-toggle__btn {
-  border-left: 1px solid var(--tmx-border-primary, #d1d5db);
+  border-left: 1px solid var(--tmx-border-primary);
 }
 
 .tmx-view-toggle__btn:hover {
-  background: var(--tmx-bg-secondary, #f3f4f6);
-  color: var(--tmx-text-primary, #111827);
+  background: var(--tmx-bg-secondary);
+  color: var(--tmx-text-primary);
 }
 
 .tmx-view-toggle__btn.is-active {
-  background: var(--tmx-text-primary, #111827);
-  color: var(--tmx-bg-primary, #ffffff);
+  background: var(--tmx-text-primary);
+  color: var(--tmx-bg-primary);
 }
 
 [data-theme='dark'] .tmx-view-toggle__btn.is-active {
-  background: var(--tmx-text-primary, #f3f4f6);
-  color: var(--tmx-bg-primary, #1a1a2e);
+  background: var(--tmx-text-primary);
+  color: var(--tmx-bg-primary);
 }

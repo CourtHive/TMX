@@ -78,6 +78,13 @@ html {
   --tmx-fill-caution: #f59e0b;
   --tmx-fill-caution-ink: #1c1917;
 
+  /* The colour of shadows and scrims: each use mixes it at its own strength (color-mix ... N%, transparent). */
+  --tmx-shade: #000000;
+  /* Navbar version button, "update available": white ink 5.98:1. Same hex in every palette, like the severity fills. */
+  --tmx-fill-update: #2563b3;
+  /* "patch available": dark ink (--tmx-fill-caution-ink), as the caution fill */
+  --tmx-fill-patch: #facc15;
+
   /* Day-of-play bucket fills (matchUps Today bar and status chips, statusColors.ts). Same hex in every palette, like
    * the severity fills: the "To be played" chip carries white ink on the teal (5.47:1, journey 219), so the teal must
    * stay dark where the palette's accent teal turns light.
@@ -213,6 +220,65 @@ html {
   --sch-warning: #4a3a1a;
   --sch-issue: #5c3a1a;
   --sch-abandoned: #5c4a2a;
+}
+
+/* ── Component tokens, per mode (moved from tmx.css: colour values live in this file) ──
+ * The light palettes share the light values, the dark palettes the dark ones. */
+/* tie format / scorecard */
+:root {
+  --tmx-doubles-color: #7c5cbf;
+  --tmx-doubles-bg: rgba(124, 92, 191, 0.12);
+  --tmx-mixed-color: #7c5cbf;
+  --tmx-mixed-bg: rgba(124, 92, 191, 0.08);
+  --tmx-female-color: #f14668;
+  --tmx-female-bg: rgba(241, 70, 104, 0.08);
+}
+[data-theme='dark'] {
+  --tmx-doubles-color: #b49aef;
+  --tmx-doubles-bg: rgba(180, 154, 239, 0.18);
+  --tmx-mixed-color: #b49aef;
+  --tmx-mixed-bg: rgba(180, 154, 239, 0.12);
+  --tmx-female-color: #ff8aa5;
+  --tmx-female-bg: rgba(255, 138, 165, 0.12);
+}
+/* role badges (participant profile) */
+:root {
+  --tmx-role-badge-fg: #1f5fa8;
+  --tmx-role-badge-bg: rgba(50, 115, 220, 0.1);
+  --tmx-role-badge-border: rgba(50, 115, 220, 0.35);
+}
+[data-theme='dark'] {
+  --tmx-role-badge-fg: #9ec5ff;
+  --tmx-role-badge-bg: rgba(158, 197, 255, 0.14);
+  --tmx-role-badge-border: rgba(158, 197, 255, 0.38);
+}
+/* contact links (call sheet) */
+:root {
+  --tmx-contact-link-fg: #1f5fa8;
+  --tmx-contact-link-hover-fg: #14406f;
+  --tmx-contact-mark-fg: #8a6d1f;
+  --tmx-contact-more-fg: #5b6470;
+  --tmx-contact-more-bg: rgba(91, 100, 112, 0.12);
+  --tmx-call-sheet-divider: #e0e0e0;
+}
+[data-theme='dark'] {
+  --tmx-contact-link-fg: #9ec5ff;
+  --tmx-contact-link-hover-fg: #d3e5ff;
+  --tmx-contact-mark-fg: #e3c46a;
+  --tmx-contact-more-fg: #b3bcc7;
+  --tmx-contact-more-bg: rgba(179, 188, 199, 0.16);
+  --tmx-call-sheet-divider: #3a3a3a;
+}
+/* check-in marks */
+:root {
+  --tmx-checkin-mark-fg: #7a8290;
+  --tmx-checkin-done-fg: #1c7a4a;
+  --tmx-checkin-done-bg: rgba(28, 122, 74, 0.1);
+}
+[data-theme='dark'] {
+  --tmx-checkin-mark-fg: #9aa4b2;
+  --tmx-checkin-done-fg: #6fd39b;
+  --tmx-checkin-done-bg: rgba(111, 211, 155, 0.14);
 }
 
 /* ── Linen (light) ── */

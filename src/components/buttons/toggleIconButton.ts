@@ -10,7 +10,7 @@ const ARIA_PRESSED = 'aria-pressed';
 
 // Tinted accent fill when pressed (icon-density-agnostic — both
 // fa-table-columns and fa-grip-lines read as "on" the same way).
-export const TOGGLE_BG_PRESSED = 'rgba(59, 130, 246, 0.18)';
+export const TOGGLE_BG_PRESSED = 'color-mix(in srgb, var(--tmx-accent-blue) 18%, transparent)';
 export const TOGGLE_BG_UNPRESSED = 'transparent';
 
 const BORDER_RADIUS_6 = 'border-radius: 6px';

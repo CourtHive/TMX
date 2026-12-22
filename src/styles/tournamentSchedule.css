@@ -606,7 +606,7 @@
   border-radius: 10px;
   border: 1px solid transparent;
   color: var(--tmx-text-primary);
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-rest-badge.is-oncourt {
@@ -655,7 +655,7 @@
 
 .tmx-rest-card,
 .tmx-inspector-actions-trigger {
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
   border: 1px solid transparent;
   color: inherit;
   width: 30px;
@@ -716,7 +716,7 @@
 }
 
 .tmx-inspector-action-row:hover {
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-inspector-action-row i {
@@ -763,7 +763,7 @@
   border-radius: 10px;
   border: 1px solid transparent;
   color: var(--tmx-text-primary);
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 /* Partial is the state the whole feature exists to surface, so it is the one that
@@ -804,7 +804,7 @@
 
 .tmx-checkin-mode-toggle:hover {
   opacity: 1;
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-checkin-mode-toggle.is-on {
@@ -980,7 +980,7 @@
   cursor: pointer;
 }
 .tmx-checkin-card[data-check-in-tone='partial'] {
-  border-inline-start: 0.3rem solid var(--tmx-accent-orange, #b7791f);
+  border-inline-start: 0.3rem solid var(--tmx-accent-orange);
 }
 .tmx-checkin-card[data-check-in-tone='complete'] {
   border-inline-start: 0.3rem solid var(--tmx-checkin-done-fg);

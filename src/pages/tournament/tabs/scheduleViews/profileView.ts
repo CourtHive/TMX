@@ -416,7 +416,7 @@ interface ProfileHeaderActions {
   labels: HTMLSpanElement[];
 }
 
-const ACCENT_GREEN = 'var(--tmx-accent-green, #10b981)';
+const ACCENT_GREEN = 'var(--tmx-accent-green)';
 
 const BTN_BASE = [
   'font-size: 0.75rem',
@@ -430,7 +430,7 @@ const BTN_BASE = [
 ].join('; ');
 
 // Tinted pill for view-state toggles (matches the grid view's catalog toggle).
-const TOGGLE_BG_PRESSED = 'rgba(59, 130, 246, 0.18)';
+const TOGGLE_BG_PRESSED = 'color-mix(in srgb, var(--tmx-accent-blue) 18%, transparent)';
 
 function buildCatalogToggle(initial: boolean, onChange: (visible: boolean) => void): HTMLButtonElement {
   const btn = document.createElement('button');
@@ -492,7 +492,7 @@ function buildProfileHeaderActions(
     return btn;
   };
 
-  makeIcon('fa-eraser', 'Clear Profile', 'Clear Profile', 'var(--tmx-accent-red, #ef4444)', () => {
+  makeIcon('fa-eraser', 'Clear Profile', 'Clear Profile', 'var(--tmx-accent-red)', () => {
     mutationRequest({
       methods: [{ method: 'setSchedulingProfile', params: { schedulingProfile: null } }],
       engine: COMPETITION_ENGINE,
@@ -592,9 +592,9 @@ function buildApplyScopePill(): HTMLElement | null {
     'gap: 6px',
     'padding: 4px 10px',
     'border-radius: 999px',
-    'border: 1px solid var(--tmx-accent-blue, #3b82f6)',
+    'border: 1px solid var(--tmx-accent-blue)',
     'background: transparent',
-    'color: var(--tmx-accent-blue, #3b82f6)',
+    'color: var(--tmx-accent-blue)',
     'font-size: 0.75rem',
     'cursor: pointer',
   ].join('; ');
@@ -1039,8 +1039,7 @@ function buildCapacityBadge(opts: CapacityBadgeOptions): CapacityBadgeHandle {
     '; gap: 6px; padding: 4px 10px; background: var(--tmx-bg-primary); color: var(--chc-primary-text); font-weight: 600; white-space: nowrap;';
 
   const dot = document.createElement('span');
-  dot.style.cssText =
-    'width: 8px; height: 8px; border-radius: 50%; background: var(--tmx-text-muted, #888); flex-shrink: 0;';
+  dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: var(--tmx-text-muted); flex-shrink: 0;';
   const text = document.createElement('span');
   text.textContent = '— / —';
   btn.appendChild(dot);
@@ -1063,7 +1062,7 @@ function buildCapacityBadge(opts: CapacityBadgeOptions): CapacityBadgeHandle {
   function refresh(profile: SchedulingProfile): void {
     if (!availabilityAdapter?.getDayCapacityMinutes || !demandAdapter?.estimateDayDemandMinutes) {
       text.textContent = 'availability';
-      dot.style.background = 'var(--tmx-text-muted, #888)';
+      dot.style.background = 'var(--tmx-text-muted)';
       return;
     }
     const capMin = availabilityAdapter.getDayCapacityMinutes(scheduledDate);
@@ -1073,9 +1072,9 @@ function buildCapacityBadge(opts: CapacityBadgeOptions): CapacityBadgeHandle {
     text.textContent = `${demH}h / ${capH}h`;
 
     let color = ACCENT_GREEN;
-    if (capMin <= 0) color = 'var(--tmx-text-muted, #888)';
-    else if (demMin > capMin) color = 'var(--tmx-accent-red, #ef4444)';
-    else if (demMin > capMin * 0.85) color = 'var(--tmx-accent-orange, #f59e0b)';
+    if (capMin <= 0) color = 'var(--tmx-text-muted)';
+    else if (demMin > capMin) color = 'var(--tmx-accent-red)';
+    else if (demMin > capMin * 0.85) color = 'var(--tmx-accent-orange)';
     dot.style.background = color;
   }
 

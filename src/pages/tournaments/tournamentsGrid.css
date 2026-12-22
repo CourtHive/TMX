@@ -29,7 +29,7 @@
   align-items: center;
   justify-content: center;
   padding: 3rem 1rem;
-  color: var(--chc-text-muted, #6b7280);
+  color: var(--chc-text-muted);
   font-size: 0.9rem;
 }
 

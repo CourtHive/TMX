@@ -419,7 +419,7 @@ export function createUnifiedEntriesPanel({
       const data = row.getData();
       if (data._isSeparator) {
         const el = row.getElement();
-        el.style.cssText = 'background:var(--tmx-bg-secondary,#f5f5f5);pointer-events:none;height:4px;min-height:4px';
+        el.style.cssText = 'background:var(--tmx-bg-secondary);pointer-events:none;height:4px;min-height:4px';
         return;
       }
       if (data._segmentRank === 4) {

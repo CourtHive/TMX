@@ -74,7 +74,7 @@ export function openChatMonitorModal(): void {
     if (!messages.length) {
       const empty = document.createElement('div');
       empty.style.cssText =
-        'padding: 24px 12px; text-align: center; font-size: 0.8rem; color: var(--chc-text-secondary, #888);';
+        'padding: 24px 12px; text-align: center; font-size: 0.8rem; color: var(--chc-text-secondary);';
       empty.textContent = t('chat.noRecentActivity');
       stream.appendChild(empty);
       return;
@@ -119,10 +119,10 @@ export function openChatMonitorModal(): void {
     'max-height: 560px',
     'display: flex',
     'flex-direction: column',
-    'background: var(--chc-bg-primary, #fff)',
-    'border: 1px solid var(--chc-border-primary, #ddd)',
+    'background: var(--chc-bg-primary)',
+    'border: 1px solid var(--chc-border-primary)',
     'border-radius: 12px',
-    'box-shadow: 0 4px 24px rgba(0,0,0,0.18)',
+    'box-shadow: 0 4px 24px color-mix(in srgb, var(--tmx-shade) 18%, transparent)',
     'z-index: 1000',
     'overflow: hidden',
   ].join('; ');
@@ -134,8 +134,8 @@ export function openChatMonitorModal(): void {
     'align-items: center',
     'justify-content: space-between',
     'padding: 10px 14px',
-    'border-bottom: 1px solid var(--chc-border-primary, #ddd)',
-    'background: var(--chc-bg-secondary, #f8f8f8)',
+    'border-bottom: 1px solid var(--chc-border-primary)',
+    'background: var(--chc-bg-secondary)',
   ].join('; ');
   const title = document.createElement('span');
   title.textContent = t('chat.monitorTitle');
@@ -144,7 +144,7 @@ export function openChatMonitorModal(): void {
   closeBtn.textContent = '✕';
   closeBtn.setAttribute('aria-label', 'Close chat monitor');
   closeBtn.style.cssText =
-    'border: none; background: transparent; cursor: pointer; font-size: 0.9rem; color: var(--chc-text-secondary, #888);';
+    'border: none; background: transparent; cursor: pointer; font-size: 0.9rem; color: var(--chc-text-secondary);';
   closeBtn.onclick = closeChatMonitor;
   header.appendChild(title);
   header.appendChild(closeBtn);
@@ -156,9 +156,9 @@ export function openChatMonitorModal(): void {
   // Reply footer
   const footer = document.createElement('div');
   footer.style.cssText =
-    'border-top: 1px solid var(--chc-border-primary, #ddd); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px;';
+    'border-top: 1px solid var(--chc-border-primary); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px;';
   replyLabel = document.createElement('div');
-  replyLabel.style.cssText = 'font-size: 0.72rem; color: var(--chc-text-secondary, #888);';
+  replyLabel.style.cssText = 'font-size: 0.72rem; color: var(--chc-text-secondary);';
   replyLabel.textContent = t('chat.selectGroup');
   const replyRow = document.createElement('div');
   replyRow.style.cssText = 'display: flex; gap: 6px;';
@@ -167,7 +167,7 @@ export function openChatMonitorModal(): void {
   replyInput.placeholder = 'Reply as admin…';
   replyInput.disabled = true;
   replyInput.style.cssText =
-    'flex: 1; padding: 6px 10px; border: 1px solid var(--chc-border-primary, #ddd); border-radius: 8px; font-size: 0.85rem;';
+    'flex: 1; padding: 6px 10px; border: 1px solid var(--chc-border-primary); border-radius: 8px; font-size: 0.85rem;';
   replyInput.onkeydown = (e) => {
     if (e.key === 'Enter') handleReply();
   };
@@ -207,9 +207,9 @@ function buildGroupPill(msg: AdminChatMessage, onClick: () => void): HTMLElement
     'margin: 10px 0 6px',
     'padding: 2px 10px',
     'border-radius: 999px',
-    'border: 1px solid var(--chc-border-primary, #e5e7eb)',
-    'background: var(--chc-bg-secondary, #eef2ff)',
-    'color: var(--chc-text-primary, #334155)',
+    'border: 1px solid var(--chc-border-primary)',
+    'background: var(--chc-bg-secondary)',
+    'color: var(--chc-text-primary)',
     'font-size: 0.7rem',
     'font-weight: 600',
     'cursor: pointer',
@@ -266,7 +266,7 @@ function buildMessageRow(msg: AdminChatMessage): HTMLElement {
   }
 
   const meta = document.createElement('div');
-  meta.style.cssText = 'font-size: 0.68rem; color: var(--chc-text-secondary, #888); margin-top: 2px; padding: 0 4px;';
+  meta.style.cssText = 'font-size: 0.68rem; color: var(--chc-text-secondary); margin-top: 2px; padding: 0 4px;';
   const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   meta.textContent = `${msg.userName}${msg.isAdmin ? ' (admin)' : ''} · ${time}`;
   // Moderation: the monitor is a super-admin's, and a super-admin may delete any message.

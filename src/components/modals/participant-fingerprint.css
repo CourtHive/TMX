@@ -31,7 +31,7 @@
   --tmx-fp-even: #4b5563;
   --tmx-fp-up: #eb6834;
   --tmx-fp-stretch: #a92e1c;
-  --tmx-fp-other: var(--chc-text-muted, #6b7280);
+  --tmx-fp-other: var(--chc-text-muted);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,12 +57,12 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--chc-text-muted, #6b7280);
+  color: var(--chc-text-muted);
 }
 
 .tmx-fp__realized {
   font-size: 0.85rem;
-  color: var(--chc-text-primary, #1f2937);
+  color: var(--chc-text-primary);
 }
 
 /* 2px surface gap between stacked fills, per the mark spec — the segments must
@@ -93,7 +93,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   font-size: 0.7rem;
-  color: var(--chc-text-secondary, #52514e);
+  color: var(--chc-text-secondary);
 }
 
 .tmx-fp__legend-item {
@@ -117,5 +117,5 @@
 
 .tmx-fp__coverage {
   font-size: 0.7rem;
-  color: var(--chc-text-muted, #6b7280);
+  color: var(--chc-text-muted);
 }

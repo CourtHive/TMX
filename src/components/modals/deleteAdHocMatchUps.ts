@@ -129,7 +129,7 @@ export function deleteAdHocMatchUps({
       field: 'completed',
       id: 'completed',
       checkbox: true,
-      color: 'var(--tmx-accent-red, #ff6b6b)',
+      color: 'var(--tmx-accent-red)',
     },
   ];
 

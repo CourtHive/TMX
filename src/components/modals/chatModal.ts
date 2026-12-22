@@ -148,7 +148,7 @@ function readReceiptsToggle(): HTMLElement {
   label.className = 'chat-read-receipts';
   label.title = t('chat.readReceiptsHint');
   label.style.cssText =
-    'display: flex; align-items: center; gap: 6px; padding: 4px 10px 0; font-size: 0.72rem; color: var(--chc-text-secondary, #6b7280); cursor: pointer; user-select: none;';
+    'display: flex; align-items: center; gap: 6px; padding: 4px 10px 0; font-size: 0.72rem; color: var(--chc-text-secondary); cursor: pointer; user-select: none;';
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = getReadReceipts();
@@ -220,8 +220,7 @@ export function openChatModal(): void {
       }
 
       const meta = document.createElement('div');
-      meta.style.cssText =
-        'font-size: 0.7rem; color: var(--chc-text-secondary, #888); margin-top: 2px; padding: 0 4px;';
+      meta.style.cssText = 'font-size: 0.7rem; color: var(--chc-text-secondary); margin-top: 2px; padding: 0 4px;';
       const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       meta.textContent = msg.isOwn ? time : `${msg.userName} \u00b7 ${time}`;
       if (msg.isOwn && msg.deliveryState && !msg.deleted) meta.appendChild(deliveryMark(msg));
@@ -268,10 +267,10 @@ export function openChatModal(): void {
     'max-height: 480px',
     'display: flex',
     'flex-direction: column',
-    'background: var(--chc-bg-primary, #fff)',
-    'border: 1px solid var(--chc-border-primary, #ddd)',
+    'background: var(--chc-bg-primary)',
+    'border: 1px solid var(--chc-border-primary)',
     'border-radius: 12px',
-    'box-shadow: 0 4px 24px rgba(0,0,0,0.15)',
+    'box-shadow: 0 4px 24px color-mix(in srgb, var(--tmx-shade) 15%, transparent)',
     'z-index: 1000',
     'overflow: hidden',
   ].join('; ');
@@ -283,8 +282,8 @@ export function openChatModal(): void {
     'align-items: center',
     'justify-content: space-between',
     'padding: 10px 14px',
-    'border-bottom: 1px solid var(--chc-border-primary, #ddd)',
-    'background: var(--chc-bg-secondary, #f8f8f8)',
+    'border-bottom: 1px solid var(--chc-border-primary)',
+    'background: var(--chc-bg-secondary)',
     'cursor: move',
   ].join('; ');
 
@@ -304,9 +303,9 @@ export function openChatModal(): void {
     'align-items: center',
     'gap: 4px',
     'font-size: 0.72rem',
-    'color: var(--chc-text-secondary, #6b7280)',
-    'background: var(--chc-bg-primary, #fff)',
-    'border: 1px solid var(--chc-border-primary, #e5e7eb)',
+    'color: var(--chc-text-secondary)',
+    'background: var(--chc-bg-primary)',
+    'border: 1px solid var(--chc-border-primary)',
     'border-radius: 999px',
     'padding: 1px 8px',
     'user-select: none',
@@ -325,7 +324,7 @@ export function openChatModal(): void {
   const closeBtn = document.createElement('button');
   closeBtn.innerHTML = '&times;';
   closeBtn.style.cssText =
-    'background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--chc-text-secondary, #888); line-height: 1;';
+    'background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--chc-text-secondary); line-height: 1;';
   closeBtn.onclick = closeChatPanel;
 
   header.appendChild(titleGroup);
@@ -350,7 +349,7 @@ export function openChatModal(): void {
   // slightly different intrinsic heights (different padding stacks), so
   // without stretch the button reads as floating above the input baseline.
   inputRow.style.cssText =
-    'display: flex; align-items: stretch; gap: 6px; padding: 8px; border-top: 1px solid var(--chc-border-primary, #ddd);';
+    'display: flex; align-items: stretch; gap: 6px; padding: 8px; border-top: 1px solid var(--chc-border-primary);';
 
   input = document.createElement('input');
   input.type = 'text';

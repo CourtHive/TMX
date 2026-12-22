@@ -75,7 +75,7 @@ function renderBody({ courtId, date, bookingId, refresh }: OpenArgs & { refresh:
 
 function buildHeader(resolution: BookingResolution): HTMLElement {
   const header = document.createElement('div');
-  header.style.cssText = 'font-size: 13px; color: var(--sp-muted, #888);';
+  header.style.cssText = 'font-size: 13px; color: var(--sp-muted);';
   header.textContent = formatBookingHeader(resolution);
   return header;
 }
@@ -106,7 +106,7 @@ function buildRegistrationsList({
 
   if (!active.length) {
     const emptyEl = document.createElement('div');
-    emptyEl.style.cssText = 'font-size: 12px; color: var(--sp-muted, #888); font-style: italic;';
+    emptyEl.style.cssText = 'font-size: 12px; color: var(--sp-muted); font-style: italic;';
     emptyEl.textContent = t('modals.practiceRegistrations.noneYet');
     wrap.appendChild(emptyEl);
     return wrap;
@@ -145,7 +145,7 @@ function buildRegistrationRow({
 }): HTMLElement {
   const row = document.createElement('div');
   row.style.cssText =
-    'display: flex; align-items: center; gap: 12px; padding: 6px 8px; background: var(--sp-card-bg, #fafafa); border-radius: 4px;';
+    'display: flex; align-items: center; gap: 12px; padding: 6px 8px; background: var(--sp-card-bg); border-radius: 4px;';
 
   const label = document.createElement('div');
   label.style.cssText = 'flex: 1; font-size: 13px;';
@@ -191,7 +191,7 @@ function buildAddForm({
 }): HTMLElement {
   const wrap = document.createElement('div');
   wrap.style.cssText =
-    'display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sp-line, #ddd); padding-top: 12px;';
+    'display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sp-line); padding-top: 12px;';
 
   const heading = document.createElement('div');
   heading.style.cssText = 'font-weight: 600; font-size: 13px;';
@@ -284,7 +284,7 @@ function buildTimeField({
   field.style.cssText = 'display: flex; flex-direction: column; gap: 4px; flex: 1;';
 
   const lbl = document.createElement('label');
-  lbl.style.cssText = 'font-size: 12px; color: var(--sp-muted, #888);';
+  lbl.style.cssText = 'font-size: 12px; color: var(--sp-muted);';
   lbl.textContent = label;
   field.appendChild(lbl);
 
