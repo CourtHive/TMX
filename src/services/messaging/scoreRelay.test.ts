@@ -7,6 +7,9 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+const resync = vi.hoisted(() => vi.fn());
+vi.mock('services/crowd/tournamentCrowdPoller', () => ({ resyncTournamentCrowdActivity: resync }));
+
 // Capture event handlers registered by the module
 const handlers = new Map<string, Function>();
 
@@ -117,6 +120,16 @@ describe('TMX scoreRelay client', () => {
       expect.stringContaining('/live'),
       expect.objectContaining({ transports: ['websocket'] }),
     );
+  });
+
+  it('reconciles the active roster on every rejoin without duplicating tournament startup', () => {
+    connectRelay('tid-001');
+    triggerConnect();
+    expect(resync).not.toHaveBeenCalled();
+    triggerConnect();
+    expect(resync).toHaveBeenCalledExactlyOnceWith('tid-001');
+    triggerConnect();
+    expect(resync).toHaveBeenCalledTimes(2);
   });
 
   it('opens no socket when crowd scoring is disabled', async () => {

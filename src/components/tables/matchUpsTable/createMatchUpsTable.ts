@@ -19,6 +19,7 @@ import { fixtures, unwrapOr } from 'competition-factory';
 import { getMatchUpColumns } from './getMatchUpColumns';
 import { getPresentRatings } from './getPresentRatings';
 import { displayConfig } from 'config/displayConfig';
+import { HOTKEY_FIELD } from './hotkeyScoreField';
 import { hotKeyScoring } from './hotKeyScoring';
 import { t } from 'i18n';
 
@@ -137,7 +138,25 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
   const unsubscribeCrowd = subscribeCrowdActivity((matchUpId: string) => {
     try {
       const row = table.getRow(matchUpId);
-      if (row) row.reformat();
+      if (!row) return;
+      const focused = document.activeElement;
+      if (
+        focused instanceof HTMLElement &&
+        focused.classList.contains(HOTKEY_FIELD) &&
+        row.getElement()?.contains(focused)
+      ) {
+        // Keep focus and a partially typed result intact while scores arrive.
+        if (focused.dataset.refreshOnBlur) return;
+        focused.dataset.refreshOnBlur = 'true';
+        focused.addEventListener(
+          'blur',
+          () => {
+            delete focused.dataset.refreshOnBlur;
+            if (focused.isConnected) row.reformat();
+          },
+          { once: true },
+        );
+      } else row.reformat();
     } catch {
       // Row may not exist on this table view; ignore.
     }

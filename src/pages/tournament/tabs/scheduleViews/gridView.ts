@@ -384,9 +384,10 @@ import { createCollapseAllButton, everyGroupCollapsed, toggledCollapsedGroups } 
 import { registerScheduleMutationControl, resetScheduleMutationControl } from './scheduleMutationControl';
 import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from './gridSearchIndex';
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
-import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
+import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
 import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
@@ -455,10 +456,21 @@ const isLiveDay = () => currentDate === todayIso();
 const liveScoreFor = (matchUpId?: string) =>
   isLiveDay() ? pickLiveScore(getLiveTrackedScore(matchUpId), getTrustedCrowdScore(matchUpId)) : undefined;
 
+// A promoted feed is already on court. Keep the planned time on the record for
+// scheduling, but on a live card show only an actual start time when known.
+function scheduleDisplayCell(matchUp: any) {
+  const cell = mapMatchUpToCellData(matchUp);
+  if (matchUp.liveTracked && cell.schedule) {
+    cell.schedule = { ...cell.schedule, scheduledTime: undefined, timeModifiers: undefined };
+  }
+  return cell;
+}
+
 function createCrowdBadgeFor(matchUpId?: string): HTMLElement | undefined {
   const count = matchUpId && isLiveDay() ? getActiveSessionCount(matchUpId) : 0;
   if (!matchUpId || !count) return undefined;
-  return createCrowdBadge({ matchUpId, count, trusted: !!getTrustedCrowdScore(matchUpId) });
+  const trusted = getTrustedCrowdScore(matchUpId);
+  return createCrowdBadge({ matchUpId, count, trusted: !!trusted, lastReportedAt: trusted?.lastReportedAt });
 }
 
 /**
@@ -470,9 +482,15 @@ function createCrowdBadgeFor(matchUpId?: string): HTMLElement | undefined {
 function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void {
   const matchUpId = cellContent.getAttribute(DATA_MATCHUP_ID) || undefined;
   if (!matchUpId) return;
-  const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
+  const display = withLiveScore(cellData ?? {}, liveScoreFor);
+  const isLive = !!display.liveTracked;
+  if (isLive) highlightLiveChange(cellContent, display.liveChangedAt);
   const crowdBadge = createCrowdBadgeFor(matchUpId);
   if (!isLive && !crowdBadge) return;
+  if (display.lastReportedAt) {
+    const status = cellContent.querySelector<HTMLElement>('.spl-gc-status, .spl-grid-cell__status-badge--live');
+    if (status) markLastReported(status, display.lastReportedAt);
+  }
 
   // A fixed layout already says "Live" (its status word, and its fill); only the crowd badge is new
   // information, and it goes on the cell's bottom line.
@@ -488,7 +506,7 @@ function decorateGridCellActivity(cellContent: HTMLElement, cellData: any): void
     scoreLine.className = 'tmx-cell-activity';
     cellContent.appendChild(scoreLine);
   }
-  if (isLive) scoreLine.prepend(createLiveTag());
+  if (isLive) scoreLine.prepend(createLiveTag(display.lastReportedAt));
   if (crowdBadge) scoreLine.prepend(crowdBadge);
 }
 
@@ -582,7 +600,7 @@ export function renderGridView(
         // `payload` already carries any live score (buildActiveStripData), so the cell shows it with LIVE.
         // The strip draws the grid's layout in its compact form: the strip's own badge states the status.
         stripCellConfig ??= getScheduleCellConfig(latestCellLayout, true);
-        const cell = buildScheduleGridCell(mapMatchUpToCellData(cellData), stripCellConfig);
+        const cell = buildScheduleGridCell(scheduleDisplayCell(cellData), stripCellConfig);
         // The strip is where the call-to-court gesture happens, so the check-in state has to be
         // legible HERE and not only back on the catalog card. Never gated by the prompt mode:
         // `off` means "do not interrupt me", not "show me nothing".
@@ -590,6 +608,8 @@ export function renderGridView(
         if (badge) cell.appendChild(badge);
         const crowdBadge = createCrowdBadgeFor(matchUp.matchUpId);
         if (crowdBadge) cell.appendChild(crowdBadge);
+        if (cellData.liveTracked) highlightLiveChange(cell, cellData.liveChangedAt);
+        if (cellData.lastReportedAt) cell.dataset.lastReportedAt = cellData.lastReportedAt;
         return cell;
       },
     },
@@ -1601,7 +1621,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
 
   /** Not in Plan mode: a plan's times are a projection, and nobody is waiting on a projection. */
   const lateFor = (matchUpId: string, now: Date, timeZone?: string) =>
-    planContext ? undefined : scheduledTimeLate(lateSources.get(matchUpId), now, timeZone);
+    planContext ? undefined : scheduledTimeLate(withLiveScore(lateSources.get(matchUpId), liveScoreFor), now, timeZone);
 
   /** "{N} scheduled", then "{N} past time" when any listed matchUp is late — collapsed groups included. */
   function paintScheduledMeta(now: Date, timeZone?: string): void {
@@ -2133,7 +2153,13 @@ function openCourtTiming(courtId?: string): void {
   const { matchUps } = getCachedAllMatchUps() || {};
   const { now, timeZone } = lateClock();
   const scheduledDate = currentDate;
-  const model = courtLateness({ matchUps: matchUps || [], courts, scheduledDate, now, timeZone });
+  const model = courtLateness({
+    matchUps: (matchUps || []).map((matchUp) => withLiveScore(matchUp, liveScoreFor)),
+    courts,
+    scheduledDate,
+    now,
+    timeZone,
+  });
   openCourtLateness({ courts: model, scheduledDate, now, timeZone }, courtId);
 }
 
@@ -2625,8 +2651,10 @@ function gridCellContext(layout: ScheduleCellLayout) {
   const fixedLayout = layout !== 'classic';
   const { now, timeZone } = lateClock();
   const cellDataFor = (cellData: any) => {
-    const mapped = mapMatchUpToCellData(withLiveScore(cellData || {}, liveScoreFor));
-    const timeLate = fixedLayout && !planContext ? scheduledTimeLate(cellData, now, timeZone) : undefined;
+    // The renderer and late clock must see the same status, including a promoted score.
+    const display = withLiveScore(cellData || {}, liveScoreFor);
+    const mapped = scheduleDisplayCell(display);
+    const timeLate = fixedLayout && !planContext ? scheduledTimeLate(display, now, timeZone) : undefined;
     return timeLate ? { ...mapped, timeLate } : mapped;
   };
   return {
@@ -2675,7 +2703,8 @@ function cellActivityKey(matchUpId: string | undefined, cellData: any): unknown 
   if (!matchUpId) return null;
   const isLive = !!(withLiveScore(cellData ?? {}, liveScoreFor) as any).liveTracked;
   const count = isLiveDay() ? getActiveSessionCount(matchUpId) : 0;
-  return [isLive, count, count ? !!getTrustedCrowdScore(matchUpId) : false];
+  const trusted = count ? getTrustedCrowdScore(matchUpId) : undefined;
+  return [isLive, count, !!trusted, trusted?.lastReportedAt];
 }
 
 /** One court cell, from the data its signature describes. */
@@ -3000,7 +3029,8 @@ type CourtVisibility = {
   courtMatchUpIds: Map<string, string[]>;
   /** matchUps added to hidden courts since the court list was last opened */
   newOnHidden: Map<string, string[]>;
-  onVisibilityChanged: () => void;
+  /** `close`: a whole-list action (Show all, Hide empty) is done with the list, so it closes it (CA 2026-12-21). */
+  onVisibilityChanged: (options?: { close?: boolean }) => void;
 };
 
 function countNew(newOnHidden: Map<string, string[]>): number {
@@ -3028,12 +3058,11 @@ function buildVisibilityPopover({
   const countOn = (courtId: string) => courtMatchUpIds.get(courtId)?.length ?? 0;
   const pop = document.createElement('div');
   pop.dataset.courtVisibilityList = 'true';
-  pop.style.cssText =
-    'padding: 10px; min-width: 220px; max-width: 300px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;';
+  pop.className = 'tmx-court-visibility';
 
   // quick actions, with the list's close button at the right: a change keeps the list open, so it needs one
   const actions = document.createElement('div');
-  actions.style.cssText = DISPLAY_FLEX + '; align-items: center; gap: 6px; margin-bottom: 8px;';
+  actions.className = 'tmx-court-visibility-actions';
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
@@ -3043,7 +3072,7 @@ function buildVisibilityPopover({
   closeBtn.textContent = '\u00D7';
   closeBtn.style.cssText =
     'margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1;' +
-    ' padding: 0 2px; color: var(--sp-muted, var(--tmx-muted));';
+    ' padding: 0 2px; color: var(--chc-text-primary);';
   closeBtn.addEventListener('click', destroyVisibilityTip);
 
   const showAllBtn = document.createElement('button');
@@ -3052,7 +3081,7 @@ function buildVisibilityPopover({
   showAllBtn.textContent = t('schedule.showAll');
   showAllBtn.addEventListener('click', () => {
     showAllCourts();
-    onVisibilityChanged();
+    onVisibilityChanged({ close: true });
   });
 
   const hideEmptyBtn = document.createElement('button');
@@ -3063,7 +3092,7 @@ function buildVisibilityPopover({
     for (const court of allCourtsData) {
       if (countOn(court.courtId) === 0) hideCourt(court.courtId);
     }
-    onVisibilityChanged();
+    onVisibilityChanged({ close: true });
   });
 
   actions.appendChild(showAllBtn);
@@ -3086,6 +3115,10 @@ function buildVisibilityPopover({
     pop.appendChild(showNewBtn);
   }
 
+  // Long lists scroll independently so actions and the reveal setting remain reachable.
+  const list = document.createElement('div');
+  list.className = 'tmx-court-visibility-rows';
+  pop.appendChild(list);
   // court list grouped by venue
   const venueMap = new Map<string, any[]>();
   for (const court of allCourtsData) {
@@ -3098,9 +3131,9 @@ function buildVisibilityPopover({
     if (venueMap.size > 1) {
       const venueLabel = document.createElement('div');
       venueLabel.style.cssText =
-        'font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--sp-muted, #9ca3af); margin: 6px 0 2px;';
+        'font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--chc-text-primary); margin: 6px 0 2px;';
       venueLabel.textContent = venueName;
-      pop.appendChild(venueLabel);
+      list.appendChild(venueLabel);
     }
 
     for (const court of courts) {
@@ -3109,16 +3142,12 @@ function buildVisibilityPopover({
       const isHidden = hiddenCourtIds.has(court.courtId);
 
       const row = document.createElement('label');
-      row.style.cssText =
-        DISPLAY_FLEX +
-        '; align-items: center; gap: 6px; padding: 3px 0; cursor: pointer;' +
-        (count === 0 ? ' opacity: 0.5;' : '');
+      if (!count) row.className = 'is-empty';
 
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = !isHidden;
       checkbox.dataset.visibilityCourt = court.courtId;
-      checkbox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) {
           showCourt(court.courtId);
@@ -3129,11 +3158,12 @@ function buildVisibilityPopover({
       });
 
       const name = document.createElement('span');
-      name.style.cssText = 'flex: 1;';
+      name.className = 'tmx-court-visibility-name';
       name.textContent = court.courtName || court.courtId;
+      name.title = court.courtName || court.courtId;
 
       const badge = document.createElement('span');
-      badge.style.cssText = 'font-size: 0.625rem; color: var(--sp-muted, #9ca3af);';
+      badge.className = 'tmx-court-visibility-count';
       badge.textContent = count > 0 ? `${count}` : t('schedule.empty');
 
       row.appendChild(checkbox);
@@ -3145,19 +3175,18 @@ function buildVisibilityPopover({
         row.appendChild(fresh);
       }
       row.appendChild(badge);
-      pop.appendChild(row);
+      list.appendChild(row);
     }
   }
 
   // Off by default: hiding a court is a choice, so a new matchUp is flagged rather than shown.
   const reveal = document.createElement('label');
-  reveal.style.cssText =
-    DISPLAY_FLEX +
-    '; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sp-line, #e5e7eb); cursor: pointer;';
+  reveal.className = 'tmx-court-visibility-reveal';
+  reveal.title = t('schedule.revealHiddenOnNewHint');
   const revealBox = document.createElement('input');
   revealBox.type = 'checkbox';
   revealBox.checked = readRevealHiddenOnNew();
-  revealBox.style.cssText = 'cursor: pointer; accent-color: var(--tmx-accent-blue, #3b82f6);';
+  revealBox.setAttribute('aria-description', t('schedule.revealHiddenOnNewHint'));
   revealBox.addEventListener('change', () => writeRevealHiddenOnNew(revealBox.checked));
   const revealText = document.createElement('span');
   revealText.textContent = t('schedule.revealHiddenOnNew');
@@ -3506,13 +3535,15 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
     const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
-    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`).
-    const onVisibilityChanged = () => {
+    // A change made in the court list: redraw, then reopen the list on the new corner (`openVisibilityTip`), unless
+    // the change was a whole-list action, which leaves nothing more to choose there.
+    const onVisibilityChanged = ({ close = false }: { close?: boolean } = {}) => {
       // The reopened list is new elements: put the focus back on the court the operator was on.
       const focusedCourt = (document.activeElement as HTMLElement | null)?.dataset?.visibilityCourt;
       destroyVisibilityTip();
       render(date);
       refreshActiveStrip(date);
+      if (close) return;
       openVisibilityTip?.();
       if (focusedCourt)
         document
@@ -4009,6 +4040,10 @@ function refreshActiveStrip(date: string): void {
   // After the data: building it settles `latestCellLayout`, which the config is drawn for.
   stripCellConfig = getScheduleCellConfig(latestCellLayout, true);
   activeStrip?.setData(data);
+  for (const cell of activeStrip?.element.querySelectorAll<HTMLElement>('[data-last-reported-at]') ?? []) {
+    const pill = cell.closest('.spl-active-strip-cell')?.querySelector<HTMLElement>('.spl-active-strip-state-pill');
+    if (pill && cell.dataset.lastReportedAt) markLastReported(pill, cell.dataset.lastReportedAt);
+  }
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
   if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
   // "Now" only means something today: never auto-call on another date.

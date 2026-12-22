@@ -12,12 +12,19 @@
  * follow a match, so the poll also runs every `TRUSTED_INTERVAL_MS` while any
  * session is promoted.
  */
-import { hasTrustedSessions, setActiveCountsFromSnapshot, subscribeCrowdActivity } from './crowdActivityIndex';
+import {
+  getTrustedCrowdScore,
+  hasTrustedSessions,
+  refreshProviderScoreAges,
+  setActiveCountsFromSnapshot,
+  subscribeCrowdActivity,
+} from './crowdActivityIndex';
 import { startCrowdPoller, type CrowdPoller } from './crowdPoller';
 
 let poller: CrowdPoller | undefined;
 let pollerTournamentId: string | undefined;
 let unsubscribe: (() => void) | undefined;
+let discovery: ReturnType<typeof setTimeout> | undefined;
 let fastTimer: ReturnType<typeof setInterval> | undefined;
 
 export const TRUSTED_INTERVAL_MS = 10_000;
@@ -25,7 +32,10 @@ export const TRUSTED_INTERVAL_MS = 10_000;
 function syncFastPoll(): void {
   const want = !!poller && hasTrustedSessions();
   if (want && !fastTimer) {
-    fastTimer = setInterval(() => void poller?.runOnce(), TRUSTED_INTERVAL_MS);
+    fastTimer = setInterval(() => {
+      refreshProviderScoreAges();
+      void poller?.runOnce({ automatic: true });
+    }, TRUSTED_INTERVAL_MS);
   } else if (!want && fastTimer) {
     clearInterval(fastTimer);
     fastTimer = undefined;
@@ -57,6 +67,8 @@ export function startTournamentCrowdPoller(tournamentId: string, onChange?: () =
 
 /** Stop polling and empty the index, so the next tournament starts with no stale badges. */
 export function stopTournamentCrowdPoller(): void {
+  if (discovery) clearTimeout(discovery);
+  discovery = undefined;
   poller?.stop();
   unsubscribe?.();
   if (fastTimer) clearInterval(fastTimer);
@@ -65,6 +77,22 @@ export function stopTournamentCrowdPoller(): void {
   unsubscribe = undefined;
   pollerTournamentId = undefined;
   setActiveCountsFromSnapshot([]);
+}
+
+// A new promoted feed can send its first frame before the normal discovery poll.
+// Coalesce a burst from multiple courts. Only an authenticated REST read can establish trust.
+export function discoverPromotedSession(tournamentId: string, matchUpId: string, sessionId: string): void {
+  if (!matchUpId || !sessionId || getTrustedCrowdScore(matchUpId)?.sessionId === sessionId) return;
+  resyncTournamentCrowdActivity(tournamentId);
+}
+
+// Socket replay cannot tell us which promoted sessions disappeared while offline.
+export function resyncTournamentCrowdActivity(tournamentId: string): void {
+  if (!poller || pollerTournamentId !== tournamentId || discovery) return;
+  discovery = setTimeout(() => {
+    discovery = undefined;
+    void poller?.runOnce({ automatic: true });
+  }, 500);
 }
 
 /** Run one poll now (e.g. after the TD promotes or dismisses a session). */

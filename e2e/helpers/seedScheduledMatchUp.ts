@@ -17,10 +17,15 @@ export type ScheduledMatchUpSeed = {
  */
 export async function seedScheduledMatchUp(
   page: Page,
-  { tournamentId, date, nextDate }: { tournamentId: string; date: string; nextDate: string },
+  {
+    tournamentId,
+    date,
+    nextDate,
+    providerId,
+  }: { tournamentId: string; date: string; nextDate: string; providerId?: string },
 ): Promise<ScheduledMatchUpSeed> {
   return page.evaluate(
-    async ({ tournamentId, date, nextDate }) => {
+    async ({ tournamentId, date, nextDate, providerId }) => {
       const engine = dev.factory.tournamentEngine;
       dev.factory.mocksEngine.generateTournamentRecord({
         nonRandom: 1,
@@ -36,14 +41,23 @@ export async function seedScheduledMatchUp(
       const nextDayMatchUp = matchUps.find((m: any) => m.roundPosition === 2);
       const place = (m: any, scheduledDate: string) =>
         engine.addMatchUpScheduleItems({
-          schedule: { courtId: court.courtId, venueId: court.venueId, courtOrder: 1, scheduledDate },
+          schedule: {
+            courtId: court.courtId,
+            venueId: court.venueId,
+            courtOrder: 1,
+            scheduledDate,
+            scheduledTime: '07:45',
+          },
           removePriorValues: true,
           matchUpId: m.matchUpId,
           drawId: m.drawId,
         });
       place(matchUp, date);
       place(nextDayMatchUp, nextDate);
-      await dev.load(engine.getTournament().tournamentRecord);
+      const { tournamentRecord } = engine.getTournament();
+      if (providerId)
+        tournamentRecord.parentOrganisation = { organisationId: providerId, organisationName: 'Test Venue' };
+      await dev.load(tournamentRecord);
       return {
         eventId: matchUp.eventId,
         drawId: matchUp.drawId,
@@ -51,6 +65,6 @@ export async function seedScheduledMatchUp(
         nextDayMatchUpId: nextDayMatchUp.matchUpId,
       };
     },
-    { tournamentId, date, nextDate },
+    { tournamentId, date, nextDate, providerId },
   );
 }

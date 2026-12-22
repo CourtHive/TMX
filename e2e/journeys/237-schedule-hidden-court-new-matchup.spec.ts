@@ -9,7 +9,7 @@ import { todayLocal } from '../helpers/dates';
  * A court hidden from the grid (here by "Hide empty") can be given a matchUp out of sight: by another desk, another
  * tab, or a court that was empty when it was hidden. The eye-icon corner then turns its badge to a caution count of
  * the added matchUps, the court list marks the court "+1 new" and offers to show it, and opening the list clears the
- * flag. With "Show a hidden court when a match is added to it" ticked, the court is shown instead.
+ * flag. With "Show court on new match" ticked, the court is shown instead.
  */
 
 const DATE = todayLocal();
@@ -20,9 +20,9 @@ interface Seed {
   spare: { matchUpId: string; drawId: string; courtId: string; venueId: string };
 }
 
-async function seed(page: Page, tournamentId: string): Promise<Seed> {
+async function seed(page: Page, tournamentId: string, courtsCount = 3): Promise<Seed> {
   return page.evaluate(
-    async ({ date, tournamentId }) => {
+    async ({ date, tournamentId, courtsCount }) => {
       await dev.tmx2db.initDB();
       const te = dev.factory.tournamentEngine;
       dev.factory.mocksEngine.generateTournamentRecord({
@@ -31,7 +31,7 @@ async function seed(page: Page, tournamentId: string): Promise<Seed> {
         tournamentName: 'E2E Hidden Court',
         tournamentAttributes: { tournamentId, startDate: date, endDate: date },
         drawProfiles: [{ eventName: 'HC Singles', drawSize: 8, drawType: 'SINGLE_ELIMINATION' }],
-        venueProfiles: [{ courtsCount: 3, venueName: 'HC Venue' }],
+        venueProfiles: [{ courtsCount, venueName: 'HC Venue' }],
       });
       const courts = te.getVenuesAndCourts().venues[0].courts;
       const firstRound = (te.allTournamentMatchUps({}).matchUps || []).filter((m: any) => m.roundNumber === 1);
@@ -60,7 +60,7 @@ async function seed(page: Page, tournamentId: string): Promise<Seed> {
         },
       };
     },
-    { date: DATE, tournamentId },
+    { date: DATE, tournamentId, courtsCount },
   );
 }
 
@@ -98,7 +98,7 @@ async function addToThirdCourt(page: Page, spare: Seed['spare']): Promise<void> 
 }
 
 const corner = (page: Page) => page.locator('[data-court-visibility]');
-const courtHeader = (page: Page, name: string) => page.locator(`[title="${name}"]`);
+const courtHeader = (page: Page, name: string) => page.locator(`[data-court-header][title="${name}"]`);
 
 async function openGridAndHideEmpty(page: Page, s: Seed): Promise<void> {
   const tournament = new TournamentPage(page);
@@ -109,11 +109,8 @@ async function openGridAndHideEmpty(page: Page, s: Seed): Promise<void> {
   await page.getByRole('button', { name: 'Hide empty' }).click();
   await expect(courtHeader(page, s.courtNames[2])).toHaveCount(0);
   await expect(corner(page)).toHaveText('2');
-  // A change keeps the list open for the next one (#2313); close it so each test starts with it closed.
-  const list = page.locator('[data-court-visibility-list]');
-  await expect(list).toBeVisible();
-  await list.locator('[data-court-visibility-close]').click();
-  await expect(list).toHaveCount(0);
+  // "Hide empty" acts on the whole list and closes it, so each test starts with it closed.
+  await expect(page.locator('[data-court-visibility-list]')).toHaveCount(0);
 }
 
 test.describe('Journey 237 — a matchUp added to a hidden court is flagged', () => {
@@ -146,12 +143,36 @@ test.describe('Journey 237 — a matchUp added to a hidden court is flagged', ()
     await expect(corner(page)).toHaveText('1');
   });
 
+  test('a 19-court list fits its controls and keeps the reveal label on one line', async ({ page }) => {
+    const s = await seed(page, 'e2e-court-list-compact', 19);
+    const tournament = new TournamentPage(page);
+    await tournament.goto(s.tournamentId);
+    await tournament.navigateToScheduling();
+    await corner(page).click();
+    const list = page.locator('[data-court-visibility-list]');
+    await expect(list).toBeVisible();
+    await expect(list.locator('[data-visibility-court]')).toHaveCount(19);
+    const label = list.getByText('Show court on new match');
+    expect(await label.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThan(
+      1.2,
+    );
+    expect(await list.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(220);
+    await list
+      .locator('.tmx-court-visibility-name')
+      .first()
+      .evaluate((el) => {
+        el.textContent = 'North Campus Championship Court 1 with a long unbroken name';
+      });
+    expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(list.getByRole('button', { name: 'Close' })).toBeVisible();
+  });
+
   test('with the option ticked, the court is shown instead', async ({ page }) => {
     const s = await seed(page, 'e2e-hidden-court-reveal');
     await openGridAndHideEmpty(page, s);
 
     await corner(page).click();
-    await page.getByText('Show a hidden court when a match is added to it').click();
+    await page.getByText('Show court on new match').click();
     await page.keyboard.press('Escape');
 
     await addToThirdCourt(page, s.spare);

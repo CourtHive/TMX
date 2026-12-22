@@ -45,7 +45,7 @@ export interface CrowdPoller {
   /** Disposer — call to stop the poll. Safe to call multiple times. */
   stop: () => void;
   /** Run one poll immediately; resolves with the active session count. */
-  runOnce: () => Promise<number>;
+  runOnce: (options?: { automatic: boolean }) => Promise<number>;
 }
 
 const FORTY_FIVE_SECONDS = 45_000;
@@ -59,21 +59,27 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
   const now = options.now ?? Date.now;
   let authFailures = 0;
   let resumeAt = 0;
+  let stopped = false;
+  let generation = 0;
 
-  async function runOnce(): Promise<number> {
-    if (!isCrowdScoringEnabled() || !hasRelayCredential()) return 0;
+  async function runOnce({ automatic = false } = {}): Promise<number> {
+    if (automatic && now() < resumeAt) return 0;
+    if (stopped || !isCrowdScoringEnabled() || !hasRelayCredential()) return 0;
+    const request = ++generation;
     try {
       const sessions = await getSessionsByTournamentId({
         tournamentId: options.tournamentId,
         activeOnly: true,
         silenceErrors: true,
       });
+      if (stopped || request !== generation) return 0;
       if (authFailures) log(`relay accepted the session again after ${authFailures} refused poll(s)`);
       authFailures = 0;
       resumeAt = 0;
       setActiveCountsFromSnapshot(sessions);
       return sessions.length;
     } catch (err) {
+      if (stopped || request !== generation) return 0;
       const status = authStatusOf(err);
       if (status) {
         authFailures += 1;
@@ -93,12 +99,8 @@ export function startCrowdPoller(options: CrowdPollerOptions): CrowdPoller {
 
   // The interval keeps its cadence; a tick inside an auth backoff is skipped. An explicit runOnce() (a view asking
   // for fresh counts) still polls, so a recovered session shows at once.
-  const handle = setTimer(() => {
-    if (now() < resumeAt) return;
-    void runOnce();
-  }, intervalMs);
+  const handle = setTimer(() => void runOnce({ automatic: true }), intervalMs);
 
-  let stopped = false;
   return {
     stop: () => {
       if (stopped) return;

@@ -5,11 +5,19 @@ vi.mock('./crowdPoller', () => ({ startCrowdPoller: (opts: any) => startCrowdPol
 
 import {
   TRUSTED_INTERVAL_MS,
+  discoverPromotedSession,
   refreshTournamentCrowdActivity,
+  resyncTournamentCrowdActivity,
   startTournamentCrowdPoller,
   stopTournamentCrowdPoller,
 } from './tournamentCrowdPoller';
-import { __resetCrowdActivityIndex, getActiveSessionCount, setActiveCountsFromSnapshot } from './crowdActivityIndex';
+import {
+  __resetCrowdActivityIndex,
+  getActiveSessionCount,
+  getTrustedCrowdScore,
+  setActiveCountsFromSnapshot,
+  PROVIDER_QUIET_MS,
+} from './crowdActivityIndex';
 
 const stop = vi.fn();
 const runOnce = vi.fn(async () => 2);
@@ -64,6 +72,76 @@ describe('tournamentCrowdPoller', () => {
     startTournamentCrowdPoller('t1');
     expect(await refreshTournamentCrowdActivity()).toBe(2);
     expect(runOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('rechecks known feeds on reconnect and shares the request with a new court', async () => {
+    vi.useFakeTimers();
+    try {
+      startTournamentCrowdPoller('t1');
+      resyncTournamentCrowdActivity('other');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).not.toHaveBeenCalled();
+      resyncTournamentCrowdActivity('t1');
+      resyncTournamentCrowdActivity('t1');
+      discoverPromotedSession('t1', 'm1', 's1');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledExactlyOnceWith({ automatic: true });
+      resyncTournamentCrowdActivity('t1');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(2);
+    } finally {
+      stopTournamentCrowdPoller();
+      vi.useRealTimers();
+    }
+  });
+
+  it('ages a quiet provider score even when no more snapshots arrive', async () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      startTournamentCrowdPoller('t1', onChange);
+      const scoreReceivedAt = new Date(Date.now() - PROVIDER_QUIET_MS + TRUSTED_INTERVAL_MS).toISOString();
+      setActiveCountsFromSnapshot([
+        {
+          matchUpId: 'a',
+          trusted: true,
+          currentScore: { sets: [] },
+          crowdScoredBy: { audience: 'provider-feed' },
+          scoreReceivedAt,
+        },
+      ]);
+      await vi.advanceTimersByTimeAsync(TRUSTED_INTERVAL_MS - 1);
+      expect(getTrustedCrowdScore('a')?.lastReportedAt).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(TRUSTED_INTERVAL_MS * 2);
+      expect(getTrustedCrowdScore('a')?.lastReportedAt).toBe(scoreReceivedAt);
+      expect(onChange).toHaveBeenCalledTimes(2);
+    } finally {
+      stopTournamentCrowdPoller();
+      vi.useRealTimers();
+    }
+  });
+
+  it('coalesces new provider notifications and ignores known sessions and other tournaments', async () => {
+    vi.useFakeTimers();
+    try {
+      startTournamentCrowdPoller('t1');
+      discoverPromotedSession('t1', 'm1', 's1');
+      discoverPromotedSession('t1', 'm2', 's2');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+      setActiveCountsFromSnapshot([{ matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: {} }]);
+      discoverPromotedSession('t1', 'm1', 's1');
+      discoverPromotedSession('other', 'm3', 's3');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+      discoverPromotedSession('t1', 'm3', 's3');
+      startTournamentCrowdPoller('t2');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(runOnce).toHaveBeenCalledTimes(1);
+    } finally {
+      stopTournamentCrowdPoller();
+      vi.useRealTimers();
+    }
   });
 
   it('polls every TRUSTED_INTERVAL_MS while a session is promoted, and stops when none is', async () => {

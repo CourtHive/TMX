@@ -136,11 +136,26 @@ test.describe('Journey 241 — a second click closes a schedule popover', () => 
     await expect(list).toBeVisible();
     await expect(boxes.nth(1)).not.toBeChecked();
 
+    await list.locator('[data-court-visibility-close]').click();
+    await expect(list).toHaveCount(0);
+  });
+
+  test('Show all and Hide empty act on the whole list, and close it (CA 2026-12-21)', async ({ page }) => {
+    await openGrid(page);
+    const corner = page.locator(`${GRID} [data-court-visibility]`);
+    const list = page.locator('[data-court-visibility-list]');
+    const headers = page.locator(`${GRID} [data-court-header]`);
+    await expect(headers).toHaveCount(3);
+
+    await corner.click();
+    await list.locator('input[data-visibility-court]').nth(1).uncheck();
+    await expect(headers).toHaveCount(2);
     await list.getByRole('button', { name: 'Show all' }).click();
     await expect(headers).toHaveCount(3);
-    await expect(list).toBeVisible();
+    await expect(list).toHaveCount(0);
 
-    await list.locator('[data-court-visibility-close]').click();
+    await corner.click();
+    await list.getByRole('button', { name: 'Hide empty' }).click();
     await expect(list).toHaveCount(0);
   });
 

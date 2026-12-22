@@ -103,6 +103,8 @@ export function withLiveScore<T>(
       scoreStringSide2: formatLiveScore(live.score, 2),
     },
     liveTracked: true,
+    liveChangedAt: live.changedAt,
+    lastReportedAt: live.lastReportedAt,
   };
 }
 
@@ -114,5 +116,10 @@ export function pickLiveScore(
   if (tracker?.score || !trustedCrowd) return tracker;
   const score = sanitizeLiveScore(trustedCrowd?.currentScore);
   if (!score) return tracker;
-  return { lastSeenAt: trustedCrowd?.updatedAt ?? '', score };
+  return {
+    lastSeenAt: trustedCrowd.scoreReceivedAt ?? trustedCrowd.updatedAt ?? '',
+    lastReportedAt: trustedCrowd.lastReportedAt,
+    score,
+    changedAt: trustedCrowd.changedAt,
+  };
 }

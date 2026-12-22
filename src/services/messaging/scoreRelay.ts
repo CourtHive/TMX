@@ -9,6 +9,7 @@ import { networkIsIsolated } from 'services/network/networkPolicy';
  */
 import { configuredRelayURL, isCrowdScoringEnabled, isScoreRelayConfigured } from 'services/apis/scoreRelayApi';
 import { liveFeedLost, liveFeedReset, liveFeedRestored } from 'services/messaging/liveFeedStatus';
+import { resyncTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { serverConfig } from 'config/serverConfig';
 import { debugConfig } from 'config/debugConfig';
 import type { Socket } from 'socket.io-client';
@@ -86,15 +87,20 @@ export function connectRelay(tournamentId: string): void {
     forceNew: true,
   });
 
-  relaySocket.on('connect', () => {
+  const socket = relaySocket;
+  let subscribed = false;
+  socket.on('connect', () => {
+    if (socket !== relaySocket) return;
     slog('[relay] connected — subscribing to tournament:', tournamentId);
-    // The relay replays current scores on subscribe, so a reconnect leaves nothing missed.
     liveFeedRestored();
-    relaySocket!.emit('subscribe:tournament', tournamentId);
+    socket.emit('subscribe:tournament', tournamentId);
+    // Opening the tournament already reads its active sessions. Repeat after any gap.
+    if (subscribed) resyncTournamentCrowdActivity(tournamentId);
+    subscribed = true;
 
     // Re-subscribe to any active matchUp-level subscriptions
     for (const matchUpId of matchUpCallbacks.keys()) {
-      relaySocket!.emit('subscribe', matchUpId);
+      socket.emit('subscribe', matchUpId);
     }
   });
 
