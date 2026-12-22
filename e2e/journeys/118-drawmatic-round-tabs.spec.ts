@@ -189,4 +189,16 @@ test.describe('Journey 118 — DrawMatic round-view tabs', () => {
       .nth(dynamicIndex);
     await expect(dynamicCell).toHaveText(/\d/);
   });
+
+  test("a result's matchUp popover closes from a named button", async ({ page }) => {
+    await seedAndOpenDraw(page);
+    await showTab(page, 'Ratings', pageErrors);
+
+    // each scoreline is a clickable span that opens the matchUp in a popover
+    await page.locator(`${S.DRAWS_VIEW} .tabulator-cell span[style*="cursor: pointer"]`).first().click();
+    const close = page.locator('[data-tippy-root]').getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toBeVisible();
+    await close.click();
+    await expect(close).toBeHidden();
+  });
 });

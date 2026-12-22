@@ -7,6 +7,7 @@
  * (Mentat/planning/CHAT_READ_RECEIPTS_AND_DELETION.md).
  */
 import { confirmModal } from 'components/modals/baseModal/baseModal';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { saveReadReceipts } from 'services/chat/amsChatTransport';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { t } from 'i18n';
@@ -322,7 +323,9 @@ export function openChatModal(): void {
   titleGroup.appendChild(presenceLabel);
 
   const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
   closeBtn.innerHTML = '&times;';
+  nameIconButton(closeBtn, t('common.close'));
   closeBtn.style.cssText =
     'background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--chc-text-secondary); line-height: 1;';
   closeBtn.onclick = closeChatPanel;
