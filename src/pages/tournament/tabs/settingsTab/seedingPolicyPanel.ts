@@ -77,7 +77,7 @@ async function renderPanelContents(panel: HTMLElement): Promise<void> {
 
   const thresholds = document.createElement('div');
   thresholds.style.cssText =
-    'margin: 10px 0 0 0; color: var(--tmx-text-secondary); font-size: 0.8rem; font-family: var(--tmx-font-mono, monospace);';
+    'margin: 10px 0 0 0; color: var(--tmx-text-secondary); font-size: 0.8rem; font-family: var(--tmx-font-mono);';
   const paintThresholds = () => {
     const selected = options.find((choice) => choice.id === select.value);
     const pairs = describeThresholds(selected?.definition?.[POLICY_TYPE_SEEDING]);

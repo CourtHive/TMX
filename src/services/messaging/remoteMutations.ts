@@ -90,7 +90,8 @@ export function clearSyncIndicator(): void {
   if (el) {
     el.style.display = 'none';
     el.classList.remove('sync-indicator--active');
-    el.title = '';
+    // back to the default, not empty: a waiting refresh may have replaced it (explainRecoveryWaiting)
+    el.title = t('remoteMutations.loadLatest');
   }
 }
 

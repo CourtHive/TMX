@@ -544,6 +544,22 @@ body {
   opacity: 1;
 }
 
+/* The navbar's controls are <button>s, so they take focus and have names (design standards, section 8). This resets
+ * them to look as the icons did. font-size: inherit, not a font shorthand: it matches Font Awesome's 1em and keeps its
+ * font-family. The focus ring is the chrome text colour (12:1 or more on every palette's navbar): --tmx-border-focus
+ * reads 1.67:1 on Courtside's. Declared before .nav-icon so that colour still applies. */
+.tmx-nav-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.tmx-nav-button:focus-visible { outline: 2px solid var(--tmx-chrome-text); outline-offset: 2px; border-radius: 2px; }
+
 .nav-icon { width: 2em; text-align: center; color: var(--tmx-chrome-icon); }
 .home-nav-icon { width: 2em; text-align: center; cursor: pointer; color: var(--tmx-chrome-icon); }
 
@@ -602,7 +618,7 @@ body {
   cursor: pointer;
 }
 .sync-stale-label[hidden] { display: none; }
-.sync-stale-label:focus-visible { outline: 2px solid var(--chc-focus-ring, currentColor); outline-offset: 2px; }
+.sync-stale-label:focus-visible { outline: 2px solid var(--tmx-chrome-text); outline-offset: 2px; }
 @keyframes sync-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
@@ -855,7 +871,7 @@ img {
 
 .tpl-panel {
   background: var(--sp-panel-bg, var(--tmx-bg-secondary, #fff));
-  border: 1px solid var(--sp-line, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-line, var(--tmx-border-primary));
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--sp-panel-shadow, none);
@@ -865,7 +881,7 @@ img {
 }
 .tpl-panel-header {
   padding: 12px 12px 10px;
-  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-color, #e0e0e0));
+  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -877,7 +893,7 @@ img {
 }
 .tpl-panel-meta {
   font-size: 13px;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
 }
 .tpl-panel-body {
   padding: 10px;
@@ -891,14 +907,14 @@ img {
   scrollbar-color: var(--sp-scrollbar, #ccc) transparent;
 }
 .tpl-group {
-  border: 1px solid var(--sp-border-group, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border-group, var(--tmx-border-primary));
   border-radius: 14px;
   overflow: hidden;
   flex-shrink: 0;
 }
 .tpl-group-header {
   padding: 10px;
-  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-color, #e0e0e0));
+  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -910,7 +926,7 @@ img {
 .tpl-group-header:hover { background: var(--sp-hover-bg, rgba(0,0,0,.04)); }
 .tpl-group-chevron {
   font-size: 10px;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   display: inline-block;
   width: 12px;
   text-align: center;
@@ -922,7 +938,7 @@ img {
   gap: 8px;
 }
 .tpl-card {
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 14px;
   padding: 10px;
   background: var(--sp-card-bg, var(--tmx-bg-secondary, #fff));
@@ -940,7 +956,7 @@ img {
 .tpl-card__meta {
   margin-top: 4px;
   font-size: 12px;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   display: flex;
   gap: 6px;
   align-items: center;
@@ -964,7 +980,7 @@ img {
 }
 .tpl-builder-header {
   padding: 12px 12px 10px;
-  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-color, #e0e0e0));
+  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -981,7 +997,7 @@ img {
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   font-size: 13px;
 }
 
@@ -1000,7 +1016,7 @@ img {
 .tpl-nav-chip {
   padding: 7px 20px;
   border-radius: 999px;
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   background: transparent;
   font-size: 14px;
   font-weight: 600;
@@ -1137,7 +1153,7 @@ img {
   border: 1px solid;
 }
 .tpl-tf-badge--neutral {
-  border-color: var(--sp-border, var(--tmx-border-color, #ccc));
+  border-color: var(--sp-border, var(--tmx-border-primary));
   color: var(--tmx-text-secondary, #555);
 }
 .tpl-tf-badge--male {
@@ -1217,7 +1233,7 @@ img {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--sp-card-bg, var(--tmx-bg-tertiary, #f5f5f5));
-  border: 1px solid var(--sp-border-subtle, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   text-align: center;
 }
 .tfp-stat__value {
@@ -1229,7 +1245,7 @@ img {
 .tfp-stat__label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   margin-top: 2px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1240,7 +1256,7 @@ img {
   gap: 10px;
 }
 .tfp-collection {
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 14px;
   padding: 14px 16px;
   background: var(--sp-card-bg, var(--tmx-bg-secondary, #fff));
@@ -1290,7 +1306,7 @@ img {
 }
 .tfp-collection__count-label {
   font-weight: 500;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
 }
 .tfp-gender-badge {
   font-size: 11px;
@@ -1320,10 +1336,10 @@ img {
 .tfp-collection__award {
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
 }
 .tfp-empty {
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   font-size: 13px;
   padding: 20px;
   text-align: center;
@@ -1346,7 +1362,7 @@ img {
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -1395,13 +1411,13 @@ img {
 .tfe-field-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  color: var(--sp-muted, var(--tmx-text-muted));
   text-transform: uppercase;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
 .tfe-inline-input {
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 14px;
@@ -1427,7 +1443,7 @@ img {
   border-color: var(--tmx-status-error);
 }
 .tfe-inline-select {
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 13px;
@@ -1451,7 +1467,7 @@ img {
   margin: 0 auto;
 }
 .sc-collection-panel {
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #e0e0e0));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 14px;
   margin: 12px 16px;
   overflow: hidden;
@@ -1462,7 +1478,7 @@ img {
   justify-content: space-between;
   align-items: center;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-color, #e0e0e0));
+  border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   background: var(--sp-panel-bg, var(--tmx-bg-primary, #fff));
 }
 .sc-collection-name {
@@ -1479,8 +1495,8 @@ img {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--sp-border, var(--tmx-border-color, #ccc));
-  color: var(--sp-muted, var(--tmx-text-tertiary, #999));
+  border: 1px solid var(--sp-border, var(--tmx-border-primary));
+  color: var(--sp-muted, var(--tmx-text-muted));
 }
 .sc-matchups-grid {
   display: flex;

@@ -177,9 +177,14 @@ export function initThemeToggle(id: string): void {
 
   const updateIcon = () => {
     const icon = getThemeIcon();
-    el.className = `fa-solid ${icon}`;
+    // tmx-nav-button: the toggle is a navbar <button> (rootBlock.ts), reset by that class
+    el.className = `tmx-nav-button fa-solid ${icon}`;
     const pref = getThemePreference();
-    el.title = pref === 'light' ? 'Light theme' : pref === 'dark' ? 'Dark theme' : 'System theme';
+    const modeKey = { light: 'themeLight', dark: 'themeDark' }[pref as string] ?? 'themeSystem';
+    const modeLabel = t('modals.settings.' + modeKey);
+    const label = `${t('modals.settings.theme')}: ${modeLabel}`;
+    el.title = label;
+    el.setAttribute('aria-label', label);
   };
 
   updateIcon();

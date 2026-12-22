@@ -226,46 +226,46 @@ function newBlock(): HTMLDivElement {
       <div style="padding-left: 1em" id="pageTitle"> </div>
     </div>
     <div id='trnynav' class="navbar-item" style="display: flex; flex-direction: row;">
-      <i id='o-route' class="nav-icon fa-solid fa-trophy"></i>
-      <i id='of-route' class="nav-icon fa-solid fa-user-shield"></i>
-      <i id='b-route' class="nav-icon fa-solid fa-eye"></i>
-      <i id='p-route' class="nav-icon fa-solid fa-user-group"></i>
-      <i id='e-route' class="nav-icon fa-solid fa-diagram-project"></i>
-      <i id='m-route' class="nav-icon fa-solid fa-table-tennis-paddle-ball"></i>
-      <i id='s2-route' class="nav-icon fa-solid fa-calendar-days"></i>
-      <i id='v-route' class="nav-icon fa-solid fa-location-dot"></i>
-      <i id='r-route' class="nav-icon fa-solid fa-chart-bar"></i>
-      <i id='rg-route' class="nav-icon fa-solid fa-clipboard-list" style="display: none;"></i>
-      <span id='chatIndicator' style="display:none; position:relative; cursor:pointer; align-items:center;" title="Tournament Chat">
-        <i class="nav-icon fa-solid fa-comments"></i>
+      <button type="button" id='o-route' class="tmx-nav-button nav-icon fa-solid fa-trophy"></button>
+      <button type="button" id='of-route' class="tmx-nav-button nav-icon fa-solid fa-user-shield"></button>
+      <button type="button" id='b-route' class="tmx-nav-button nav-icon fa-solid fa-eye"></button>
+      <button type="button" id='p-route' class="tmx-nav-button nav-icon fa-solid fa-user-group"></button>
+      <button type="button" id='e-route' class="tmx-nav-button nav-icon fa-solid fa-diagram-project"></button>
+      <button type="button" id='m-route' class="tmx-nav-button nav-icon fa-solid fa-table-tennis-paddle-ball"></button>
+      <button type="button" id='s2-route' class="tmx-nav-button nav-icon fa-solid fa-calendar-days"></button>
+      <button type="button" id='v-route' class="tmx-nav-button nav-icon fa-solid fa-location-dot"></button>
+      <button type="button" id='r-route' class="tmx-nav-button nav-icon fa-solid fa-chart-bar"></button>
+      <button type="button" id='rg-route' class="tmx-nav-button nav-icon fa-solid fa-clipboard-list" style="display: none;"></button>
+      <button type="button" id='chatIndicator' class="tmx-nav-button" style="display:none; position:relative; align-items:center;">
+        <i class="nav-icon fa-solid fa-comments" aria-hidden="true"></i>
         <span id='chatBadge' style="display:none; position:absolute; top:0; right:-4px; width:10px; height:10px; background:var(--tmx-container-warning); border-radius:50%; border:2px solid var(--chc-bg-primary);"></span>
-      </span>
-      <i id='syncIndicator' class="nav-icon fa-solid fa-rotate" style="display:none; cursor:pointer;" title="Data updated — click to refresh"></i>
+      </button>
+      <button type="button" id='syncIndicator' class="tmx-nav-button nav-icon fa-solid fa-rotate" style="display:none;"></button>
       <button id='${SYNC_STALE_LABEL}' type='button' class='sync-stale-label' aria-live='polite' hidden></button>
-      <i id='c-route' class="nav-icon fa-solid fa-sliders"></i>
+      <button type="button" id='c-route' class="tmx-nav-button nav-icon fa-solid fa-sliders"></button>
       <div id="mobileNav" class="mobile-nav">
         <button id="mobileNavToggle" class="mobile-nav-toggle"></button>
         <div id="mobileNavMenu" class="mobile-nav-menu"></div>
       </div>
     </div>
     <div id='homenav' class="navbar-item" style="display: none; flex-direction: row;">
-      <i id='h-tournaments' class="home-nav-icon fa-solid fa-list"></i>
-      <i id='h-schedule' class="home-nav-icon fa-solid fa-calendar-days" style="display: none;"></i>
+      <button type="button" id='h-tournaments' class="tmx-nav-button home-nav-icon fa-solid fa-list"></button>
+      <button type="button" id='h-schedule' class="tmx-nav-button home-nav-icon fa-solid fa-calendar-days" style="display: none;"></button>
 
-      <i id='h-templates' class="home-nav-icon fa-solid fa-sitemap"></i>
-      <i id='h-policies' class="home-nav-icon fa-solid fa-file-shield"></i>
-      <i id='h-rankings' class="home-nav-icon fa-solid fa-ranking-star" style="display: none;"></i>
-      <i id='h-console' class="home-nav-icon fa-solid fa-gauge-high" style="display: none;"></i>
-      <i id='h-settings' class="home-nav-icon fa-solid fa-sliders"></i>
+      <button type="button" id='h-templates' class="tmx-nav-button home-nav-icon fa-solid fa-sitemap"></button>
+      <button type="button" id='h-policies' class="tmx-nav-button home-nav-icon fa-solid fa-file-shield"></button>
+      <button type="button" id='h-rankings' class="tmx-nav-button home-nav-icon fa-solid fa-ranking-star" style="display: none;"></button>
+      <button type="button" id='h-console' class="tmx-nav-button home-nav-icon fa-solid fa-gauge-high" style="display: none;"></button>
+      <button type="button" id='h-settings' class="tmx-nav-button home-nav-icon fa-solid fa-sliders"></button>
       <div id="mobileHomeNav" class="mobile-nav">
         <button id="mobileHomeNavToggle" class="mobile-nav-toggle"></button>
         <div id="mobileHomeNavMenu" class="mobile-nav-menu"></div>
       </div>
     </div>
     <div class="navbar-item" style="font-size: 1em; display: flex; align-items: center; gap: 2px;">
-      <i id="themeToggle" style="cursor: pointer; padding: 0 .4em; opacity: 0.7;" class="fa-solid fa-moon" title="Toggle theme"></i>
-      <i id="h-stop-impersonating" class="fa-solid fa-xmark" title="Stop impersonating" style="display:none; cursor: pointer; padding: 0 .4em; color: var(--tmx-accent-orange, #f5a623);"></i>
-      <i id="login" style="padding-left: .5em" class="fa-solid fa-circle-user"></i>
+      <button type="button" id="themeToggle" style="padding: 0 .4em; opacity: 0.7;" class="tmx-nav-button fa-solid fa-moon"></button>
+      <button type="button" id="h-stop-impersonating" class="tmx-nav-button fa-solid fa-xmark" style="display:none; padding: 0 .4em; color: var(--tmx-accent-orange);"></button>
+      <button type="button" id="login" style="padding-left: .5em" class="tmx-nav-button fa-solid fa-circle-user"></button>
     </div>
   </div>
   <main id="navMain"></main>`;

@@ -336,16 +336,9 @@ export function initLoginToggle(id: string): void {
   const el = document.getElementById(id);
 
   if (el) {
-    // The account icon is the only route to Help and reporting, so it must work from the keyboard too.
-    el.setAttribute('tabindex', '0');
-    el.setAttribute('role', 'button');
+    // The account icon is the only route to Help and reporting. It is a <button> (rootBlock.ts), so the keyboard
+    // reaches it; it needs only a name.
     el.setAttribute('aria-label', t('loginMenu.accountMenu'));
-    el.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        el.click();
-      }
-    });
     el.addEventListener('click', () => {
       const loggedIn = getLoginState();
       const superAdmin = loggedIn?.roles?.includes(SUPER_ADMIN);

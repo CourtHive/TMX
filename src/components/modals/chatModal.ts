@@ -363,7 +363,9 @@ export function openChatModal(): void {
 
   const sendBtn = document.createElement('button');
   sendBtn.className = 'button is-primary is-small';
-  sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+  sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i>';
+  sendBtn.title = t('common.send');
+  sendBtn.setAttribute('aria-label', t('common.send'));
   sendBtn.onclick = handleSend;
 
   inputRow.appendChild(input);

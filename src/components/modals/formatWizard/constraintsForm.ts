@@ -239,7 +239,7 @@ export function buildConstraintsForm(options: ConstraintsFormOptions = {}): Cons
   const capacityCue = document.createElement('div');
   capacityCue.id = FORMAT_WIZARD_CAPACITY_CUE;
   capacityCue.style.cssText =
-    'font-size: 11px; color: var(--tmx-warning-text, #856404); background: var(--tmx-warning-bg, #fff3cd); border: 1px solid var(--tmx-warning-border, #ffe69c); border-radius: 4px; padding: 6px 8px; margin-top: 4px; line-height: 1.3;';
+    'font-size: 11px; color: var(--tmx-status-warning); background: var(--tmx-panel-yellow-bg); border: 1px solid var(--tmx-panel-yellow-border); border-radius: 4px; padding: 6px 8px; margin-top: 4px; line-height: 1.3;';
   capacityCue.hidden = true;
   root.appendChild(capacityCue);
 
@@ -287,7 +287,7 @@ export function buildConstraintsForm(options: ConstraintsFormOptions = {}): Cons
   resetLink.id = FORMAT_WIZARD_RESET_LINK;
   resetLink.textContent = t('formatWizard.reset');
   resetLink.style.cssText =
-    'background: none; border: none; padding: 4px 0; margin-top: 8px; color: var(--tmx-text-link, #3273dc); cursor: pointer; font-size: 12px; text-align: left;';
+    'background: none; border: none; padding: 4px 0; margin-top: 8px; color: var(--chc-text-link); cursor: pointer; font-size: 12px; text-align: left;';
   resetLink.addEventListener('click', () => reset());
   root.appendChild(resetLink);
 

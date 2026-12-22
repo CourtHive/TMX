@@ -49,7 +49,7 @@ export function buildScheduleDateSelector(params: ScheduleDateSelectorParams): S
     'border-radius: 6px',
     'border: 1px solid var(--tmx-border-primary)',
     'background: var(--tmx-bg-primary)',
-    'color: var(--tmx-color-primary)',
+    'color: var(--chc-primary-text)',
     'cursor: pointer',
     'display: inline-flex',
     'align-items: center',
