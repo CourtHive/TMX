@@ -528,6 +528,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
         onChange: (e: Event) => applySearchFilter((e.target as HTMLInputElement).value),
         onKeyUp: (e: Event) => applySearchFilter((e.target as HTMLInputElement).value),
         clearSearch: () => applySearchFilter(''),
+        clearSearchLabel: t('common.clearSearch'),
         placeholder: t('modals.importParticipants.target.participantName'),
         id: 'vcSearch',
         location: LEFT,

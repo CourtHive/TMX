@@ -141,6 +141,7 @@ export function eventsView(): void {
         onChange: (e: Event) => setSearchFilter((e.target as HTMLInputElement).value),
         onKeyUp: (e: Event) => setSearchFilter((e.target as HTMLInputElement).value),
         clearSearch: () => setSearchFilter(''),
+        clearSearchLabel: t('common.clearSearch'),
         placeholder: t('pages.events.searchEvents'),
         location: LEFT,
         search: true,

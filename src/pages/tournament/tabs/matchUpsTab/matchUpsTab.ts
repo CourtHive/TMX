@@ -159,6 +159,7 @@ export function renderMatchUpTab(): void {
       onChange: (e: any) => setSearchFilter(e.target.value),
       onKeyUp: (e: any) => setSearchFilter(e.target.value),
       clearSearch: () => setSearchFilter(''),
+      clearSearchLabel: t('common.clearSearch'),
       placeholder: t('pages.matchUps.searchMatches'),
       value: context.matchUpFilters.search || '',
       location: LEFT,

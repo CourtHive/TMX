@@ -88,6 +88,7 @@ function buildSearchItem(view: TournamentsView): any {
     onChange: (e: Event) => view.setSearchQuery((e.target as HTMLInputElement).value),
     onKeyUp: (e: Event) => view.setSearchQuery((e.target as HTMLInputElement).value),
     clearSearch: () => view.setSearchQuery(''),
+    clearSearchLabel: t('common.clearSearch'),
     placeholder: t('tournamentsControls.search'),
     id: SEARCH_INPUT_ID,
     location: LEFT,

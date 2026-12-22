@@ -1480,6 +1480,7 @@
   },
   "datelocalization": "en-EN",
   "common": {
+    "clearSearch": "Clear search",
     "back": "Back",
     "cancel": "Cancel",
     "delete": "Delete",
