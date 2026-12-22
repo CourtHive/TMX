@@ -102,6 +102,23 @@ describe('crowdPoller', () => {
     expect(clearTimer).toHaveBeenCalledWith(99);
   });
 
+  it('does not let an earlier poll restore a demoted match or leak into a different tournament', async () => {
+    const first = Promise.withResolvers<any[]>();
+    const last = Promise.withResolvers<any[]>();
+    const stale = [{ sessionId: 's', matchUpId: 'm', trusted: true, currentScore: { sets: [] } }];
+    fetchSessions.mockReturnValueOnce(first.promise).mockResolvedValueOnce([]).mockReturnValueOnce(last.promise);
+    const poller = startCrowdPoller({ tournamentId: 'old', setTimer: () => 0, clearTimer: () => undefined });
+    await poller.runOnce();
+    first.resolve(stale);
+    await first.promise;
+    expect(getActiveSessionCount('m')).toBe(0);
+    const pending = poller.runOnce();
+    poller.stop();
+    last.resolve(stale);
+    await pending;
+    expect(getActiveSessionCount('m')).toBe(0);
+  });
+
   it('stop() is idempotent', () => {
     fetchSessions.mockResolvedValue([]);
     const clearTimer = vi.fn();
@@ -203,10 +220,12 @@ describe('crowdPoller — auth refusal backoff', () => {
     expect(logs.filter((m) => m.includes(POLL_FAILED))).toHaveLength(2);
   });
 
-  it('an explicit runOnce still polls during a backoff', async () => {
+  it('honors auth backoff on automatic refreshes and permits an explicit refresh', async () => {
     fetchSessions.mockRejectedValue(refusal(401));
     const { poller } = harness();
     await flush();
+    await poller.runOnce({ automatic: true });
+    expect(fetchSessions).toHaveBeenCalledTimes(1);
     await poller.runOnce();
     expect(fetchSessions).toHaveBeenCalledTimes(2);
   });

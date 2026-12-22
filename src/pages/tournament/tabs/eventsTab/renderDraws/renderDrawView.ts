@@ -465,7 +465,7 @@ export function renderDrawView({
       const liveNode = drawsView?.firstChild as HTMLElement;
       if (liveNode) {
         applyLuckyRoundHighlighting(liveNode, drawId, structureId!, callback);
-        applyMatchUpActivityBadges(liveNode);
+        applyMatchUpActivityBadges(liveNode, displayMatchUps);
         if (drawData?.drawType === SWISS && stage !== QUALIFYING) {
           applySwissScoreGroupShading(liveNode, drawId);
         }

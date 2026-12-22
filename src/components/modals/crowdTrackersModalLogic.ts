@@ -83,12 +83,12 @@ export function decidePrimaryButtonLabel(session: CrowdScoringSession): 'Promote
 
 export function buildSecondaryLine(
   session: CrowdScoringSession,
-  // `updatedAt` is an instant, and a crowd-scoring session is something
+  // The receipt time is an instant, and a crowd-scoring session is something
   // happening AT the venue — so the default reads it on the venue's clock. Still
   // injectable, which is how the tests pin the string without a zone.
   formatTime: (date: Date) => string = (d) => venueLocaleString(d, {}, 'time'),
 ): string {
-  const time = formatTime(new Date(session.updatedAt));
+  const time = formatTime(new Date(session.scoreReceivedAt ?? session.updatedAt));
   if (session.crowdScoredBy?.audience === 'provider-feed') {
     const { sets, pointDisplay, winningSide } = session.currentScore ?? {};
     const games = Array.isArray(sets) ? sets.map((set) => `${set.side1Score}–${set.side2Score}`).join(' ') : '';

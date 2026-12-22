@@ -1,12 +1,17 @@
 import { registerWarpParticipant } from 'services/timeWarp/warpParticipants';
 import { abandonWarpGridDraft, hasUnsavedGridChanges } from './tabs/scheduleViews/gridView';
+import { HOTKEY_FIELD } from 'components/tables/matchUpsTable/hotkeyScoreField';
 import { consumeWarpTransitionRender, isTimeWarpActive } from 'services/timeWarp/warpState';
 /**
  * Main tournament display router and loader.
  * Handles tournament loading, navigation, and tab rendering.
  */
 import { renderSchedulingTab, destroySchedulingTab } from 'pages/tournament/tabs/schedulingTab/schedulingTab';
-import { startTournamentCrowdPoller, stopTournamentCrowdPoller } from 'services/crowd/tournamentCrowdPoller';
+import {
+  discoverPromotedSession,
+  startTournamentCrowdPoller,
+  stopTournamentCrowdPoller,
+} from 'services/crowd/tournamentCrowdPoller';
 import { renderOfficialsTab, destroyOfficialsTab } from 'pages/tournament/tabs/officialsTab/officialsTab';
 import { renderRegistrationsTab } from 'pages/tournament/tabs/registrationsTab/renderRegistrationsTab';
 import { notifyTournamentContextChanged } from 'services/tournament/tournamentContextObservers';
@@ -168,7 +173,7 @@ export function renderTournament({ config }: { config: any }): void {
     loadLiveTrackedScores(config.tournamentId);
     pruneCompletedLiveTrackedFromEngine();
     // Crowd sessions: polled for the whole tournament so the draw view gets badges too.
-    startTournamentCrowdPoller(config.tournamentId, () => context.refreshActiveTable?.());
+    startTournamentCrowdPoller(config.tournamentId, refreshLiveViews);
   }
 }
 
@@ -371,52 +376,25 @@ export function loadTournament({
   }
 }
 
-/**
- * Handle a live score arriving from the score relay.
- * Pulses the matchUp's score cell in any visible table and refreshes data.
- */
+function refreshLiveViews(): void {
+  // The matchUps table already reformats changed crowd rows. Replacing the whole
+  // table under an operator entering an official score would discard their input.
+  if (!document.activeElement?.classList.contains(HOTKEY_FIELD)) context.refreshActiveTable?.();
+}
+
 function handleRelayScore(data: any): void {
   slog('[relay] tournament score update:', data.matchUpId);
+  if (data.source === 'crowd') discoverPromotedSession(data.tournamentId, data.matchUpId, data.sessionId);
   recordLiveTrackedScore(data.matchUpId, data);
-  pulseMatchUpScore(data.matchUpId);
 
-  if (context.refreshActiveTable) {
-    context.refreshActiveTable();
-  }
+  // The crowd index already refreshes subscribers after applying a newer version.
+  if (data.source !== 'crowd') refreshLiveViews();
 
   // The relay event itself may carry an already-complete matchUp (the
   // official submitted a final score), or the server mutation may have
   // landed between the relay broadcast and our handler. Sweep the
   // engine so completed matchUps lose their badge immediately.
   pruneCompletedLiveTrackedFromEngine();
-}
-
-/**
- * Add a brief pulse animation to the score cell of the given matchUpId
- * in any active Tabulator table that uses matchUpId as its index.
- */
-function pulseMatchUpScore(matchUpId: string): void {
-  if (!context.tables) return;
-
-  for (const table of Object.values(context.tables) as any[]) {
-    if (!table?.getRow) continue;
-
-    try {
-      const row = table.getRow(matchUpId);
-      if (!row) continue;
-
-      const cell = row.getCell('score');
-      if (!cell) continue;
-
-      const el = cell.getElement();
-      if (el) {
-        el.classList.add('live-score-pulse');
-        setTimeout(() => el.classList.remove('live-score-pulse'), 3000);
-      }
-    } catch {
-      // Row doesn't exist in this table — skip
-    }
-  }
 }
 
 /**

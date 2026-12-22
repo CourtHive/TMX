@@ -9,12 +9,18 @@
  * which fans out only the matchUps whose count actually changed.
  */
 
+import { scoreChangeTime } from 'services/messaging/liveScoreChange';
+
 type Listener = (matchUpId: string, activeCount: number) => void;
 
 /** The score of a matchUp's promoted (trusted) crowd session — what the TD chose to follow live. */
 export interface TrustedCrowdScore {
   sessionId: string;
   currentScore: any;
+  changedAt?: number;
+  providerFeed?: boolean;
+  scoreReceivedAt?: string;
+  lastReportedAt?: string;
   updatedAt?: string;
   version?: number;
 }
@@ -23,9 +29,31 @@ export interface CrowdSnapshotRow {
   matchUpId: string;
   sessionId?: string;
   trusted?: boolean;
+  crowdScoredBy?: { audience?: string } | null;
+  scoreReceivedAt?: string;
   currentScore?: any;
   updatedAt?: string;
   version?: number;
+}
+
+export const PROVIDER_QUIET_MS = 15 * 60_000;
+
+// Only Score-Relay can date a score. A replay, a change of trust and the local
+// time of a REST read all say nothing about when the provider last reported.
+function lastReportedAt(receivedAt?: string): string | undefined {
+  return receivedAt && Date.now() - Date.parse(receivedAt) >= PROVIDER_QUIET_MS ? receivedAt : undefined;
+}
+
+// Age scores even when REST is temporarily unavailable. The tournament's
+// existing fast poll drives this without a timer per court.
+export function refreshProviderScoreAges(): void {
+  for (const [id, score] of trustedScores) {
+    if (!score.providerFeed || score.lastReportedAt) continue;
+    const reported = lastReportedAt(score.scoreReceivedAt);
+    if (!reported) continue;
+    trustedScores.set(id, { ...score, lastReportedAt: reported, changedAt: undefined });
+    notify(id, getActiveSessionCount(id));
+  }
 }
 
 const counts: Map<string, number> = new Map();
@@ -75,9 +103,18 @@ export function setActiveCountsFromSnapshot(snapshot: CrowdSnapshotRow[]): void 
       nextTrusted.set(row.matchUpId, previous);
       continue;
     }
+    const providerFeed = row.crowdScoredBy?.audience === 'provider-feed';
+    const reported = providerFeed ? lastReportedAt(row.scoreReceivedAt) : undefined;
     nextTrusted.set(row.matchUpId, {
+      providerFeed,
+      scoreReceivedAt: row.scoreReceivedAt,
+      lastReportedAt: reported,
       sessionId: row.sessionId ?? '',
       currentScore: row.currentScore,
+      changedAt:
+        !reported && previous && previous.sessionId === row.sessionId
+          ? scoreChangeTime(previous.currentScore, row.currentScore, previous.changedAt)
+          : undefined,
       updatedAt: row.updatedAt,
       version: row.version,
     });
@@ -104,11 +141,21 @@ export function updateTrustedCrowdScore(
   sessionId: string,
   version: number,
   currentScore: unknown,
+  scoreReceivedAt?: string,
 ): void {
   const held = trustedScores.get(matchUpId);
   if (!sessionId || !held || held.sessionId !== sessionId) return;
   if (!Number.isSafeInteger(version) || version <= (held.version ?? 0)) return;
-  trustedScores.set(matchUpId, { ...held, currentScore, version });
+  const reported = held.providerFeed ? lastReportedAt(scoreReceivedAt) : undefined;
+  const changedAt = reported ? undefined : scoreChangeTime(held.currentScore, currentScore, held.changedAt);
+  trustedScores.set(matchUpId, {
+    ...held,
+    currentScore,
+    version,
+    changedAt,
+    scoreReceivedAt,
+    lastReportedAt: reported,
+  });
   notify(matchUpId, getActiveSessionCount(matchUpId));
 }
 
@@ -123,7 +170,7 @@ function notify(id: string, now: number): void {
 }
 
 function trustedSignature(score: TrustedCrowdScore | undefined): string {
-  return score ? `${score.sessionId}|${JSON.stringify(score.currentScore)}` : '';
+  return score ? `${score.sessionId}|${score.lastReportedAt ?? ''}|${JSON.stringify(score.currentScore)}` : '';
 }
 
 export function subscribeCrowdActivity(fn: Listener): () => void {

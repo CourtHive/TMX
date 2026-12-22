@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __resetCrowdActivityIndex,
+  PROVIDER_QUIET_MS,
   getActiveSessionCount,
   getAllMatchUpsWithActivity,
   getTrustedCrowdScore,
@@ -124,6 +125,52 @@ describe('crowdActivityIndex — promoted sessions', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it('dates a promoted provider score by receipt through promotion, replay and REST races', () => {
+    const old = new Date(Date.now() - PROVIDER_QUIET_MS).toISOString();
+    const recent = new Date().toISOString();
+    const row = {
+      matchUpId: 'm1',
+      sessionId: 's1',
+      trusted: true,
+      currentScore: score(3),
+      crowdScoredBy: { audience: 'provider-feed' },
+      scoreReceivedAt: old,
+      updatedAt: recent,
+      version: 1,
+    };
+    setActiveCountsFromSnapshot([row]);
+    const held = () => getTrustedCrowdScore('m1');
+    expect(held()?.lastReportedAt).toBe(old);
+    const listener = vi.fn();
+    subscribeCrowdActivity(listener);
+    updateTrustedCrowdScore('m1', 's1', 1, score(3), recent);
+    expect(held()?.lastReportedAt).toBe(old);
+    expect(listener).not.toHaveBeenCalled();
+    updateTrustedCrowdScore('m1', 's1', 2, score(3), recent);
+    setActiveCountsFromSnapshot([row]);
+    expect(held()?.lastReportedAt).toBeUndefined();
+    expect(held()?.scoreReceivedAt).toBe(recent);
+    expect(held()?.changedAt).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(1);
+    updateTrustedCrowdScore('m1', 's1', 3, score(4), old);
+    expect(held()?.lastReportedAt).toBe(old);
+    expect(held()?.changedAt).toBeUndefined();
+    setActiveCountsFromSnapshot([{ ...row, version: 4, currentScore: score(4), scoreReceivedAt: recent }]);
+    expect(held()?.lastReportedAt).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not infer age from trust metadata, malformed times or personal scorers', () => {
+    const old = new Date(Date.now() - PROVIDER_QUIET_MS).toISOString();
+    const row = { trusted: true, currentScore: score(2), updatedAt: old, crowdScoredBy: { audience: 'provider-feed' } };
+    setActiveCountsFromSnapshot([
+      { ...row, matchUpId: 'legacy' },
+      { ...row, matchUpId: 'bad', scoreReceivedAt: 'unknown' },
+      { ...row, matchUpId: 'person', scoreReceivedAt: old, crowdScoredBy: { audience: 'provider' } },
+    ]);
+    for (const id of ['legacy', 'bad', 'person']) expect(getTrustedCrowdScore(id)?.lastReportedAt).toBeUndefined();
+  });
+
   it('orders pushed scores against polls and lets only a poll select or drop a feed', () => {
     const row = { matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(2), version: 3 };
     updateTrustedCrowdScore('m1', 's1', 4, score(3));
@@ -144,6 +191,29 @@ describe('crowdActivityIndex — promoted sessions', () => {
     updateTrustedCrowdScore('m1', 's1', 5, score(4));
     expect(hasTrustedSessions()).toBe(false);
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('cues changed games and points once across REST and socket delivery, never hydration or a switch', () => {
+    const row = { matchUpId: 'm1', sessionId: 's1', trusted: true, currentScore: score(1), version: 1 };
+    const when = () => getTrustedCrowdScore('m1')?.changedAt;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(100);
+    try {
+      setActiveCountsFromSnapshot([row]);
+      expect(when()).toBeUndefined();
+      updateTrustedCrowdScore('m1', 's1', 2, score(2));
+      expect(when()).toBe(100);
+      clock.mockReturnValue(200);
+      setActiveCountsFromSnapshot([{ ...row, currentScore: score(2), version: 2 }]);
+      updateTrustedCrowdScore('m1', 's1', 3, score(2));
+      expect(when()).toBe(100);
+      const points = { sets: [{ ...score(2).sets[0], side1PointScore: '15', side2PointScore: '0' }] };
+      setActiveCountsFromSnapshot([{ ...row, currentScore: points, version: 4 }]);
+      expect(when()).toBe(200);
+      setActiveCountsFromSnapshot([{ ...row, sessionId: 's2' }]);
+      expect(when()).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('drops the promoted score when the session is demoted or ends', () => {

@@ -1,5 +1,6 @@
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
-import { createCrowdBadge } from 'components/elements/matchUpActivityBadges';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
+import { createCrowdBadge, markLastReported } from 'components/elements/matchUpActivityBadges';
 
 const CONTAINER_CLASS = 'tmx-activity-badges';
 
@@ -19,20 +20,34 @@ const CONTAINER_CLASS = 'tmx-activity-badges';
  * badge sits beside the ⋮ instead of on top of it. A cell with no scheduling row
  * gets it floated top-right.
  */
-export function applyMatchUpActivityBadges(root: HTMLElement | null | undefined): void {
+export function applyMatchUpActivityBadges(
+  root: HTMLElement | null | undefined,
+  display: { matchUpId: string; liveChangedAt?: number; lastReportedAt?: string }[] = [],
+): void {
   if (!root) return;
   for (const stale of root.querySelectorAll(`.${CONTAINER_CLASS}`)) stale.remove();
 
+  const byId = new Map(display.map((m) => [m.matchUpId, m]));
   const cells = root.querySelectorAll<HTMLElement>('.tmx-m');
   for (const cell of cells) {
     const matchUpId = cell.id;
+    const { liveChangedAt: changedAt, lastReportedAt } = byId.get(matchUpId) ?? {};
+    if (lastReportedAt) {
+      for (const pill of cell.querySelectorAll<HTMLElement>('abbr[title="IN_PROGRESS"]')) {
+        markLastReported(pill, lastReportedAt);
+      }
+    }
+    if (changedAt) {
+      for (const score of cell.querySelectorAll<HTMLElement>('.tmx-scr')) highlightLiveChange(score, changedAt);
+    }
     const crowdCount = matchUpId ? getActiveSessionCount(matchUpId) : 0;
     if (!crowdCount) continue;
 
+    const trusted = getTrustedCrowdScore(matchUpId);
     const container = document.createElement('span');
     container.className = CONTAINER_CLASS;
     container.appendChild(
-      createCrowdBadge({ matchUpId, count: crowdCount, trusted: !!getTrustedCrowdScore(matchUpId) }),
+      createCrowdBadge({ matchUpId, count: crowdCount, trusted: !!trusted, lastReportedAt: trusted?.lastReportedAt }),
     );
 
     const actionGroup = cell.querySelector<HTMLElement>('.chc-scheduling')?.lastElementChild as HTMLElement | null;
