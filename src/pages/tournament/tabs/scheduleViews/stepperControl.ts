@@ -3,6 +3,7 @@
  * the schedule2 grid header (Rows) and footer (Min Width). Centralizes the
  * border + button styling so both steppers stay visually identical.
  */
+import { t } from 'i18n';
 
 const BORDER_RADIUS_6 = 'border-radius: 6px';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
@@ -42,8 +43,9 @@ export function buildStepper(options: StepperOptions): HTMLElement {
 
   let current = clamp(initial, min, max);
 
-  const minus = makeStepperButton('−');
-  const plus = makeStepperButton('+');
+  // the symbols say nothing to a screen reader: name each button after the stepper it changes
+  const minus = makeStepperButton('−', t('common.decreaseValue', { label }));
+  const plus = makeStepperButton('+', t('common.increaseValue', { label }));
 
   const value = document.createElement('span');
   value.style.cssText = `font-size: 0.75rem; font-weight: 600; min-width: 22px; text-align: center; ${COLOR_PRIMARY}; align-items: center; display: inline-flex; justify-content: center; height: 100%; padding: 0 4px;`;
@@ -73,10 +75,11 @@ export function buildStepper(options: StepperOptions): HTMLElement {
   return wrap;
 }
 
-function makeStepperButton(symbol: string): HTMLButtonElement {
+function makeStepperButton(symbol: string, name: string): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = symbol;
+  btn.setAttribute('aria-label', name);
   btn.style.cssText = [
     'font-size: 0.875rem',
     'font-weight: 600',

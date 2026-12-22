@@ -26,6 +26,7 @@ import { fetchOfficialRecords } from 'services/apis/officiatingApi';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { printMatchCards } from 'components/modals/printMatchCards';
 import { addPenaltyModal } from 'components/modals/addPenaltyModal';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { ParticipantRoleEnum, tools } from 'competition-factory';
 import { exportStatCrew } from 'services/export/exportStatCrew';
 import { logMutationError } from 'functions/logMutationError';
@@ -255,10 +256,13 @@ export function matchUpActions({
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'position:relative; padding:8px; padding-top:20px; min-width:160px;';
 
-    const closeBtn = document.createElement('span');
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'tmx-icon-button';
     closeBtn.textContent = '\u00d7';
+    nameIconButton(closeBtn, t('common.close'));
     closeBtn.style.cssText =
-      'position:absolute; top:2px; right:6px; cursor:pointer; font-size:1rem; line-height:1; color:var(--chc-text-secondary); z-index:1;';
+      'position:absolute; top:2px; right:6px; padding:0 4px; font-size:1rem; line-height:1; z-index:1;';
     closeBtn.onclick = (e) => {
       e.stopPropagation();
       destroyOfficialTip();

@@ -8,6 +8,7 @@ import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { participantSorter } from '../common/sorters/participantSorter';
 import { headerSortElement } from '../common/sorters/headerSortElement';
 import { renderMatchUp, compositions } from 'courthive-components';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { destroyTable } from 'pages/tournament/destroyTable';
 import { preferencesConfig } from 'config/preferencesConfig';
@@ -96,10 +97,13 @@ function showMatchUpTipster(target: HTMLElement, drawId: string, matchUpId: stri
   wrapper.style.cssText = 'position:relative; padding:8px; padding-top:20px;';
 
   // Close button
-  const closeBtn = document.createElement('span');
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'tmx-icon-button';
   closeBtn.textContent = '\u00d7';
+  nameIconButton(closeBtn, t('common.close'));
   closeBtn.style.cssText =
-    'position:absolute; top:2px; right:6px; cursor:pointer; font-size:1rem; line-height:1; color:var(--chc-text-secondary); z-index:1;';
+    'position:absolute; top:2px; right:6px; padding:0 4px; font-size:1rem; line-height:1; z-index:1;';
   closeBtn.onclick = (e) => {
     e.stopPropagation();
     destroyMatchUpTip();

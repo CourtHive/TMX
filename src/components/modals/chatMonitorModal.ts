@@ -10,6 +10,7 @@
  */
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { deleteChatMessage } from 'services/chat/amsChatTransport';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { tmxToast } from 'services/notifications/tmxToast';
 import {
   startChatMonitor,
@@ -142,7 +143,8 @@ export function openChatMonitorModal(): void {
   title.style.cssText = 'font-weight: 600; font-size: 0.9rem;';
   const closeBtn = document.createElement('button');
   closeBtn.textContent = '✕';
-  closeBtn.setAttribute('aria-label', 'Close chat monitor');
+  closeBtn.type = 'button';
+  nameIconButton(closeBtn, t('common.close'));
   closeBtn.style.cssText =
     'border: none; background: transparent; cursor: pointer; font-size: 0.9rem; color: var(--chc-text-secondary);';
   closeBtn.onclick = closeChatMonitor;

@@ -11,7 +11,9 @@ import { seedTournament, getTournamentRecord, PROFILE_ROUND_ROBIN, PROFILE_WITH_
  *   `aria-labelledby`. A `title` alone is not enough: it shows only on hover, and screen readers treat it as a
  *   last-resort description;
  * - an icon (`<i>`, `<svg>`, a Font Awesome class) that is itself the click target, shown by a pointer cursor its
- *   parent does not have, outside any button or link. The keyboard cannot reach it at all.
+ *   parent does not have, outside any button or link. The keyboard cannot reach it at all;
+ * - a control, or a clickable `span`/`div`, whose whole text is one symbol (`×`, `✕`, `⋮`) and which has no
+ *   `aria-label`: a screen reader announces the symbol, or nothing, instead of what it does.
  */
 
 type Offender = { kind: string; what: string };
@@ -34,11 +36,34 @@ async function offenders(page: Page): Promise<Offender[]> {
     const named = (el: Element) => !!(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby'));
     const iconOnly = (el: Element) =>
       !(el.textContent || '').replace(/\s+/g, '') && !!el.querySelector('i, svg, img, [class*="fa-"]');
+    // one or two characters, none of them a letter or a digit: a close mark, an ellipsis, an arrow
+    const glyphOnly = (el: Element) => /^[^\p{L}\p{N}]{1,2}$/u.test((el.textContent || '').replace(/\s+/g, ''));
 
     for (const el of document.querySelectorAll('button, [role="button"], a[href]')) {
       if (!visible(el) || named(el) || !iconOnly(el)) continue;
       if (el.querySelector('img[alt]:not([alt=""])')) continue;
       found.push({ kind: 'icon-only control without aria-label', what: describe(el) });
+    }
+
+    for (const el of document.querySelectorAll('button, [role="button"], a[href]')) {
+      if (visible(el) && !named(el) && glyphOnly(el)) {
+        found.push({
+          kind: 'symbol-only control without aria-label',
+          what: `"${el.textContent?.trim()}" ${describe(el)}`,
+        });
+      }
+    }
+
+    for (const el of document.querySelectorAll('span, div')) {
+      if (!visible(el) || !glyphOnly(el) || el.closest('button, a[href], [role="button"], [role="menuitem"], label'))
+        continue;
+      if (getComputedStyle(el).cursor !== 'pointer') continue;
+      const parent = el.parentElement;
+      if (parent && getComputedStyle(parent).cursor === 'pointer') continue;
+      found.push({
+        kind: 'clickable symbol that is not a button',
+        what: `"${el.textContent?.trim()}" ${describe(el)}`,
+      });
     }
 
     for (const el of document.querySelectorAll('i, svg, [class*="fa-"]')) {
@@ -95,6 +120,28 @@ test.describe('icon-only controls are named buttons', () => {
 
   test('schedule grid', async ({ page }) => {
     await expectNone(page, `/#/tournament/${tournamentId}/scheduling/${date}/grid`, '#schedulingContainer');
+  });
+
+  test('the scheduled-matchUps filter popover', async ({ page }) => {
+    // the scheduled panel lists matchUps with a date and no court; give it one so its filter can open
+    await page.evaluate(async (day) => {
+      const engine = dev.factory.tournamentEngine;
+      const [matchUp] = engine.allTournamentMatchUps({ matchUpFilters: { roundNumbers: [1] } }).matchUps;
+      const result = engine.addMatchUpScheduleItems({
+        matchUpId: matchUp.matchUpId,
+        drawId: matchUp.drawId,
+        schedule: { scheduledDate: day, scheduledTime: '10:00' },
+      });
+      if (!result.success) throw new Error(JSON.stringify(result));
+      await dev.tmx2db.addTournament(engine.getTournament().tournamentRecord);
+    }, date);
+    const panel = '[data-sidebar-panel="scheduled"]';
+    await page.goto(`/#/tournament/${tournamentId}/scheduling/${date}/grid`);
+    await page.locator(`${panel} .spl-matchup-card`).first().waitFor({ state: 'visible', timeout: 15_000 });
+    await page.locator(`${panel} .spl-catalog-filter-btn`).click();
+    await page.locator('.spl-filter-popover').waitFor({ state: 'visible' });
+    const list = await offenders(page);
+    expect(list.map((o) => `${o.kind}: ${o.what}`)).toEqual([]);
   });
 
   test('schedule profile', async ({ page }) => {

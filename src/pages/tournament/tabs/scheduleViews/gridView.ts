@@ -211,6 +211,7 @@ export const DEFAULT_MIN_COURT_GRID_ROWS = 10;
 const FILTER_HIGHLIGHT_CLASS = 'is-filtering';
 
 const ARIA_LABEL = 'aria-label';
+const CLOSE_KEY = 'common.close';
 
 const DATA_COURT_ID = 'data-court-id';
 const DATA_VENUE_ID = 'data-venue-id';
@@ -1449,8 +1450,10 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     popoverHeader.appendChild(clearAll);
 
     const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
     closeBtn.className = 'spl-filter-close-btn';
     closeBtn.textContent = '×';
+    nameIconButton(closeBtn, t(CLOSE_KEY));
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       destroyScheduledFilterTip();
@@ -3068,8 +3071,8 @@ function buildVisibilityPopover({
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.dataset.courtVisibilityClose = 'true';
-  closeBtn.setAttribute(ARIA_LABEL, t('common.close'));
-  closeBtn.title = t('common.close');
+  closeBtn.setAttribute(ARIA_LABEL, t(CLOSE_KEY));
+  closeBtn.title = t(CLOSE_KEY);
   closeBtn.textContent = '\u00D7';
   closeBtn.style.cssText =
     'margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1;' +
