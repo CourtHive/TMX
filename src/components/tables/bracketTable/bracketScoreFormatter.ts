@@ -52,6 +52,7 @@ export function bracketScoreFormatter(cell: any): string | HTMLElement {
   el.style.cursor = 'pointer';
 
   const container = document.createElement('span');
+  container.className = 'tmx-score';
 
   if (value.won) {
     container.style.color = WON_COLOR;

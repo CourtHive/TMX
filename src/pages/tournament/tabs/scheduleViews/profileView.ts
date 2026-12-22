@@ -18,6 +18,7 @@ import { collectEventDateSkips, eventDateExtensions } from './eventDateSchedulin
 import { openScheduleResultsDrawer } from './scheduleResultsDrawer';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionEngine, tournamentEngine } from 'services/factory/engine';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { openApplyTimesModal } from './applyTimesModal';
 import { getAttachedSchedulingPolicy } from './schedulingPolicyChoices';
 import { getScheduleDateRange } from '../scheduleUtils';
@@ -442,7 +443,7 @@ function buildCatalogToggle(initial: boolean, onChange: (visible: boolean) => vo
       `; color: var(--chc-primary-text)` +
       `; background: ${pressed ? TOGGLE_BG_PRESSED : 'transparent'}` +
       `; opacity: ${pressed ? '1' : '0.45'}`;
-    btn.title = pressed ? 'Hide round catalog' : 'Show round catalog';
+    nameIconButton(btn, pressed ? 'Hide round catalog' : 'Show round catalog');
   };
   applyState(initial);
   btn.addEventListener('click', () => {
@@ -477,7 +478,7 @@ function buildProfileHeaderActions(
   ): HTMLButtonElement => {
     const btn = document.createElement('button');
     btn.style.cssText = BTN_BASE + `; background: transparent; color: ${color}`;
-    btn.title = hover;
+    nameIconButton(btn, hover);
     btn.innerHTML = `<i class="fa-solid ${icon}" style="font-size: 0.75rem;"></i>`;
     // Label span — hidden by default; the resize observer reveals it when
     // the panel header has room.

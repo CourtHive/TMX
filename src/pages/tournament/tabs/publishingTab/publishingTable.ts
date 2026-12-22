@@ -74,9 +74,13 @@ function toggleFormatter(cell: any): string {
     return '<i class="fa-solid fa-clock" style="color: var(--tmx-accent-orange); cursor:default; font-size:1.1rem;"></i>';
   }
   const published = cell.getValue();
-  return published
-    ? '<i class="fa-solid fa-eye" style="color: var(--tmx-accent-blue); cursor:pointer; font-size:1.1rem;"></i>'
-    : '<i class="fa-solid fa-eye-slash" style="color: var(--tmx-accent-red); cursor:pointer; font-size:1.1rem;"></i>';
+  // a button, so the keyboard reaches it and a screen reader says what it does; its click bubbles to the cell's cellClick
+  const name = escapeHtml(data.name ?? '');
+  const label = published ? t('publishing.togglePublished', { name }) : t('publishing.toggleUnpublished', { name });
+  const icon = published
+    ? '<i class="fa-solid fa-eye" style="color: var(--tmx-accent-blue); font-size:1.1rem;" aria-hidden="true"></i>'
+    : '<i class="fa-solid fa-eye-slash" style="color: var(--tmx-accent-red); font-size:1.1rem;" aria-hidden="true"></i>';
+  return `<button type="button" class="tmx-icon-button" aria-label="${label}" title="${label}">${icon}</button>`;
 }
 
 function nameFormatter(cell: any): string {
@@ -97,7 +101,8 @@ function publicUrlFormatter(cell: any): string {
   }
 
   if (url) {
-    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:var(--tmx-accent-blue); font-size:1rem;"><i class="fa fa-arrow-up-right-from-square"></i></a>`;
+    const label = t('publishing.openPublicPage', { name: escapeHtml(data.name ?? '') });
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" aria-label="${label}" title="${label}" style="color:var(--tmx-accent-blue); font-size:1rem;"><i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`;
   }
   return '<span style="color:var(--tmx-text-muted); font-size:0.85rem;">—</span>';
 }

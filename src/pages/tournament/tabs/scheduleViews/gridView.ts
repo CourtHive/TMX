@@ -1,3 +1,4 @@
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { isTimeWarpActive } from 'services/timeWarp/warpState';
 /**
  * Schedule 2 — Grid View
@@ -1235,7 +1236,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
 
   const scheduledFilterBtn = document.createElement('button');
   scheduledFilterBtn.className = 'spl-catalog-filter-btn';
-  scheduledFilterBtn.title = t('schedule.filterMatchUps');
+  nameIconButton(scheduledFilterBtn, t('schedule.filterMatchUps'));
   scheduledFilterBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
 

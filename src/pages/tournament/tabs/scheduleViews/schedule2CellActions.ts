@@ -23,6 +23,7 @@ import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { venueNowClock, venueToday } from 'functions/venueTimeFrame';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionNowMs } from 'services/clock/competitionClock';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { evaluateRest, formatDuration } from './inspectorRest';
 import { isReclick } from 'components/popovers/popoverReclick';
 import { destroyTipster } from 'components/popovers/tipster';
@@ -226,7 +227,7 @@ function makeIconBtn(
     'justify-content: center',
     'transition: opacity 0.15s',
   ].join('; ');
-  btn.title = title;
+  nameIconButton(btn, title);
   btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
   btn.addEventListener('mouseenter', () => {
     btn.style.opacity = '0.8';
