@@ -27,7 +27,7 @@ const BORDER_NONE = 'border: none';
 const ACCENT_TEXT = 'var(--tmx-accent-blue)';
 const ACCENT_FILL = 'var(--tmx-fill-accent)';
 const ON_ACCENT = 'var(--chc-on-link)';
-const TEXT_SECONDARY = 'var(--tmx-text-secondary, #888)';
+const TEXT_SECONDARY = 'var(--tmx-text-secondary)';
 
 type ActiveTab = 'draws' | 'entries' | 'points' | 'builder';
 
@@ -53,7 +53,7 @@ export function renderEventTabsBar({
   const bar = document.createElement('div');
   bar.className = 'event-tabs-bar';
   bar.style.cssText =
-    'display: flex; align-items: center; gap: 0; width: 100%; border-bottom: 2px solid var(--tmx-border-primary, #ddd); margin-bottom: 0.5em; padding: 0 0.5em;';
+    'display: flex; align-items: center; gap: 0; width: 100%; border-bottom: 2px solid var(--tmx-border-primary); margin-bottom: 0.5em; padding: 0 0.5em;';
 
   const tabsLeft = document.createElement('div');
   tabsLeft.style.cssText = 'display: flex; gap: 0; flex: 1;';
@@ -118,7 +118,7 @@ export function renderEventTabsBar({
       'transition: color 0.15s, border-color 0.15s',
     ].join('; ');
     btn.onmouseenter = () => {
-      if (!isActive) btn.style.color = 'var(--tmx-text-primary, #333)';
+      if (!isActive) btn.style.color = 'var(--tmx-text-primary)';
     };
     btn.onmouseleave = () => {
       if (!isActive) btn.style.color = TEXT_SECONDARY;
@@ -221,7 +221,7 @@ export function renderNoDrawsPlaceholder({
 
   const msg = document.createElement('p');
   msg.textContent = t('drawActions.noDrawsForEvent');
-  msg.style.cssText = 'color: var(--tmx-text-secondary, #888); font-size: 1em; margin: 0;';
+  msg.style.cssText = 'color: var(--tmx-text-secondary); font-size: 1em; margin: 0;';
   placeholder.appendChild(msg);
 
   const btn = document.createElement('button');

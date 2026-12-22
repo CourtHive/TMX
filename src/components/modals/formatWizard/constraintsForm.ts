@@ -68,9 +68,9 @@ export const DEFAULT_SCALE_NAME = 'utr';
 const APPETITE_OPTIONS: ConsolationAppetite[] = ['NONE', 'LIGHT', 'FULL'];
 
 const FIELD_WRAPPER_STYLE = 'display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;';
-const LABEL_STYLE = 'font-size: 13px; color: var(--tmx-text-secondary, #555); font-weight: 500;';
+const LABEL_STYLE = 'font-size: 13px; color: var(--tmx-text-secondary); font-weight: 500;';
 const INPUT_STYLE =
-  'padding: 6px 8px; border: 1px solid var(--tmx-border-secondary, #ddd); border-radius: 4px; font-size: 14px; background: var(--tmx-bg-primary, #fff); color: var(--tmx-text-primary, #222);';
+  'padding: 6px 8px; border: 1px solid var(--tmx-border-secondary); border-radius: 4px; font-size: 14px; background: var(--tmx-bg-primary); color: var(--tmx-text-primary);';
 
 function buildField(label: string, control: HTMLElement): HTMLDivElement {
   const wrapper = document.createElement('div');
@@ -159,7 +159,7 @@ export function buildConstraintsForm(options: ConstraintsFormOptions = {}): Cons
   root.id = FORMAT_WIZARD_FORM;
   root.className = 'tmx-format-wizard-constraints';
   root.style.cssText =
-    'display: flex; flex-direction: column; gap: 4px; padding: 16px; min-width: 280px; border-right: 1px solid var(--tmx-border-secondary, #eee);';
+    'display: flex; flex-direction: column; gap: 4px; padding: 16px; min-width: 280px; border-right: 1px solid var(--tmx-border-secondary);';
 
   let eventOptions = options.eventOptions ?? [];
   let eventSelect = buildEventSelect(eventOptions, options.initialSelectedEventId);
@@ -299,7 +299,7 @@ export function buildConstraintsForm(options: ConstraintsFormOptions = {}): Cons
   clearStaleBtn.type = 'button';
   clearStaleBtn.id = FORMAT_WIZARD_CLEAR_STALE;
   clearStaleBtn.style.cssText =
-    'margin-top: auto; padding: 6px 10px; border: 1px solid var(--tmx-border-secondary, #ddd); border-radius: 4px; background: var(--tmx-bg-primary, #fff); color: var(--tmx-text-secondary, #555); cursor: pointer; font-size: 12px; display: none; align-items: center; gap: 6px;';
+    'margin-top: auto; padding: 6px 10px; border: 1px solid var(--tmx-border-secondary); border-radius: 4px; background: var(--tmx-bg-primary); color: var(--tmx-text-secondary); cursor: pointer; font-size: 12px; display: none; align-items: center; gap: 6px;';
   clearStaleBtn.innerHTML = '<i class="fa fa-trash"></i><span></span>';
   clearStaleBtn.addEventListener('click', () => onClearStale?.());
   root.appendChild(clearStaleBtn);

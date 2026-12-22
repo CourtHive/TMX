@@ -46,10 +46,10 @@ const PERSIST_DEBOUNCE_MS = 500;
 const ALL_SCOPE = '_all';
 
 const PAGE_HEADER_STYLE =
-  'display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--tmx-border-secondary, #e5e5e5); background: var(--tmx-bg-primary, #fff); position: sticky; top: 0; z-index: 1;';
-const PAGE_TITLE_STYLE = 'font-size: 18px; font-weight: 600; color: var(--tmx-text-primary, #222); flex: 1;';
+  'display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-primary); position: sticky; top: 0; z-index: 1;';
+const PAGE_TITLE_STYLE = 'font-size: 18px; font-weight: 600; color: var(--tmx-text-primary); flex: 1;';
 const BACK_BUTTON_STYLE =
-  'background: var(--tmx-bg-secondary, #f7f7f9); border: 1px solid var(--tmx-border-primary, #ddd); border-radius: 4px; padding: 6px 14px; cursor: pointer; font-size: 14px; color: var(--tmx-text-primary, #222);';
+  'background: var(--tmx-bg-secondary); border: 1px solid var(--tmx-border-primary); border-radius: 4px; padding: 6px 14px; cursor: pointer; font-size: 14px; color: var(--tmx-text-primary);';
 const PAGE_BODY_STYLE = 'display: flex; flex: 1; min-height: 0; overflow: hidden;';
 const PAGE_ROOT_STYLE = 'flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;';
 

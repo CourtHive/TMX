@@ -119,7 +119,7 @@ export function editTournamentImage({ callback }: { callback?: (url: string) => 
 
   const courtSelect = document.createElement('select');
   courtSelect.style.cssText =
-    'width:100%; padding:6px 8px; border-radius:4px; border:1px solid var(--tmx-border-primary, #ccc); background-color:var(--chc-input-bg, #fff); color:var(--tmx-text-primary, #333); font-size:0.9rem;';
+    'width:100%; padding:6px 8px; border-radius:4px; border:1px solid var(--tmx-border-primary); background-color:var(--chc-input-bg); color:var(--tmx-text-primary); font-size:0.9rem;';
 
   const emptyOption = document.createElement('option');
   emptyOption.value = '';

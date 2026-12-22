@@ -133,7 +133,7 @@ export function openEditDatesModal({ onSave }: { onSave: () => void }): void {
       if (fieldEl) {
         const hint = document.createElement('div');
         hint.style.cssText =
-          'font-size: 0.8rem; color: var(--tmx-text-secondary, #888); margin-top: 2px; font-style: italic;';
+          'font-size: 0.8rem; color: var(--tmx-text-secondary); margin-top: 2px; font-style: italic;';
         hint.textContent = t('modals.editDates.timeZoneDetectedHint', { zone: detectedTimeZone });
         fieldEl.appendChild(hint);
       }

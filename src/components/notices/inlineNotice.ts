@@ -15,19 +15,19 @@ export type InlineNoticeIntent = 'warning' | 'info' | 'danger';
 
 const INTENT_TOKENS: Record<InlineNoticeIntent, { bg: string; border: string; accent: string }> = {
   warning: {
-    bg: 'var(--tmx-panel-yellow-bg, rgba(245,158,11,0.08))',
-    border: 'var(--tmx-panel-yellow-border, #f59e0b)',
-    accent: 'var(--tmx-accent-orange, #f59e0b)',
+    bg: 'var(--tmx-panel-yellow-bg)',
+    border: 'var(--tmx-panel-yellow-border)',
+    accent: 'var(--tmx-accent-orange)',
   },
   info: {
-    bg: 'var(--tmx-bg-secondary, rgba(59,130,246,0.08))',
-    border: 'var(--tmx-accent-blue, #3b82f6)',
-    accent: 'var(--tmx-accent-blue, #3b82f6)',
+    bg: 'var(--tmx-bg-secondary)',
+    border: 'var(--tmx-accent-blue)',
+    accent: 'var(--tmx-accent-blue)',
   },
   danger: {
-    bg: 'var(--tmx-bg-secondary, rgba(239,68,68,0.08))',
-    border: 'var(--tmx-accent-red, #ef4444)',
-    accent: 'var(--tmx-accent-red, #ef4444)',
+    bg: 'var(--tmx-bg-secondary)',
+    border: 'var(--tmx-accent-red)',
+    accent: 'var(--tmx-accent-red)',
   },
 };
 
@@ -94,7 +94,7 @@ export function buildInlineNotice(opts: {
     const dismiss = document.createElement('button');
     dismiss.setAttribute('aria-label', t('common.dismiss'));
     dismiss.style.cssText =
-      'background: none; border: none; cursor: pointer; color: var(--tmx-text-muted, #888); font-size: 1rem; line-height: 1; padding: 2px;';
+      'background: none; border: none; cursor: pointer; color: var(--tmx-text-muted); font-size: 1rem; line-height: 1; padding: 2px;';
     dismiss.innerHTML = '<i class="fa-solid fa-xmark"></i>';
     dismiss.addEventListener('click', () => opts.onDismiss?.());
     banner.appendChild(dismiss);

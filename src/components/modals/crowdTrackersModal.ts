@@ -58,13 +58,13 @@ function loadTournamentParticipants(): any[] {
 }
 
 const ROW_STYLE =
-  'display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--tmx-border-primary, #eee); font-size:0.9rem;';
+  'display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--tmx-border-primary); font-size:0.9rem;';
 const ROW_META_STYLE = 'flex:1; display:flex; flex-direction:column; gap:2px;';
 const ROW_PRIMARY_STYLE = 'font-weight:600;';
-const ROW_SECONDARY_STYLE = 'font-size:0.75rem; color:var(--tmx-text-secondary, #666);';
+const ROW_SECONDARY_STYLE = 'font-size:0.75rem; color:var(--tmx-text-secondary);';
 const ROW_ACTIONS_STYLE = 'display:flex; gap:4px;';
 const BTN_STYLE =
-  'padding:3px 8px; border:1px solid var(--tmx-border-primary, #ddd); border-radius:4px; background:var(--tmx-bg-primary, #fff); color:var(--tmx-text-primary, #1a1a1a); cursor:pointer; font-size:0.8rem;';
+  'padding:3px 8px; border:1px solid var(--tmx-border-primary); border-radius:4px; background:var(--tmx-bg-primary); color:var(--tmx-text-primary); cursor:pointer; font-size:0.8rem;';
 const PREVIEW_INTERVAL_MS = 5_000;
 
 export function openCrowdTrackersModal(opts: CrowdTrackersModalOptions): void {
@@ -83,7 +83,7 @@ export function openCrowdTrackersModal(opts: CrowdTrackersModalOptions): void {
     root.innerHTML = '';
 
     const status = document.createElement('div');
-    status.style.cssText = 'padding:6px 0; font-size:0.85rem; color:var(--tmx-text-secondary, #666);';
+    status.style.cssText = 'padding:6px 0; font-size:0.85rem; color:var(--tmx-text-secondary);';
     status.textContent = t('crowd.loading');
     root.appendChild(status);
 

@@ -191,7 +191,7 @@ function buildPopoverContent(
   const jump = document.createElement('button');
   jump.type = 'button';
   jump.style.cssText =
-    'font-size: 0.75rem; background: transparent; color: var(--tmx-fill-accent, #2563eb); border: none; padding: 4px 0; cursor: pointer; text-decoration: underline;';
+    'font-size: 0.75rem; background: transparent; color: var(--tmx-fill-accent); border: none; padding: 4px 0; cursor: pointer; text-decoration: underline;';
   jump.textContent = t('capacity.openPainter');
   jump.addEventListener('click', () => {
     // Dismiss before navigating; tippy popovers don't auto-hide on route
@@ -240,11 +240,10 @@ function buildCourtRow(row: CourtRow): HTMLElement {
   // window. Updates live as the time inputs change so the operator gets a
   // visual sense of how long the court is open before committing.
   const bar = document.createElement('div');
-  bar.style.cssText =
-    'position: relative; height: 6px; background: var(--tmx-bg-secondary, rgba(128,128,128,0.12)); border-radius: 3px;';
+  bar.style.cssText = 'position: relative; height: 6px; background: var(--tmx-bg-secondary); border-radius: 3px;';
   const window = document.createElement('div');
   window.style.cssText =
-    'position: absolute; top: 0; bottom: 0; background: var(--tmx-fill-accent, #2563eb); border-radius: 3px;';
+    'position: absolute; top: 0; bottom: 0; background: var(--tmx-fill-accent); border-radius: 3px;';
   bar.appendChild(window);
   row.windowBar = window;
   applyWindowStyle(window, row.currentStart, row.currentEnd);
@@ -296,14 +295,14 @@ function applyWindowStyle(windowEl: HTMLDivElement, startTime: string, endTime: 
     // Empty window — hide the segment so the operator sees the problem.
     windowEl.style.left = '0%';
     windowEl.style.width = '0%';
-    windowEl.style.background = 'var(--tmx-accent-red, #ef4444)';
+    windowEl.style.background = 'var(--tmx-accent-red)';
     return;
   }
   const left = (startMin / DAY_END_MIN) * 100;
   const width = ((endMin - startMin) / DAY_END_MIN) * 100;
   windowEl.style.left = `${left}%`;
   windowEl.style.width = `${width}%`;
-  windowEl.style.background = 'var(--tmx-fill-accent, #2563eb)';
+  windowEl.style.background = 'var(--tmx-fill-accent)';
 }
 
 function timeToMinutes(hhmm: string): number {

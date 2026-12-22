@@ -112,7 +112,7 @@ function buildSection(heading: string, rows: Member[], isRoster: boolean): { ele
   block.style.cssText = 'display: flex; flex-direction: column; gap: 0.4em;';
 
   const headingEl = document.createElement('div');
-  headingEl.style.cssText = 'font-weight: 600; font-size: 1em; color: var(--tmx-text-primary, #eee);';
+  headingEl.style.cssText = 'font-weight: 600; font-size: 1em; color: var(--tmx-text-primary);';
   headingEl.textContent = `${heading} (${rows.length})`;
   block.appendChild(headingEl);
 
@@ -202,5 +202,5 @@ function formatSexBadge(sex?: string): string {
         ? 'var(--chc-gender-male)'
         : 'var(--tmx-text-muted)';
   const label = upper === 'FEMALE' ? 'F' : upper === 'MALE' ? 'M' : sex;
-  return `<span style="display:inline-block; padding:0.1em 0.5em; border-radius:3px; font-size:0.85em; background:${color}22; border:1px solid ${color}66; color:var(--tmx-text-primary, #eee);">${escapeHtml(label)}</span>`;
+  return `<span style="display:inline-block; padding:0.1em 0.5em; border-radius:3px; font-size:0.85em; background:${color}22; border:1px solid ${color}66; color:var(--tmx-text-primary);">${escapeHtml(label)}</span>`;
 }

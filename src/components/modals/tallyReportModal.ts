@@ -113,7 +113,7 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
       // step-block content instead of sitting flush against the section's
       // left edge.
       orderSection.style.cssText =
-        'margin-top: 12px; padding: 8px 8px 0; border-top: 2px solid var(--tmx-border-primary, #ccc);';
+        'margin-top: 12px; padding: 8px 8px 0; border-top: 2px solid var(--tmx-border-primary);';
 
       const orderTitle = document.createElement('div');
       orderTitle.style.cssText = 'font-weight: 600; margin-bottom: 6px;';
@@ -147,8 +147,7 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
 
 function renderReportStep(step: any, index: number, getName: (pid: string) => string): HTMLElement {
   const wrapper = document.createElement('div');
-  wrapper.style.cssText =
-    'margin-bottom: 8px; padding: 8px; background: var(--tmx-bg-secondary, #f8f8f8); border-radius: 4px;';
+  wrapper.style.cssText = 'margin-bottom: 8px; padding: 8px; background: var(--tmx-bg-secondary); border-radius: 4px;';
 
   if (step.excludedDirectives?.length) {
     const attrs = step.excludedDirectives.map((d: any) => getAttributeLabel(d.attribute)).join(', ');

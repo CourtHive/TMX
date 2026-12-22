@@ -333,7 +333,7 @@ function addMobilePanelItem(
   if (!divider && menu.children.length > 0) {
     const hr = document.createElement('div');
     hr.className = 'mobile-nav-divider';
-    hr.style.cssText = 'border-top: 1px solid var(--chc-border-primary, #ddd); margin: 4px 0;';
+    hr.style.cssText = 'border-top: 1px solid var(--chc-border-primary); margin: 4px 0;';
     menu.appendChild(hr);
   }
 

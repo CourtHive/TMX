@@ -594,14 +594,14 @@ body {
   cursor: pointer;
   color: var(--tmx-on-dark-fill);
 }
-.navbar-version[data-level='update'] { background: #2563b3; }
-.navbar-version[data-level='patch'] { background: #facc15; color: var(--tmx-fill-caution-ink); }
+.navbar-version[data-level='update'] { background: var(--tmx-fill-update); }
+.navbar-version[data-level='patch'] { background: var(--tmx-fill-patch); color: var(--tmx-fill-caution-ink); }
 .navbar-version[data-level='minor'] { background: var(--tmx-fill-warning); }
 .navbar-version[data-level='major'] { background: var(--tmx-fill-error); }
 
 /* Sync indicator — pulses when remote mutations are pending */
 .sync-indicator--active {
-  color: var(--tmx-accent-orange, #f59e0b);
+  color: var(--tmx-accent-orange);
   animation: sync-pulse 1.5s ease-in-out infinite;
 }
 /* Beside the sync indicator while the local copy is behind the server. Not a .nav-icon: those are hidden on phones. */
@@ -691,7 +691,7 @@ body {
 
 /* Phase 4 — three-dot icon glow when the matchUp has active crowd-scoring sessions. */
 .three-dot-glow {
-  color: var(--tmx-status-info, #3273dc);
+  color: var(--tmx-status-info);
   animation: three-dot-glow-pulse 2.5s ease-in-out infinite;
 }
 @keyframes three-dot-glow-pulse {
@@ -786,10 +786,10 @@ img {
 
 #mobileNav button.mobile-nav-toggle,
 #mobileHomeNav button.mobile-nav-toggle {
-  background-color: var(--tmx-bg-elevated, #ffffff);
-  border: 1px solid var(--tmx-border-primary, #dbdbdb);
+  background-color: var(--tmx-bg-elevated);
+  border: 1px solid var(--tmx-border-primary);
   border-radius: 4px;
-  color: var(--tmx-text-primary, #363636);
+  color: var(--tmx-text-primary);
   font-size: 14.4px;
   padding: 0.35em 0.75em;
   cursor: pointer;
@@ -802,10 +802,10 @@ img {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--tmx-bg-elevated, #ffffff);
-  border: 1px solid var(--tmx-border-primary, #dbdbdb);
+  background: var(--tmx-bg-elevated);
+  border: 1px solid var(--tmx-border-primary);
   border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tmx-shade) 15%, transparent);
   z-index: 100;
   min-width: 160px;
   margin-top: 4px;
@@ -817,9 +817,9 @@ img {
 
 #mobileNavMenu button.mobile-nav-item,
 #mobileHomeNavMenu button.mobile-nav-item {
-  background: var(--tmx-bg-elevated, #ffffff);
+  background: var(--tmx-bg-elevated);
   border: none;
-  color: var(--tmx-text-primary, #363636);
+  color: var(--tmx-text-primary);
   font-size: 14.4px;
   padding: 0.6em 1em;
   text-align: left;
@@ -829,7 +829,7 @@ img {
 
 #mobileNavMenu button.mobile-nav-item:hover,
 #mobileHomeNavMenu button.mobile-nav-item:hover {
-  background: var(--tmx-tab-row-hover-bg, #f0f0f0);
+  background: var(--tmx-tab-row-hover-bg);
 }
 
 #mobileNavMenu button.mobile-nav-item.mobile-nav-item--active,
@@ -870,7 +870,7 @@ img {
 .tpl-layout * { box-sizing: border-box; }
 
 .tpl-panel {
-  background: var(--sp-panel-bg, var(--tmx-bg-secondary, #fff));
+  background: var(--sp-panel-bg);
   border: 1px solid var(--sp-line, var(--tmx-border-primary));
   border-radius: 16px;
   overflow: hidden;
@@ -904,7 +904,7 @@ img {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--sp-scrollbar, #ccc) transparent;
+  scrollbar-color: var(--sp-scrollbar) transparent;
 }
 .tpl-group {
   border: 1px solid var(--sp-border-group, var(--tmx-border-primary));
@@ -923,7 +923,7 @@ img {
   gap: 6px;
   user-select: none;
 }
-.tpl-group-header:hover { background: var(--sp-hover-bg, rgba(0,0,0,.04)); }
+.tpl-group-header:hover { background: var(--sp-hover-bg); }
 .tpl-group-chevron {
   font-size: 10px;
   color: var(--sp-muted, var(--tmx-text-muted));
@@ -941,13 +941,13 @@ img {
   border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 14px;
   padding: 10px;
-  background: var(--sp-card-bg, var(--tmx-bg-secondary, #fff));
+  background: var(--sp-card-bg);
   cursor: pointer;
 }
-.tpl-card:hover { border-color: var(--sp-border-hover, #aaa); }
+.tpl-card:hover { border-color: var(--sp-border-hover); }
 .tpl-card.active {
-  border-color: var(--sp-selected-border, var(--tmx-accent-blue, #3273dc));
-  background: var(--sp-selected-bg, rgba(50,115,220,.06));
+  border-color: var(--sp-selected-border);
+  background: var(--sp-selected-bg);
 }
 .tpl-card__name {
   font-size: 13px;
@@ -965,12 +965,12 @@ img {
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 999px;
-  border: 1px solid var(--sp-border-light, #ddd);
-  color: var(--sp-muted, #999);
+  border: 1px solid var(--sp-border-light);
+  color: var(--sp-muted);
   white-space: nowrap;
 }
-.tpl-source-badge.builtin { border-color: var(--sp-accent-border, #3273dc); color: var(--sp-accent-text, #3273dc); }
-.tpl-source-badge.user { border-color: var(--sp-ok-border, #48c774); color: var(--sp-ok-text, #257942); }
+.tpl-source-badge.builtin { border-color: var(--sp-accent-border); color: var(--sp-accent-text); }
+.tpl-source-badge.user { border-color: var(--sp-ok-border); color: var(--sp-ok-text); }
 
 /* Right panel — builder or empty state */
 .tpl-builder-panel {
@@ -1021,10 +1021,10 @@ img {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--tmx-text-secondary, #666);
+  color: var(--tmx-text-secondary);
   transition: all .15s;
 }
-.tpl-nav-chip:hover { border-color: var(--sp-border-hover, #aaa); }
+.tpl-nav-chip:hover { border-color: var(--sp-border-hover); }
 .tpl-nav-chip.active {
   background: var(--tmx-fill-accent);
   border-color: var(--tmx-fill-accent);
@@ -1154,7 +1154,7 @@ img {
 }
 .tpl-tf-badge--neutral {
   border-color: var(--sp-border, var(--tmx-border-primary));
-  color: var(--tmx-text-secondary, #555);
+  color: var(--tmx-text-secondary);
 }
 .tpl-tf-badge--male {
   border-color: var(--chc-gender-male);
@@ -1181,9 +1181,9 @@ img {
 .tpl-format-pill {
   padding: 3px 12px;
   border-radius: 999px;
-  border: 1px solid var(--sp-accent-border, var(--tmx-accent-blue, #3273dc));
+  border: 1px solid var(--sp-accent-border);
   background: transparent;
-  color: var(--sp-accent-text, var(--tmx-accent-blue, #3273dc));
+  color: var(--sp-accent-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1197,24 +1197,6 @@ img {
 
 @media (max-width: 767px) {
   .tpl-layout { grid-template-columns: 1fr; }
-}
-
-/* ── Tie format / scorecard shared tokens ───────────────────────────── */
-:root {
-  --tmx-doubles-color: #7c5cbf;
-  --tmx-doubles-bg: rgba(124, 92, 191, .12);
-  --tmx-mixed-color: #7c5cbf;
-  --tmx-mixed-bg: rgba(124, 92, 191, .08);
-  --tmx-female-color: #f14668;
-  --tmx-female-bg: rgba(241, 70, 104, .08);
-}
-[data-theme='dark'] {
-  --tmx-doubles-color: #b49aef;
-  --tmx-doubles-bg: rgba(180, 154, 239, .18);
-  --tmx-mixed-color: #b49aef;
-  --tmx-mixed-bg: rgba(180, 154, 239, .12);
-  --tmx-female-color: #ff8aa5;
-  --tmx-female-bg: rgba(255, 138, 165, .12);
 }
 
 /* ── Tie format preview ─────────────────────────────────────────────── */
@@ -1232,14 +1214,14 @@ img {
   flex: 1;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-card-bg, var(--tmx-bg-tertiary, #f5f5f5));
+  background: var(--sp-card-bg);
   border: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
   text-align: center;
 }
 .tfp-stat__value {
   font-size: 18px;
   font-weight: 800;
-  color: var(--sp-accent-text, var(--tmx-accent-blue, #3273dc));
+  color: var(--sp-accent-text);
   line-height: 1.2;
 }
 .tfp-stat__label {
@@ -1259,11 +1241,11 @@ img {
   border: 1px solid var(--sp-border, var(--tmx-border-primary));
   border-radius: 14px;
   padding: 14px 16px;
-  background: var(--sp-card-bg, var(--tmx-bg-secondary, #fff));
+  background: var(--sp-card-bg);
   transition: border-color .15s;
 }
 .tfp-collection:hover {
-  border-color: var(--sp-border-hover, #aaa);
+  border-color: var(--sp-border-hover);
 }
 .tfp-collection__header {
   display: flex;
@@ -1287,7 +1269,7 @@ img {
 }
 .tfp-type-badge--singles {
   background: color-mix(in srgb, var(--chc-eventtype-singles) 12%, transparent);
-  color: var(--sp-accent-text, #3273dc);
+  color: var(--sp-accent-text);
 }
 .tfp-type-badge--doubles {
   background: var(--tmx-doubles-bg);
@@ -1302,7 +1284,7 @@ img {
 .tfp-collection__count {
   font-size: 15px;
   font-weight: 700;
-  color: var(--tmx-text-primary, #363636);
+  color: var(--tmx-text-primary);
 }
 .tfp-collection__count-label {
   font-weight: 500;
@@ -1316,8 +1298,8 @@ img {
   border: 1px solid;
 }
 .tfp-gender-badge--male {
-  border-color: var(--sp-accent-text, #3273dc);
-  color: var(--sp-accent-text, #3273dc);
+  border-color: var(--sp-accent-text);
+  color: var(--sp-accent-text);
   background: color-mix(in srgb, var(--chc-gender-male) 8%, transparent);
 }
 .tfp-gender-badge--female {
@@ -1390,7 +1372,7 @@ img {
   border: none;
   font-size: 18px;
   font-weight: bold;
-  color: var(--sp-err-text, #f14668);
+  color: var(--sp-err-text);
   cursor: pointer;
   padding: 0 4px;
   line-height: 1;
@@ -1398,7 +1380,7 @@ img {
   transition: background .15s;
 }
 .tfe-delete-btn:hover {
-  background: var(--sp-err-border-light, rgba(241, 70, 104, .12));
+  background: var(--sp-err-border-light);
 }
 .tfe-stats-row {
   flex-wrap: wrap;
@@ -1421,13 +1403,13 @@ img {
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 14px;
-  background: var(--sp-input-bg, var(--tmx-bg-primary, #fff));
+  background: var(--sp-input-bg);
   color: inherit;
   outline: none;
   transition: border-color .15s;
 }
 .tfe-inline-input:focus {
-  border-color: var(--sp-accent-border, var(--tmx-accent-blue, #3273dc));
+  border-color: var(--sp-accent-border);
 }
 .tfe-inline-input--name {
   flex: 1;
@@ -1448,14 +1430,14 @@ img {
   padding: 4px 8px;
   font-size: 13px;
   font-weight: 600;
-  background: var(--sp-input-bg, var(--tmx-bg-primary, #fff));
+  background: var(--sp-input-bg);
   color: inherit;
   outline: none;
   cursor: pointer;
   transition: border-color .15s;
 }
 .tfe-inline-select:focus {
-  border-color: var(--sp-accent-border, var(--tmx-accent-blue, #3273dc));
+  border-color: var(--sp-accent-border);
 }
 .tfe-inline-select--type {
   font-weight: 700;
@@ -1471,7 +1453,7 @@ img {
   border-radius: 14px;
   margin: 12px 16px;
   overflow: hidden;
-  background: var(--sp-card-bg, var(--tmx-bg-secondary, #fff));
+  background: var(--sp-card-bg);
 }
 .sc-collection-header {
   display: flex;
@@ -1479,7 +1461,7 @@ img {
   align-items: center;
   padding: 10px 14px;
   border-bottom: 1px solid var(--sp-border-subtle, var(--tmx-border-primary));
-  background: var(--sp-panel-bg, var(--tmx-bg-primary, #fff));
+  background: var(--sp-panel-bg);
 }
 .sc-collection-name {
   font-size: 15px;
@@ -1691,7 +1673,7 @@ img {
   cursor: pointer;
 }
 .clear-filters-btn:hover {
-  background: color-mix(in srgb, var(--tmx-container-warning) 88%, black);
+  background: color-mix(in srgb, var(--tmx-container-warning) 88%, var(--tmx-shade));
 }
 
 /* ── Schedule2 header bar (responsive) ───────────────────────────────── */
@@ -1745,20 +1727,10 @@ img {
  * The e2e journey covering it asserts text content and count only, so it passed throughout.
  *
  * Two inline copies of this treatment previously lived in getParticipantColumns and teamProfileModal.
- * Both built their background as `var(--tmx-accent-blue, #3273dc)22` — appending alpha digits directly
+ * Both built their background as `var(--tmx-accent-blue)22` — appending alpha digits directly
  * onto a var() substitution, which does not reliably compose into an 8-digit hex — and both hardcoded
  * a `#eee` text fallback that is legible only against a dark ground. Tokens + rgba() instead.
  */
-:root {
-  --tmx-role-badge-fg: #1f5fa8;
-  --tmx-role-badge-bg: rgba(50, 115, 220, .10);
-  --tmx-role-badge-border: rgba(50, 115, 220, .35);
-}
-[data-theme='dark'] {
-  --tmx-role-badge-fg: #9ec5ff;
-  --tmx-role-badge-bg: rgba(158, 197, 255, .14);
-  --tmx-role-badge-border: rgba(158, 197, 255, .38);
-}
 .tmx-role-badge {
   display: inline-block;
   padding: 0.15em 0.55em;
@@ -1799,22 +1771,6 @@ img {
  * borrowing `--tmx-accent-blue`, because the icons sit on the table's row-hover ground where the
  * shared accent loses contrast in dark mode.
  */
-:root {
-  --tmx-contact-link-fg: #1f5fa8;
-  --tmx-contact-link-hover-fg: #14406f;
-  --tmx-contact-mark-fg: #8a6d1f;
-  --tmx-contact-more-fg: #5b6470;
-  --tmx-contact-more-bg: rgba(91, 100, 112, 0.12);
-  --tmx-call-sheet-divider: #e0e0e0;
-}
-[data-theme='dark'] {
-  --tmx-contact-link-fg: #9ec5ff;
-  --tmx-contact-link-hover-fg: #d3e5ff;
-  --tmx-contact-mark-fg: #e3c46a;
-  --tmx-contact-more-fg: #b3bcc7;
-  --tmx-contact-more-bg: rgba(179, 188, 199, 0.16);
-  --tmx-call-sheet-divider: #3a3a3a;
-}
 
 .tmx-contact-cell {
   display: inline-flex;
@@ -1984,7 +1940,7 @@ img {
 
 .tmx-demo-navbar-badge {
   background: var(--tmx-fill-warning);
-  color: #fff;
+  color: var(--tmx-on-dark-fill);
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2007,16 +1963,6 @@ img {
  * Partial state is carried by the `n/m` summary rather than by colour alone — "one of two partners is
  * standing here" has to survive a monochrome print and a colour-blind operator.
  */
-:root {
-  --tmx-checkin-mark-fg: #7a8290;
-  --tmx-checkin-done-fg: #1c7a4a;
-  --tmx-checkin-done-bg: rgba(28, 122, 74, 0.10);
-}
-[data-theme='dark'] {
-  --tmx-checkin-mark-fg: #9aa4b2;
-  --tmx-checkin-done-fg: #6fd39b;
-  --tmx-checkin-done-bg: rgba(111, 211, 155, 0.14);
-}
 
 .tmx-checkin-heading {
   font-weight: 600;
@@ -2034,7 +1980,7 @@ img {
   color: var(--tmx-text-primary);
 }
 .tmx-checkin-row:hover {
-  background: var(--chc-hover-bg, rgba(127, 127, 127, 0.12));
+  background: var(--chc-hover-bg);
 }
 .tmx-checkin-row.is-checked-in {
   background: var(--tmx-checkin-done-bg);
@@ -2081,5 +2027,5 @@ img {
 
 .tmx-official-state.is-available {
   opacity: 0.7;
-  border-color: var(--sp-chip-bg, rgba(128, 128, 128, 0.35));
+  border-color: var(--sp-chip-bg);
 }

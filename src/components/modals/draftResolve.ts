@@ -15,8 +15,8 @@ import { NONE } from 'constants/tmxConstants';
 import { t } from 'i18n';
 
 const TH_STYLE =
-  'text-align: left; padding: 4px 8px; font-size: 12px; color: var(--tmx-text-secondary, #666); border-bottom: 2px solid var(--tmx-border-secondary, #ddd);';
-const TD_STYLE = 'padding: 4px 8px; font-size: 13px; border-bottom: 1px solid var(--tmx-border-secondary, #eee);';
+  'text-align: left; padding: 4px 8px; font-size: 12px; color: var(--tmx-text-secondary); border-bottom: 2px solid var(--tmx-border-secondary);';
+const TD_STYLE = 'padding: 4px 8px; font-size: 13px; border-bottom: 1px solid var(--tmx-border-secondary);';
 interface ResolveDraftParams {
   drawId: string;
   eventId: string;
@@ -57,7 +57,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
       </div>
       ${outstandingWarning}
       <div id="draft-preview-area" style="margin-top: 12px;">
-        <div style="color: var(--tmx-text-muted, #999); font-size: 13px; font-style: italic; padding: 16px; text-align: center;">
+        <div style="color: var(--tmx-text-muted); font-size: 13px; font-style: italic; padding: 16px; text-align: center;">
           Click Preview to see proposed placements before resolving.
         </div>
       </div>
@@ -95,7 +95,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
       html += `<div style="margin-bottom: 8px;">`;
       html += `<div style="display: flex; align-items: center; gap: 8px; padding: 4px 0; margin-bottom: 2px;">`;
       html += `<strong style="font-size: 13px;">Tier ${tierIdx + 1}</strong>`;
-      html += `<span style="font-size: 11px; color: var(--tmx-text-secondary, #666);">${gotFirst} 1st choice · ${gotPref} got preference · ${random} random</span>`;
+      html += `<span style="font-size: 11px; color: var(--tmx-text-secondary);">${gotFirst} 1st choice · ${gotPref} got preference · ${random} random</span>`;
       html += `</div>`;
 
       html += `<table style="width: 100%; border-collapse: collapse;">`;
@@ -108,13 +108,13 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
         const matchColor = getMatchColor(entry.preferenceMatch);
         const prefsDisplay = entry.preferences?.length
           ? escapeHtml(entry.preferences.join(', '))
-          : '<span style="color: var(--tmx-text-muted, #999);">none</span>';
+          : '<span style="color: var(--tmx-text-muted);">none</span>';
 
         html += `<tr>`;
         html += `<td style="${TD_STYLE}">${escapeHtml(name)}</td>`;
         html += `<td style="${TD_STYLE} font-weight: 600;">${pos}</td>`;
         html += `<td style="${TD_STYLE}"><span style="color: ${matchColor}; font-weight: 500;">${matchLabel}</span></td>`;
-        html += `<td style="${TD_STYLE} font-size: 12px; color: var(--tmx-text-secondary, #666);">${prefsDisplay}</td>`;
+        html += `<td style="${TD_STYLE} font-size: 12px; color: var(--tmx-text-secondary);">${prefsDisplay}</td>`;
         html += `</tr>`;
       }
 
@@ -122,7 +122,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
     }
 
     area.innerHTML = `
-      <div style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary, #eee); border-radius: 4px; padding: 8px;">
+      <div style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary); border-radius: 4px; padding: 8px;">
         ${html}
       </div>
     `;
@@ -180,10 +180,10 @@ function getMatchLabel(preferenceMatch: number | null): string {
 }
 
 function getMatchColor(preferenceMatch: number | null): string {
-  if (preferenceMatch == null) return 'var(--tmx-text-muted, #999)';
-  if (preferenceMatch === 1) return 'var(--tmx-panel-green-border, #48c774)';
-  if (preferenceMatch === 2) return 'var(--tmx-accent-teal, #00b8a9)';
-  return 'var(--tmx-text-secondary, #666)';
+  if (preferenceMatch == null) return 'var(--tmx-text-muted)';
+  if (preferenceMatch === 1) return 'var(--tmx-panel-green-border)';
+  if (preferenceMatch === 2) return 'var(--tmx-accent-teal)';
+  return 'var(--tmx-text-secondary)';
 }
 
 function ordinal(n: number): string {

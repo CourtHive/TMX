@@ -9,7 +9,7 @@
  *
  * Defined means declared in TMX's source (a stylesheet or a `--token:` in a style string), named as a string literal
  * (a custom property set from code, as the demo clock does), or declared by the courthive-components stylesheets TMX
- * resolves.
+ * resolves: `courthive-components.css`, the one library stylesheet TMX imports (initialState.ts).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
-const COMPONENTS_DIST = path.join(ROOT, 'node_modules', 'courthive-components', 'dist');
+const COMPONENTS_CSS = path.join(ROOT, 'node_modules', 'courthive-components', 'dist', 'courthive-components.css');
 
 const READ = /var\(\s*(--(?:tmx|chc|sp)-[a-z0-9-]+)/g;
 const DECLARED = /(?:^|[\s;{'"`])(--[a-z0-9-]+)\s*:/g;
@@ -36,7 +36,7 @@ function collect(text: string, pattern: RegExp): string[] {
 }
 
 const sources = files(SRC, /\.(ts|css)$/).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
-const libraryCss = files(COMPONENTS_DIST, /\.css$/).map((file) => readFileSync(file, 'utf8'));
+const libraryCss = [readFileSync(COMPONENTS_CSS, 'utf8')];
 
 const defined = new Set([
   ...sources.flatMap(({ text }) => [...collect(text, DECLARED), ...collect(text, NAMED)]),

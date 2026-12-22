@@ -367,18 +367,18 @@ function createFormatWizardLauncher(tournamentId: string): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'dash-panel';
   panel.style.cssText =
-    'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--tmx-accent-teal, #00b8a9); background: var(--tmx-bg-primary, #fff); border-radius: 6px; margin-top: 12px;';
+    'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--tmx-accent-teal); background: var(--tmx-bg-primary); border-radius: 6px; margin-top: 12px;';
 
   const icon = document.createElement('i');
   icon.className = 'fa fa-magic';
-  icon.style.cssText = 'color: var(--tmx-accent-teal, #00b8a9); font-size: 20px;';
+  icon.style.cssText = 'color: var(--tmx-accent-teal); font-size: 20px;';
   panel.appendChild(icon);
 
   const text = document.createElement('div');
   text.style.cssText = 'flex: 1;';
   text.innerHTML = `
-    <div style="font-weight: 600; font-size: 14px; color: var(--tmx-text-primary, #222);">${t('formatWizard.title')}</div>
-    <div style="font-size: 12px; color: var(--tmx-text-secondary, #777);">${t('formatWizard.launcherSubtitle')}</div>
+    <div style="font-weight: 600; font-size: 14px; color: var(--tmx-text-primary);">${t('formatWizard.title')}</div>
+    <div style="font-size: 12px; color: var(--tmx-text-secondary);">${t('formatWizard.launcherSubtitle')}</div>
   `;
   panel.appendChild(text);
 

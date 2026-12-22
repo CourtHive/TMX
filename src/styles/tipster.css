@@ -3,7 +3,7 @@
   background-clip: padding-box;
   border: 1px solid var(--tmx-border-primary);
   color: var(--tmx-text-primary);
-  box-shadow: 0 4px 14px -2px rgba(0, 8, 16, 0.08);
+  box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--tmx-shade) 8%, transparent);
 }
 .tippy-box[data-theme~='tippy'] > .tippy-backdrop {
   background-color: var(--tmx-bg-primary);
@@ -22,7 +22,7 @@
   border-top-color: var(--tmx-border-primary);
 }
 .tippy-box[data-theme~='tippy'][data-placement^='top'] > .tippy-arrow:after {
-  border-top-color: rgba(0, 8, 16, 0.2);
+  border-top-color: color-mix(in srgb, var(--tmx-shade) 20%, transparent);
   border-width: 7px 7px 0;
   top: 17px;
   left: 1px;
@@ -38,7 +38,7 @@
   bottom: 16px;
 }
 .tippy-box[data-theme~='tippy'][data-placement^='bottom'] > .tippy-arrow:after {
-  border-bottom-color: rgba(0, 8, 16, 0.2);
+  border-bottom-color: color-mix(in srgb, var(--tmx-shade) 20%, transparent);
   border-width: 0 7px 7px;
   bottom: 17px;
   left: 1px;
@@ -53,7 +53,7 @@
   border-left-color: var(--tmx-bg-elevated);
 }
 .tippy-box[data-theme~='tippy'][data-placement^='left'] > .tippy-arrow:after {
-  border-left-color: rgba(0, 8, 16, 0.2);
+  border-left-color: color-mix(in srgb, var(--tmx-shade) 20%, transparent);
   border-width: 7px 0 7px 7px;
   left: 17px;
   top: 1px;
@@ -72,7 +72,7 @@
   border-width: 7px 7px 7px 0;
   right: 17px;
   top: 1px;
-  border-right-color: rgba(0, 8, 16, 0.2);
+  border-right-color: color-mix(in srgb, var(--tmx-shade) 20%, transparent);
 }
 .tippy-box[data-theme~='tippy'][data-placement^='right'] > .tippy-svg-arrow > svg {
   right: 11px;

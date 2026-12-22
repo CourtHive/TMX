@@ -64,7 +64,7 @@ export async function openApplyGridModal(params: ApplyGridModalParams): Promise<
     if (attachedChoice) {
       const summary = document.createElement('div');
       summary.style.cssText =
-        'padding: 8px 12px; background: var(--tmx-bg-secondary, rgba(0,0,0,0.04)); border-radius: 6px; font-size: 0.75rem;';
+        'padding: 8px 12px; background: var(--tmx-bg-secondary); border-radius: 6px; font-size: 0.75rem;';
       const attachedLabel = matchedLabel ?? 'Custom policy (not from this list)';
       summary.innerHTML = `<strong>Currently attached:</strong> ${escapeHtml(attachedLabel)}`;
       root.appendChild(summary);

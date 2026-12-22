@@ -13,7 +13,7 @@
 
   transition: opacity 0.3s;
   will-change: opacity;
-  background-color: #000;
+  background-color: var(--tmx-shade);
 
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -75,7 +75,7 @@
   transform: translate3d(103%, 0, 0); /* extra 3% because of box-shadow */
 
   /* Optional */
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tmx-shade) 30%, transparent);
 }
 
 .drawer__content {

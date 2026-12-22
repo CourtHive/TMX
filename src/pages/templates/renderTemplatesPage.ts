@@ -1059,7 +1059,7 @@ function renderCard(
     const del = document.createElement('span');
     del.textContent = '\u00D7';
     del.title = 'Delete';
-    del.style.cssText = 'float:right;cursor:pointer;font-weight:bold;color:var(--sp-err-text,#f14668);padding:0 4px;';
+    del.style.cssText = 'float:right;cursor:pointer;font-weight:bold;color:var(--sp-err-text);padding:0 4px;';
     del.addEventListener('click', async (e) => {
       e.stopPropagation();
       onDelete(item);

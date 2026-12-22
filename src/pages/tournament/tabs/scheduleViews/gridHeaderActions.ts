@@ -107,7 +107,7 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
   printBtn.style.cssText =
     TOGGLE_BTN_BASE_STYLE +
     `; background: ${TOGGLE_BG_UNPRESSED}` +
-    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue, #3b82f6)');
+    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue)');
   printBtn.innerHTML = '<i class="fa-solid fa-print" style="font-size: 0.75rem;"></i>';
   printBtn.title = bulkMode ? 'Exit bulk mode to print the saved schedule' : 'Print schedule';
   printBtn.disabled = bulkMode;
@@ -127,7 +127,7 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
 
   const shiftBtn = document.createElement('button');
   shiftBtn.style.cssText =
-    TOGGLE_BTN_BASE_STYLE + `; background: ${TOGGLE_BG_UNPRESSED}; color: var(--tmx-accent-blue, #3b82f6)`;
+    TOGGLE_BTN_BASE_STYLE + `; background: ${TOGGLE_BG_UNPRESSED}; color: var(--tmx-accent-blue)`;
   shiftBtn.innerHTML = '<i class="fa-solid fa-down-long" style="font-size: 0.75rem;"></i>';
   shiftBtn.title = 'Shift courts down (make room above to insert rain-delayed matches)';
   shiftBtn.disabled = !onShiftCourts;
@@ -137,7 +137,7 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
   resolveBtn.style.cssText =
     TOGGLE_BTN_BASE_STYLE +
     `; background: ${TOGGLE_BG_UNPRESSED}` +
-    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue, #3b82f6)');
+    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue)');
   resolveBtn.innerHTML = '<i class="fa-solid fa-arrows-down-to-line" style="font-size: 0.75rem;"></i>';
   resolveBtn.title = bulkMode
     ? 'Exit bulk mode to resolve conflicts'

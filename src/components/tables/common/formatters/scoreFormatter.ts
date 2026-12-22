@@ -60,7 +60,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     badge.setAttribute('aria-label', t('crowd.tooltip.unconfirmedAria'));
     badge.textContent = '⚠';
     badge.style.cssText =
-      'color: var(--tmx-status-warning, #f59e0b); margin-right: 4px; font-size: 0.7rem; vertical-align: middle;';
+      'color: var(--tmx-status-warning); margin-right: 4px; font-size: 0.7rem; vertical-align: middle;';
     content.prepend(badge);
   }
 

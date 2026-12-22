@@ -327,7 +327,7 @@ export function addAdHocRound({ drawId, structure, structureId, callback }: AddA
   ];
 
   const helpIcon =
-    '<span class="help-toggle" style="cursor: pointer; margin-left: 0.4em; color: var(--tmx-text-muted, #888)">\u24D8</span>';
+    '<span class="help-toggle" style="cursor: pointer; margin-left: 0.4em; color: var(--tmx-text-muted)">\u24D8</span>';
 
   const options: any[] = [
     {

@@ -343,16 +343,14 @@ export async function createBracketTable({
 
         const editIcon = document.createElement('i');
         editIcon.className = 'fa-solid fa-pen-to-square';
-        editIcon.style.cssText =
-          'cursor:pointer; color:var(--tmx-text-secondary, #777); padding:2px 6px; font-size:1em;';
+        editIcon.style.cssText = 'cursor:pointer; color:var(--tmx-text-secondary); padding:2px 6px; font-size:1em;';
         editIcon.title = 'Rename groups';
         editIcon.onclick = openRename;
         iconGroup.appendChild(editIcon);
 
         const reportIcon = document.createElement('i');
         reportIcon.className = 'fa-solid fa-clipboard-list';
-        reportIcon.style.cssText =
-          'cursor:pointer; color:var(--tmx-text-secondary, #777); padding:2px 6px; font-size:1em;';
+        reportIcon.style.cssText = 'cursor:pointer; color:var(--tmx-text-secondary); padding:2px 6px; font-size:1em;';
         reportIcon.title = 'View tiebreak report';
         reportIcon.onclick = () => {
           const groupMatchUps = getStructureMatchUps(structure).filter((mu: any) => mu.structureId === group.groupId);

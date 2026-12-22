@@ -199,7 +199,7 @@ export function matchUpActions({
     if (!officials.length) {
       const noOfficialsEl = document.createElement('div');
       noOfficialsEl.style.cssText =
-        'padding:12px; min-width:160px; text-align:center; color:var(--chc-text-secondary, #888);';
+        'padding:12px; min-width:160px; text-align:center; color:var(--chc-text-secondary);';
       noOfficialsEl.textContent = t('officiating.noOfficialsFound');
 
       const anchorEl = (target || pointerEvent.target) as HTMLElement;
@@ -258,7 +258,7 @@ export function matchUpActions({
     const closeBtn = document.createElement('span');
     closeBtn.textContent = '\u00d7';
     closeBtn.style.cssText =
-      'position:absolute; top:2px; right:6px; cursor:pointer; font-size:16px; line-height:1; color:var(--chc-text-secondary, #888); z-index:1;';
+      'position:absolute; top:2px; right:6px; cursor:pointer; font-size:16px; line-height:1; color:var(--chc-text-secondary); z-index:1;';
     closeBtn.onclick = (e) => {
       e.stopPropagation();
       destroyOfficialTip();
@@ -288,7 +288,7 @@ export function matchUpActions({
         const mark = document.createElement('span');
         mark.textContent = '?';
         mark.setAttribute(ARIA_HIDDEN, 'true');
-        mark.style.cssText = 'margin-left:6px; font-weight:700; color: var(--chc-text-secondary, #888);';
+        mark.style.cssText = 'margin-left:6px; font-weight:700; color: var(--chc-text-secondary);';
         li.appendChild(mark);
         li.setAttribute('data-conflict', 'unknown');
       } else if (conflict.level !== 'none') {
@@ -309,7 +309,7 @@ export function matchUpActions({
       }
 
       li.onmouseenter = () => {
-        if (official.participantId !== currentOfficialId) li.style.backgroundColor = 'var(--chc-hover-bg, #f0f0f0)';
+        if (official.participantId !== currentOfficialId) li.style.backgroundColor = 'var(--chc-hover-bg)';
       };
       li.onmouseleave = () => {
         if (official.participantId !== currentOfficialId) li.style.backgroundColor = '';
