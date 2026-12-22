@@ -439,7 +439,7 @@ function buildCatalogToggle(initial: boolean, onChange: (visible: boolean) => vo
     btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
     btn.style.cssText =
       BTN_BASE +
-      `; color: var(--tmx-color-primary)` +
+      `; color: var(--chc-primary-text)` +
       `; background: ${pressed ? TOGGLE_BG_PRESSED : 'transparent'}` +
       `; opacity: ${pressed ? '1' : '0.45'}`;
     btn.title = pressed ? 'Hide round catalog' : 'Show round catalog';
@@ -520,7 +520,7 @@ function buildProfileHeaderActions(
     () => applyGrid(setup, statusEl),
   );
 
-  makeIcon('fa-floppy-disk', 'Save Profile', 'Save Profile', 'var(--tmx-color-primary)', () => {
+  makeIcon('fa-floppy-disk', 'Save Profile', 'Save Profile', 'var(--chc-primary-text)', () => {
     if (!activeControl) return;
     saveProfile(activeControl.getProfile(), () => {
       scheduleToast({ message: t('schedulingProfile.savedTitle'), intent: INTENT_SUCCESS });
@@ -1036,7 +1036,7 @@ function buildCapacityBadge(opts: CapacityBadgeOptions): CapacityBadgeHandle {
   btn.title = 'Adjust court hours for this date';
   btn.style.cssText =
     BTN_BASE +
-    '; gap: 6px; padding: 4px 10px; background: var(--tmx-bg-primary); color: var(--tmx-color-primary); font-weight: 600; white-space: nowrap;';
+    '; gap: 6px; padding: 4px 10px; background: var(--tmx-bg-primary); color: var(--chc-primary-text); font-weight: 600; white-space: nowrap;';
 
   const dot = document.createElement('span');
   dot.style.cssText =

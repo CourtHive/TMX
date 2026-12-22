@@ -285,7 +285,7 @@ function makeTimeInput(value: string): HTMLInputElement {
   input.value = value;
   input.step = '900'; // 15 minutes — matches the engine's slotMinutes default
   input.style.cssText =
-    'font-size: 0.75rem; padding: 2px 4px; border: 1px solid var(--tmx-border-primary); border-radius: 4px; background: var(--tmx-bg-primary); color: var(--tmx-color-primary); font-variant-numeric: tabular-nums;';
+    'font-size: 0.75rem; padding: 2px 4px; border: 1px solid var(--tmx-border-primary); border-radius: 4px; background: var(--tmx-bg-primary); color: var(--chc-primary-text); font-variant-numeric: tabular-nums;';
   return input;
 }
 

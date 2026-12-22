@@ -494,10 +494,7 @@ function buildCollapsibleSection(label: string, count: number, intent: Intent, l
   header.setAttribute('aria-expanded', 'false');
   header.style.cssText =
     'display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; margin: 0; background: transparent; border: 0; border-radius: 6px; cursor: pointer; text-align: left; color: inherit; font-family: inherit;';
-  header.addEventListener(
-    'mouseenter',
-    () => (header.style.background = 'var(--sp-row-hover, rgba(148,163,184,0.10))'),
-  );
+  header.addEventListener('mouseenter', () => (header.style.background = 'var(--chc-hover-bg)'));
   header.addEventListener('mouseleave', () => (header.style.background = 'transparent'));
 
   const chevron = document.createElement('span');
@@ -538,7 +535,7 @@ function buildMatchUpRow(matchUpId: string, lookup: MatchUpLookup, detail?: stri
   const row = document.createElement('li');
   row.style.cssText =
     'padding: 6px 8px; border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; transition: background 120ms;';
-  row.addEventListener('mouseenter', () => (row.style.background = 'var(--sp-row-hover, rgba(148,163,184,0.12))'));
+  row.addEventListener('mouseenter', () => (row.style.background = 'var(--chc-hover-bg)'));
   row.addEventListener('mouseleave', () => (row.style.background = 'transparent'));
 
   const primary = document.createElement('span');

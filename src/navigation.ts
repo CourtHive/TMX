@@ -32,6 +32,7 @@ import {
   TOURNAMENT_OVERVIEW,
   VENUES_TAB,
   SETTINGS_TAB,
+  SYNC_INDICATOR,
 } from 'constants/tmxConstants';
 
 // The navbar is app chrome: its active icon follows the palette's chrome role, not the content accent.
@@ -39,6 +40,7 @@ const ACTIVE_NAV_COLOR = 'var(--tmx-chrome-active)';
 const ACTIVE_CLASS = 'mobile-nav-item--active';
 const MENU_OPEN_CLASS = 'mobile-nav-menu--open';
 const ARIA_EXPANDED = 'aria-expanded';
+const ARIA_LABEL = 'aria-label';
 const NAV_ITEM_SELECTOR = '.mobile-nav-item';
 
 const routeMap: Record<string, string> = {
@@ -265,6 +267,8 @@ export function tmxNavigation(): void {
 
   ids.forEach((id) => {
     const element = document.getElementById(id)!;
+    // the tooltip shows only while the sidebar is collapsed: the name is the same words, always present
+    element.setAttribute(ARIA_LABEL, t(i18nKeys[id]));
     (tippy as any)(element, {
       dynContent: () => !deviceConfig.get().isMobile && tippyContent(tips[id]),
       onShow: (options: any) => !!options.props.content,
@@ -301,6 +305,15 @@ export function tmxNavigation(): void {
 
   // Chat icon — show/hide based on feature flag and unread count
   setupChatIndicator();
+  labelSyncIndicator();
+}
+
+/** The refresh icon is a button with a name; its title says the same until a waiting refresh explains itself. */
+function labelSyncIndicator(): void {
+  const el = document.getElementById(SYNC_INDICATOR);
+  if (!el) return;
+  el.setAttribute(ARIA_LABEL, t('remoteMutations.loadLatest'));
+  if (!el.title) el.title = t('remoteMutations.loadLatest');
 }
 
 function addMobilePanelItem(
@@ -339,6 +352,8 @@ export function setupChatIndicator(): void {
   const chatEl = document.getElementById('chatIndicator');
   const badgeEl = document.getElementById('chatBadge');
   if (!chatEl) return;
+  chatEl.setAttribute(ARIA_LABEL, t('chat.tournamentChat'));
+  chatEl.title = t('chat.tournamentChat');
 
   // Chat is on by default but a provider may disable it via provider config.
   // It also requires an authenticated session — chat is a server interaction,

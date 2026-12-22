@@ -207,7 +207,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
       if (field?.startsWith('rating_')) {
         const el = col.getElement();
         if (field === `rating_${selectedRating}` && drawType === AD_HOC) {
-          el.style.backgroundColor = 'var(--tmx-accent-blue-transparent, rgba(50,115,220,0.15))';
+          el.style.backgroundColor = 'color-mix(in srgb, var(--tmx-accent-blue) 15%, transparent)';
         } else {
           el.style.backgroundColor = '';
         }

@@ -33,7 +33,7 @@ import type { CellLayoutChoice } from 'services/schedulePreferences/userCellLayo
 const PULSE = 'spl-cell--issue-pulse';
 const DISPLAY_INLINE_FLEX = 'display: inline-flex';
 const ALIGN_ITEMS_CENTER = 'align-items: center';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
 const BG_PRIMARY = 'background: var(--tmx-bg-primary)';
 const BORDER_RADIUS_6 = 'border-radius: 6px';
@@ -371,10 +371,10 @@ function buildCellLayoutSelect(initial: CellLayoutChoice, onChange: (choice: Cel
     'display: inline-flex; align-items: center; gap: 2px; height: 26px; border-radius: 6px; border: 1px solid var(--tmx-border-primary); overflow: hidden;';
   const label = document.createElement('span');
   label.textContent = t('gridActions.cellLayout');
-  label.style.cssText = 'font-size: 0.6875rem; padding: 0 2px 0 8px; color: var(--tmx-color-primary);';
+  label.style.cssText = 'font-size: 0.6875rem; padding: 0 2px 0 8px; color: var(--chc-primary-text);';
   const select = document.createElement('select');
   select.style.cssText =
-    'height: 100%; border: 0; background: transparent; font-size: 0.75rem; font-weight: 600; color: var(--tmx-color-primary); padding: 0 6px; cursor: pointer;';
+    'height: 100%; border: 0; background: transparent; font-size: 0.75rem; font-weight: 600; color: var(--chc-primary-text); padding: 0 6px; cursor: pointer;';
   const names: Record<CellLayoutChoice, string> = {
     auto: t('gridActions.cellLayoutAuto'),
     tiles: t('gridActions.cellLayoutTiles'),
@@ -603,7 +603,7 @@ function buildIssuesPopover(issues: ScheduleIssue[], warningBars?: WarningBarsCo
 
   if (issues.length > 30) {
     const more = document.createElement('div');
-    more.style.cssText = 'font-size: 0.6875rem; color: var(--tmx-muted); padding: 6px 0; text-align: center;';
+    more.style.cssText = 'font-size: 0.6875rem; color: var(--tmx-text-muted); padding: 6px 0; text-align: center;';
     more.textContent = `…and ${issues.length - 30} more`;
     container.appendChild(more);
   }

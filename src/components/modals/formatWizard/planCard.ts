@@ -11,7 +11,7 @@ const CARD_STYLE_BASE =
 const CARD_STYLE_SELECTED =
   'border: 2px solid var(--tmx-accent-teal, #00b8a9); border-radius: 6px; background: var(--tmx-bg-primary, #fff); padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; box-shadow: 0 0 0 1px var(--tmx-accent-teal, #00b8a9) inset;';
 const CARD_STYLE_STALE =
-  'border: 2px solid var(--tmx-error-text, #d63031); border-radius: 6px; background: var(--tmx-bg-primary, #fff); padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; opacity: 0.85;';
+  'border: 2px solid var(--tmx-status-error); border-radius: 6px; background: var(--tmx-bg-primary, #fff); padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; opacity: 0.85;';
 const TOP_ROW_STYLE = 'display: flex; align-items: center; gap: 8px;';
 const RANK_BADGE_STYLE =
   'min-width: 26px; height: 26px; border-radius: 50%; background: var(--tmx-container-primary); color: var(--chc-on-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;';
@@ -31,14 +31,21 @@ const NUMBER_LABEL_STYLE =
   'font-size: 11px; color: var(--tmx-text-secondary, #777); text-transform: uppercase; letter-spacing: 0.04em;';
 const WARNINGS_ROW_STYLE = 'display: flex; flex-wrap: wrap; gap: 6px;';
 const WARNING_CHIP_STYLE_BASE =
-  'font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 500; background: var(--tmx-warning-bg, #fff3cd); color: var(--tmx-warning-text, #856404);';
+  'font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 500; background: var(--tmx-panel-yellow-bg); color: var(--tmx-status-warning);';
 const FOOTER_ROW_STYLE =
   'display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px;';
 const SCORE_FOOTER_STYLE = 'font-size: 11px; color: var(--tmx-text-muted, #999);';
 const APPLY_BUTTON_STYLE =
   'background: var(--tmx-container-primary); color: var(--chc-on-primary); border: none; border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer;';
 const TRASH_BUTTON_STYLE =
-  'background: none; color: var(--tmx-error-text, #d63031); border: 1px solid var(--tmx-error-text, #d63031); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer;';
+  'background: none; color: var(--tmx-status-error); border: 1px solid var(--tmx-status-error); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer;';
+
+/** An icon-only remove button: the icon is hidden from assistive technology and the button carries the name. */
+function nameTrashButton(btn: HTMLButtonElement): void {
+  btn.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i>';
+  btn.title = t('common.remove');
+  btn.setAttribute('aria-label', btn.title);
+}
 
 function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
@@ -211,7 +218,7 @@ export function buildPlanCard(plan: RankedPlan, options: PlanCardOptions = {}): 
     const trashBtn = document.createElement('button');
     trashBtn.className = TRASH_BUTTON_CLASS;
     trashBtn.style.cssText = TRASH_BUTTON_STYLE;
-    trashBtn.innerHTML = '<i class="fa fa-trash"></i>';
+    nameTrashButton(trashBtn);
     trashBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       options.onRemoveStale!();
@@ -304,7 +311,7 @@ export function buildStalePlaceholderCard({
   const trashBtn = document.createElement('button');
   trashBtn.className = TRASH_BUTTON_CLASS;
   trashBtn.style.cssText = TRASH_BUTTON_STYLE;
-  trashBtn.innerHTML = '<i class="fa fa-trash"></i>';
+  nameTrashButton(trashBtn);
   trashBtn.addEventListener('click', onRemove);
   footerRow.appendChild(trashBtn);
   footerRow.appendChild(document.createElement('span'));

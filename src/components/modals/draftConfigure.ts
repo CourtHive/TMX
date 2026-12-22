@@ -184,7 +184,7 @@ export function openConfigureDraft({ drawId, eventId, callback }: ConfigureDraft
     <div style="font-size: 0.9em; overflow: hidden;">
       ${configBar}
       <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: var(--tmx-panel-blue-bg, #e8f4fd); color: var(--tmx-panel-blue-text, #1a73e8);">
+        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: var(--tmx-panel-blue-bg, #e8f4fd); color: var(--tmx-accent-blue);">
           ${availablePositions.length} available position${availablePositions.length === 1 ? '' : 's'}
         </span>
         <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: ${summary.preferencesSubmitted === summary.totalParticipants ? FILL_SUCCESS : FILL_WARNING}; color: ${summary.preferencesSubmitted === summary.totalParticipants ? ON_SUCCESS : ON_WARNING};">

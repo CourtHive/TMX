@@ -42,7 +42,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
   const statusLabel = getStatusLabel(draftState.status);
   const outstandingWarning =
     summary.preferencesOutstanding > 0
-      ? `<div style="color: var(--tmx-panel-amber-text, #946200); font-size: 12px; margin-top: 4px; padding: 4px 8px; background: var(--tmx-panel-amber-bg, #fff8e1); border-radius: 3px;">
+      ? `<div style="color: var(--tmx-status-warning); font-size: 12px; margin-top: 4px; padding: 4px 8px; background: var(--tmx-panel-yellow-bg); border-radius: 3px;">
           ${summary.preferencesOutstanding} participant${summary.preferencesOutstanding > 1 ? 's have' : ' has'} not submitted preferences and will be placed randomly.
         </div>`
       : '';

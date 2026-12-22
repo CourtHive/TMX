@@ -17,7 +17,7 @@ import { t } from 'i18n';
 
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
 const BG_PRIMARY = 'background: var(--tmx-bg-primary)';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 const CURSOR_POINTER = 'cursor: pointer';
 const DISPLAY_INLINE_FLEX = 'display: inline-flex';
 const ALIGN_CENTER = 'align-items: center';

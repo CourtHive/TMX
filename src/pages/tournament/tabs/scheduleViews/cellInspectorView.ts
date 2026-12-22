@@ -85,7 +85,7 @@ export function buildCellInspectorView(
     'font-weight: 700',
     'text-transform: uppercase',
     'letter-spacing: 0.5px',
-    'color: var(--sp-muted, var(--tmx-muted, #9ca3af))',
+    'color: var(--sp-muted, var(--tmx-text-muted))',
   ].join('; ');
   title.textContent = t('schedule.inspector.heading');
   header.appendChild(title);

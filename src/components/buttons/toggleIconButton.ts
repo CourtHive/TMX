@@ -15,7 +15,7 @@ export const TOGGLE_BG_UNPRESSED = 'transparent';
 
 const BORDER_RADIUS_6 = 'border-radius: 6px';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 
 export const TOGGLE_BTN_BASE_STYLE = [
   'font-size: 0.75rem',

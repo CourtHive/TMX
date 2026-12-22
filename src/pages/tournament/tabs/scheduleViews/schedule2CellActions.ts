@@ -1159,7 +1159,7 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
 
   if (!actionable.length) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'font-size: 0.75rem; color: var(--tmx-muted); font-style: italic;';
+    empty.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic;';
     empty.textContent = t('schedule.noActiveMatches');
     pop.appendChild(empty);
     showPopover(e.target as HTMLElement, pop);
@@ -1520,7 +1520,7 @@ function showBlockedCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
 
   if (booking.notes) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 0.625rem; color: var(--tmx-muted); font-style: italic; padding-top: 4px;';
+    note.style.cssText = 'font-size: 0.625rem; color: var(--tmx-text-muted); font-style: italic; padding-top: 4px;';
     note.textContent = `Notes: ${booking.notes}`;
     pop.appendChild(note);
   }

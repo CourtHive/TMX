@@ -283,8 +283,8 @@ function ensurePlanModeStyles(): void {
     ".tmx-schedule-locked-cell::before{content:'🔒';position:absolute;top:2px;left:3px;font-size:0.6rem;" +
     'opacity:0.9;z-index:2;}' +
     // Plan introduces a court double-booking — warn.
-    '.tmx-plan-conflict-cell{box-shadow:inset 0 0 0 2px var(--tmx-status-danger,#dc2626) !important;' +
-    'background:color-mix(in srgb, var(--tmx-status-danger,#dc2626) 10%, transparent) !important;}';
+    '.tmx-plan-conflict-cell{box-shadow:inset 0 0 0 2px var(--tmx-status-error) !important;' +
+    'background:color-mix(in srgb, var(--tmx-status-error) 10%, transparent) !important;}';
   document.head.appendChild(style);
 }
 
@@ -1716,7 +1716,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     if (!scheduled.length) {
       const hint = document.createElement('div');
       hint.style.cssText =
-        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-muted)); text-align: center; padding: 24px 8px;';
+        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-text-muted)); text-align: center; padding: 24px 8px;';
       hint.textContent = t('schedule.noScheduledMatchUps');
       scheduledCardsContainer.appendChild(hint);
       return;
@@ -1725,7 +1725,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     if (!filtered.length) {
       const hint = document.createElement('div');
       hint.style.cssText =
-        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-muted)); text-align: center; padding: 24px 8px;';
+        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-text-muted)); text-align: center; padding: 24px 8px;';
       hint.textContent = t('schedule.noScheduledMatchUpsMatch');
       const clear = document.createElement('button');
       clear.className = 'spl-filter-clear-btn';

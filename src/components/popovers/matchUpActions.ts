@@ -298,7 +298,7 @@ export function matchUpActions({
         const dot = document.createElement('span');
         dot.textContent = '\u25cf';
         dot.setAttribute(ARIA_HIDDEN, 'true');
-        dot.style.cssText = `margin-left:6px; color:${isBlocked ? 'var(--tmx-danger, #d64545)' : 'var(--tmx-warning, #d99e00)'};`;
+        dot.style.cssText = `margin-left:6px; color:${isBlocked ? 'var(--tmx-status-error)' : 'var(--tmx-status-warning)'};`;
         li.appendChild(dot);
         li.setAttribute('data-conflict', conflict.level);
       }

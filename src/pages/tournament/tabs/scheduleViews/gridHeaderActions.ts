@@ -25,7 +25,7 @@ const MIN_ROWS_CEILING = 200;
 // duplication across the print button, the Rows stepper, and the search slot.
 const BORDER_RADIUS_6 = 'border-radius: 6px';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 
 export interface GridHeaderActionsParams {
   selectedDate: string;

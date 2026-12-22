@@ -131,11 +131,11 @@ function createSection(title: string, icon: string): HTMLElement {
 const ADD_BTN_STYLE =
   'margin:8px 0; padding:4px 10px; border-radius:4px; border:1px solid var(--tmx-border-primary); background:var(--tmx-bg-primary); color:var(--tmx-text-primary); cursor:pointer; font-size:0.8rem;';
 const FORM_PANEL_STYLE =
-  'margin:8px 0; padding:10px; border-radius:6px; border:1px solid var(--tmx-accent, #4a9eff); background:var(--tmx-bg-secondary);';
+  'margin:8px 0; padding:10px; border-radius:6px; border:1px solid var(--tmx-accent-blue); background:var(--tmx-bg-secondary);';
 const FORM_BTN_STYLE =
   'padding:4px 12px; border-radius:4px; border:1px solid var(--tmx-border-primary); cursor:pointer; font-size:0.8rem;';
 const REMOVE_BTN_STYLE =
-  'border:none; background:none; color:var(--tmx-text-danger, red); cursor:pointer; font-size:0.85rem;';
+  'border:none; background:none; color:var(--tmx-status-error); cursor:pointer; font-size:0.85rem;';
 const LIST_ROW_STYLE =
   'display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid var(--tmx-border-primary);';
 
@@ -199,7 +199,7 @@ function buildInlineForm(
     const requiredFields = fields.filter((f) => f.required);
     for (const f of requiredFields) {
       if (!inputs[f.key].value.trim()) {
-        inputs[f.key].style.borderColor = 'var(--tmx-text-danger, red)';
+        inputs[f.key].style.borderColor = 'var(--tmx-status-error)';
         inputs[f.key].focus();
         return;
       }

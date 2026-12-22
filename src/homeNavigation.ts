@@ -16,6 +16,7 @@ import { t } from 'i18n';
 
 import { BOTTOM, TMX_TOURNAMENTS, TEMPLATES, POLICIES, PROVIDER, SCHEDULE, SETTINGS } from 'constants/tmxConstants';
 
+const ARIA_LABEL = 'aria-label';
 // The navbar is app chrome: its active icon follows the palette's chrome role, not the content accent.
 const ACTIVE_NAV_COLOR = 'var(--tmx-chrome-active)';
 const ACTIVE_CLASS = 'mobile-nav-item--active';
@@ -108,6 +109,7 @@ function setupRankingsNav(): void {
     if (activeProviderAbbr()?.toUpperCase() !== abbreviation.toUpperCase()) return;
 
     icon.style.display = '';
+    icon.setAttribute(ARIA_LABEL, t('rnk'));
     icon.onclick = () => openRankings(abbreviation);
 
     if ((icon as any)._tippy) (icon as any)._tippy.destroy();
@@ -136,6 +138,7 @@ function setupRankingsNav(): void {
 // empty season indistinguishable from a feature that is not there.
 const SCHEDULE_ICON = 'h-schedule';
 const SCHEDULE_MOBILE_ITEM = 'mobile-nav-schedule';
+const SCHEDULE_LABEL_KEY = 'pages.participation.navLabel';
 
 function activeProviderId(): string | undefined {
   return resolveActiveProvider(getLoginState(), context.provider)?.organisationId;
@@ -156,7 +159,7 @@ function addScheduleMobileItem(providerId: string): void {
   const item = document.createElement('button');
   item.id = SCHEDULE_MOBILE_ITEM;
   item.className = MOBILE_ITEM_CLASS;
-  item.textContent = t('pages.participation.navLabel');
+  item.textContent = t(SCHEDULE_LABEL_KEY);
   item.onclick = () => {
     menu.classList.remove(MENU_OPEN_CLASS);
     document.getElementById(MOBILE_TOGGLE_ID)?.setAttribute(ARIA_EXPANDED, 'false');
@@ -180,11 +183,12 @@ function setupScheduleNav(currentRoute?: string): void {
 
   icon.style.display = '';
   icon.style.color = currentRoute === SCHEDULE ? ACTIVE_NAV_COLOR : '';
+  icon.setAttribute(ARIA_LABEL, t(SCHEDULE_LABEL_KEY));
   icon.onclick = () => openProviderSchedule(providerId);
 
   if ((icon as any)._tippy) (icon as any)._tippy.destroy();
   (tippy as any)(icon, {
-    dynContent: () => !deviceConfig.get().isMobile && sidebarTip(t('pages.participation.navLabel')),
+    dynContent: () => !deviceConfig.get().isMobile && sidebarTip(t(SCHEDULE_LABEL_KEY)),
     onShow: (options: any) => !!options.props.content,
     plugins: [enhancedContentFunction],
     placement: BOTTOM,
@@ -236,6 +240,7 @@ function setupConsoleNav(): void {
   }
 
   icon.style.display = '';
+  icon.setAttribute(ARIA_LABEL, t('cns'));
   icon.onclick = () => openConsole();
 
   if ((icon as any)._tippy) (icon as any)._tippy.destroy();
@@ -314,6 +319,8 @@ export function homeNavigation(currentRoute?: string): void {
   ids.forEach((id) => {
     const element = document.getElementById(id);
     if (!element) return;
+    // the tooltip shows only while the sidebar is collapsed: the name is the same words, always present
+    element.setAttribute(ARIA_LABEL, t(homeI18nKeys[id]));
 
     // Destroy existing tippy instance to avoid duplicates
     if ((element as any)._tippy) (element as any)._tippy.destroy();

@@ -20,6 +20,7 @@ html {
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, 'Helvetica Neue', Helvetica, Arial,
     sans-serif;
   --tmx-font-size: 16px;
+  --tmx-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Backgrounds */
   --tmx-canvas: var(--chc-canvas);
@@ -76,6 +77,14 @@ html {
   --tmx-fill-error: #b91c1c;
   --tmx-fill-caution: #f59e0b;
   --tmx-fill-caution-ink: #1c1917;
+
+  /* Day-of-play bucket fills (matchUps Today bar and status chips, statusColors.ts). Same hex in every palette, like
+   * the severity fills: the "To be played" chip carries white ink on the teal (5.47:1, journey 219), so the teal must
+   * stay dark where the palette's accent teal turns light.
+   *   teal   — white ink 5.47:1 — AA
+   *   violet — white ink 5.70:1 — AA */
+  --tmx-fill-teal: #0f766e;
+  --tmx-fill-violet: #7c3aed;
 
   /* Status — text-safe on the page in every palette */
   --tmx-status-success: var(--chc-status-success);

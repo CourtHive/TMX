@@ -83,7 +83,7 @@ export async function openApplyGridModal(params: ApplyGridModalParams): Promise<
       'border-radius: 4px',
       'border: 1px solid var(--tmx-border-primary)',
       'background: var(--tmx-bg-primary)',
-      'color: var(--tmx-color-primary)',
+      'color: var(--chc-primary-text)',
       'cursor: pointer',
     ].join('; ');
 
