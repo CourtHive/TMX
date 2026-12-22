@@ -209,7 +209,7 @@
 
 .tmx-transit__pill text {
   fill: var(--tmx-text-primary);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -254,7 +254,7 @@
 
 .tmx-transit__node-initials {
   fill: var(--tmx-text-primary);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   pointer-events: none;
@@ -262,7 +262,7 @@
 
 .tmx-transit__node-label {
   fill: var(--tmx-text-secondary);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   paint-order: stroke;
   stroke: var(--tmx-bg-secondary);
   stroke-width: 4px;

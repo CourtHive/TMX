@@ -258,7 +258,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
     (getMatchUpFormatModal as any)({
       existingMatchUpFormat: matchUpFormat,
       config: { labels: getMatchFormatLabels() },
-      modalConfig: { style: { fontSize: '12px', border: '3px solid var(--tmx-border-focus)' } },
+      modalConfig: { style: { fontSize: '0.75rem', border: '3px solid var(--tmx-border-focus)' } },
       callback: (format: string) => {
         if (format) {
           matchUpFormat = format;

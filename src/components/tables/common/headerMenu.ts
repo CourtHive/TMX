@@ -37,7 +37,7 @@ export const headerMenu = (displayTitles) => (_, column) => {
       icon.classList.add(visible ? ICON_ON : ICON_OFF);
       icon.style.color = visible ? 'var(--tmx-accent-blue)' : 'var(--tmx-text-muted)';
       icon.style.marginRight = '8px';
-      icon.style.fontSize = '14px';
+      icon.style.fontSize = '0.875rem';
       icon.style.width = '20px';
       icon.style.textAlign = 'center';
 

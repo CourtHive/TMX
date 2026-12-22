@@ -33,7 +33,7 @@ const RIGHT_PANE_STYLE =
   'flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; background: var(--tmx-bg-secondary);';
 const PLAN_LIST_SECTION_STYLE = 'padding: 16px; flex: 1;';
 const HEADER_STYLE =
-  'font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tmx-text-secondary); margin-bottom: 8px;';
+  'font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tmx-text-secondary); margin-bottom: 8px;';
 const CONSIDERATION_SECTION_STYLE =
   'padding: 16px; border-bottom: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-primary);';
 const CONSIDERATION_LANE_STYLE =
@@ -42,9 +42,9 @@ const BAND_GROUP_STYLE = 'display: flex; flex-direction: column; gap: 8px;';
 const BAND_HEADER_ROW_STYLE =
   'display: flex; align-items: baseline; gap: 8px; padding-top: 8px; padding-bottom: 4px; border-top: 1px solid var(--tmx-border-secondary);';
 const BAND_HEADER_ROW_FIRST_STYLE = 'display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px;';
-const BAND_HEADING_STYLE = 'font-size: 13px; font-weight: 600; color: var(--tmx-text-primary);';
+const BAND_HEADING_STYLE = 'font-size: 0.8125rem; font-weight: 600; color: var(--tmx-text-primary);';
 const BAND_TARGET_TAG_STYLE =
-  'font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--tmx-container-primary); color: var(--chc-on-primary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;';
+  'font-size: 0.625rem; padding: 1px 6px; border-radius: 999px; background: var(--tmx-container-primary); color: var(--chc-on-primary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;';
 // Responsive 2-column grid; reflows to a single column when the
 // pane is narrower than ~720 px.
 const BAND_GRID_STYLE = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px;';

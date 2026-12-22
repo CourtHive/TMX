@@ -724,7 +724,7 @@ export function participantProfileModal({ participantId, participantIds, readOnl
     const prevBtn = document.createElement('button');
     prevBtn.textContent = t('modals.participantProfile.previous');
     prevBtn.style.cssText =
-      'padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
+      'padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
     if (currentIndex <= 0) {
       prevBtn.disabled = true;
       prevBtn.style.opacity = '0.3';
@@ -732,13 +732,13 @@ export function participantProfileModal({ participantId, participantIds, readOnl
     }
 
     const counter = document.createElement('span');
-    counter.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted);';
+    counter.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted);';
     counter.textContent = `${currentIndex + 1} of ${participantIds.length}`;
 
     const nextBtn = document.createElement('button');
     nextBtn.textContent = t('modals.participantProfile.next');
     nextBtn.style.cssText =
-      'padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
+      'padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
     if (currentIndex >= participantIds.length - 1) {
       nextBtn.disabled = true;
       nextBtn.style.opacity = '0.3';

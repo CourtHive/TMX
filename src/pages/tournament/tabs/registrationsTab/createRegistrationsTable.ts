@@ -34,14 +34,14 @@ const NEUTRAL_PILL: [string, string] = ['var(--chc-pill-bg-dark)', 'var(--chc-pi
 function statusPillFormatter(cell: any): string {
   const status = String(cell.getValue() ?? '');
   const [bg, ink] = STATUS_PILL_COLORS[status] ?? NEUTRAL_PILL;
-  return `<span style="background:${bg};color:${ink};padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">${escapeHtml(status)}</span>`;
+  return `<span style="background:${bg};color:${ink};padding:2px 8px;border-radius:9999px;font-size:0.6875rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">${escapeHtml(status)}</span>`;
 }
 
 function actionsFormatter(cell: any): string {
   const data = cell.getData() as RegistrationEntry;
   const isTerminal = data.status === 'rejected' || data.status === 'withdrawn';
   if (isTerminal) {
-    return `<span style="color:var(--tmx-text-secondary);font-size:12px">no actions</span>`;
+    return `<span style="color:var(--tmx-text-secondary);font-size:0.75rem">no actions</span>`;
   }
   return `
     <button type="button" data-action="accept" style="margin-right:4px">Accept</button>

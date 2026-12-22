@@ -71,7 +71,7 @@ export async function renderSwissChart({
 
     const header = document.createElement('div');
     header.style.cssText =
-      'font-weight: 700; font-size: 13px; padding: 4px 8px; margin-bottom: 6px; ' +
+      'font-weight: 700; font-size: 0.8125rem; padding: 4px 8px; margin-bottom: 6px; ' +
       'border-bottom: 2px solid var(--sp-border); color: var(--sp-text);';
     header.textContent = round.roundNumber === 0 ? 'Start' : 'Round ' + round.roundNumber;
     col.appendChild(header);
@@ -89,7 +89,7 @@ export async function renderSwissChart({
 
       const label = document.createElement('div');
       label.style.cssText =
-        'display: inline-block; font-size: 10px; font-weight: 700; color: #fff; background: ' +
+        'display: inline-block; font-size: 0.625rem; font-weight: 700; color: #fff; background: ' +
         color.border +
         '; border-radius: 3px; padding: 1px 6px; margin-bottom: 3px; letter-spacing: 0.5px;';
       label.textContent = formatGroupLabel(node);

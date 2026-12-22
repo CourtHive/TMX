@@ -86,7 +86,7 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
     // butt against the modal frame (the step block has its own background +
     // padding so it looks OK without; Final Order is plain text).
     container.style.cssText =
-      'font-size: 13px; line-height: 1.6; max-height: 60vh; overflow-y: auto; padding: 0.5em 0.75em;';
+      'font-size: 0.8125rem; line-height: 1.6; max-height: 60vh; overflow-y: auto; padding: 0.5em 0.75em;';
 
     if (!report?.length && !order?.length) {
       const note = document.createElement('div');
@@ -152,7 +152,7 @@ function renderReportStep(step: any, index: number, getName: (pid: string) => st
   if (step.excludedDirectives?.length) {
     const attrs = step.excludedDirectives.map((d: any) => getAttributeLabel(d.attribute)).join(', ');
     const note = document.createElement('div');
-    note.style.cssText = 'color: var(--tmx-text-muted); font-size: 12px;';
+    note.style.cssText = 'color: var(--tmx-text-muted); font-size: 0.75rem;';
     note.textContent = `Skipped: ${attrs} (participant limit exceeded)`;
     wrapper.appendChild(note);
     return wrapper;
@@ -180,13 +180,13 @@ function renderReportStep(step: any, index: number, getName: (pid: string) => st
   // Annotations
   if (step.idsFilter) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
+    note.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
     note.textContent = t('modals.tallyReport.idsFilterNote');
     wrapper.appendChild(note);
   }
   if (step.reversed) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
+    note.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
     note.textContent = t('modals.tallyReport.reversedNote');
     wrapper.appendChild(note);
   }
