@@ -2029,3 +2029,29 @@ img {
   opacity: 0.7;
   border-color: var(--sp-chip-bg);
 }
+
+/* An icon-only button inside content (not the navbar): no UA chrome, secondary ink, a visible focus ring. */
+.tmx-icon-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 1em;
+  color: var(--tmx-text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.tmx-icon-button:hover {
+  color: var(--tmx-text-primary);
+}
+.tmx-icon-button:focus-visible {
+  outline: 2px solid var(--tmx-border-focus);
+  outline-offset: 1px;
+}
+
+/* Scores and times use tabular digits, so a column of them lines up (design standards, section 6). */
+.tmx-score {
+  font-variant-numeric: tabular-nums;
+}

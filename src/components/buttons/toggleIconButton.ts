@@ -5,6 +5,7 @@
  * `scheduleViews/gridHeaderActions.ts`; lifted out so other call sites can
  * reuse it without duplicating the styling tokens.
  */
+import { nameIconButton } from './nameIconButton';
 
 const ARIA_PRESSED = 'aria-pressed';
 
@@ -91,5 +92,5 @@ export function applyToggleState(btn: HTMLButtonElement, pressed: boolean, title
   btn.setAttribute(ARIA_PRESSED, pressed ? 'true' : 'false');
   btn.style.background = pressed ? TOGGLE_BG_PRESSED : TOGGLE_BG_UNPRESSED;
   btn.style.opacity = pressed ? '1' : '0.45';
-  btn.title = pressed ? titleOn : titleOff;
+  nameIconButton(btn, pressed ? titleOn : titleOff);
 }
