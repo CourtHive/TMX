@@ -41,7 +41,7 @@ function wrapScoreGroup(elements: HTMLElement[], style: { bg: string; border: st
 
   const header = document.createElement('div');
   header.style.cssText =
-    'display: inline-block; font-size: 10px; font-weight: 700; color: #fff; background: ' +
+    'display: inline-block; font-size: 0.625rem; font-weight: 700; color: #fff; background: ' +
     style.border +
     '; border-radius: 3px; padding: 1px 6px; margin: 0 0 2px 6px; letter-spacing: 0.5px;';
   header.textContent = label;

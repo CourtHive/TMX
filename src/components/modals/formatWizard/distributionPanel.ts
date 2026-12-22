@@ -12,8 +12,8 @@ export interface DistributionPanelHandle {
 
 const PANEL_STYLE = 'padding: 16px; border-bottom: 1px solid var(--tmx-border-secondary);';
 const HEADER_STYLE =
-  'font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tmx-text-secondary); margin-bottom: 8px;';
-const SUMMARY_STYLE = 'font-size: 12px; color: var(--tmx-text-secondary); margin-top: 4px;';
+  'font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tmx-text-secondary); margin-bottom: 8px;';
+const SUMMARY_STYLE = 'font-size: 0.75rem; color: var(--tmx-text-secondary); margin-top: 4px;';
 // Width fills the available right-pane real estate up to 1000 px;
 // past that the chart stops growing so labels stay readable on
 // ultra-wide panes.

@@ -19,7 +19,7 @@ html {
   --tmx-font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, 'Helvetica Neue', Helvetica, Arial,
     sans-serif;
-  --tmx-font-size: 16px;
+  --tmx-font-size: 1rem;
   --tmx-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Backgrounds */

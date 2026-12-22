@@ -75,7 +75,7 @@ function renderBody({ courtId, date, bookingId, refresh }: OpenArgs & { refresh:
 
 function buildHeader(resolution: BookingResolution): HTMLElement {
   const header = document.createElement('div');
-  header.style.cssText = 'font-size: 13px; color: var(--sp-muted);';
+  header.style.cssText = 'font-size: 0.8125rem; color: var(--sp-muted);';
   header.textContent = formatBookingHeader(resolution);
   return header;
 }
@@ -97,7 +97,7 @@ function buildRegistrationsList({
   wrap.style.cssText = 'display: flex; flex-direction: column; gap: 6px;';
 
   const heading = document.createElement('div');
-  heading.style.cssText = 'font-weight: 600; font-size: 13px;';
+  heading.style.cssText = 'font-weight: 600; font-size: 0.8125rem;';
   heading.textContent = t('modals.practiceRegistrations.currentRegistrations');
   wrap.appendChild(heading);
 
@@ -106,7 +106,7 @@ function buildRegistrationsList({
 
   if (!active.length) {
     const emptyEl = document.createElement('div');
-    emptyEl.style.cssText = 'font-size: 12px; color: var(--sp-muted); font-style: italic;';
+    emptyEl.style.cssText = 'font-size: 0.75rem; color: var(--sp-muted); font-style: italic;';
     emptyEl.textContent = t('modals.practiceRegistrations.noneYet');
     wrap.appendChild(emptyEl);
     return wrap;
@@ -148,7 +148,7 @@ function buildRegistrationRow({
     'display: flex; align-items: center; gap: 12px; padding: 6px 8px; background: var(--sp-card-bg); border-radius: 4px;';
 
   const label = document.createElement('div');
-  label.style.cssText = 'flex: 1; font-size: 13px;';
+  label.style.cssText = 'flex: 1; font-size: 0.8125rem;';
   label.textContent = formatRegistrationLabel(registration, nameById);
   row.appendChild(label);
 
@@ -194,7 +194,7 @@ function buildAddForm({
     'display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sp-line); padding-top: 12px;';
 
   const heading = document.createElement('div');
-  heading.style.cssText = 'font-weight: 600; font-size: 13px;';
+  heading.style.cssText = 'font-weight: 600; font-size: 0.8125rem;';
   heading.textContent = t('modals.practiceRegistrations.addRegistrant');
   wrap.appendChild(heading);
 
@@ -284,7 +284,7 @@ function buildTimeField({
   field.style.cssText = 'display: flex; flex-direction: column; gap: 4px; flex: 1;';
 
   const lbl = document.createElement('label');
-  lbl.style.cssText = 'font-size: 12px; color: var(--sp-muted);';
+  lbl.style.cssText = 'font-size: 0.75rem; color: var(--sp-muted);';
   lbl.textContent = label;
   field.appendChild(lbl);
 

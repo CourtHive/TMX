@@ -371,14 +371,14 @@ function createFormatWizardLauncher(tournamentId: string): HTMLElement {
 
   const icon = document.createElement('i');
   icon.className = 'fa fa-magic';
-  icon.style.cssText = 'color: var(--tmx-accent-teal); font-size: 20px;';
+  icon.style.cssText = 'color: var(--tmx-accent-teal); font-size: 1.25rem;';
   panel.appendChild(icon);
 
   const text = document.createElement('div');
   text.style.cssText = 'flex: 1;';
   text.innerHTML = `
-    <div style="font-weight: 600; font-size: 14px; color: var(--tmx-text-primary);">${t('formatWizard.title')}</div>
-    <div style="font-size: 12px; color: var(--tmx-text-secondary);">${t('formatWizard.launcherSubtitle')}</div>
+    <div style="font-weight: 600; font-size: 0.875rem; color: var(--tmx-text-primary);">${t('formatWizard.title')}</div>
+    <div style="font-size: 0.75rem; color: var(--tmx-text-secondary);">${t('formatWizard.launcherSubtitle')}</div>
   `;
   panel.appendChild(text);
 
@@ -386,7 +386,7 @@ function createFormatWizardLauncher(tournamentId: string): HTMLElement {
   button.id = FORMAT_WIZARD_LAUNCHER;
   button.type = 'button';
   button.style.cssText =
-    'background: var(--tmx-container-primary); color: var(--chc-on-primary); border: none; border-radius: 4px; padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer;';
+    'background: var(--tmx-container-primary); color: var(--chc-on-primary); border: none; border-radius: 4px; padding: 8px 16px; font-size: 0.8125rem; font-weight: 500; cursor: pointer;';
   button.textContent = t('formatWizard.launch');
   button.addEventListener('click', () => {
     context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/format-wizard`);

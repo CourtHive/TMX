@@ -15,8 +15,8 @@ import { NONE } from 'constants/tmxConstants';
 import { t } from 'i18n';
 
 const TH_STYLE =
-  'text-align: left; padding: 4px 8px; font-size: 12px; color: var(--tmx-text-secondary); border-bottom: 2px solid var(--tmx-border-secondary);';
-const TD_STYLE = 'padding: 4px 8px; font-size: 13px; border-bottom: 1px solid var(--tmx-border-secondary);';
+  'text-align: left; padding: 4px 8px; font-size: 0.75rem; color: var(--tmx-text-secondary); border-bottom: 2px solid var(--tmx-border-secondary);';
+const TD_STYLE = 'padding: 4px 8px; font-size: 0.8125rem; border-bottom: 1px solid var(--tmx-border-secondary);';
 interface ResolveDraftParams {
   drawId: string;
   eventId: string;
@@ -42,7 +42,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
   const statusLabel = getStatusLabel(draftState.status);
   const outstandingWarning =
     summary.preferencesOutstanding > 0
-      ? `<div style="color: var(--tmx-status-warning); font-size: 12px; margin-top: 4px; padding: 4px 8px; background: var(--tmx-panel-yellow-bg); border-radius: 3px;">
+      ? `<div style="color: var(--tmx-status-warning); font-size: 0.75rem; margin-top: 4px; padding: 4px 8px; background: var(--tmx-panel-yellow-bg); border-radius: 3px;">
           ${summary.preferencesOutstanding} participant${summary.preferencesOutstanding > 1 ? 's have' : ' has'} not submitted preferences and will be placed randomly.
         </div>`
       : '';
@@ -57,7 +57,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
       </div>
       ${outstandingWarning}
       <div id="draft-preview-area" style="margin-top: 12px;">
-        <div style="color: var(--tmx-text-muted); font-size: 13px; font-style: italic; padding: 16px; text-align: center;">
+        <div style="color: var(--tmx-text-muted); font-size: 0.8125rem; font-style: italic; padding: 16px; text-align: center;">
           Click Preview to see proposed placements before resolving.
         </div>
       </div>
@@ -94,8 +94,8 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
 
       html += `<div style="margin-bottom: 8px;">`;
       html += `<div style="display: flex; align-items: center; gap: 8px; padding: 4px 0; margin-bottom: 2px;">`;
-      html += `<strong style="font-size: 13px;">Tier ${tierIdx + 1}</strong>`;
-      html += `<span style="font-size: 11px; color: var(--tmx-text-secondary);">${gotFirst} 1st choice · ${gotPref} got preference · ${random} random</span>`;
+      html += `<strong style="font-size: 0.8125rem;">Tier ${tierIdx + 1}</strong>`;
+      html += `<span style="font-size: 0.6875rem; color: var(--tmx-text-secondary);">${gotFirst} 1st choice · ${gotPref} got preference · ${random} random</span>`;
       html += `</div>`;
 
       html += `<table style="width: 100%; border-collapse: collapse;">`;
@@ -114,7 +114,7 @@ export function openResolveDraft({ drawId, eventId }: ResolveDraftParams): void 
         html += `<td style="${TD_STYLE}">${escapeHtml(name)}</td>`;
         html += `<td style="${TD_STYLE} font-weight: 600;">${pos}</td>`;
         html += `<td style="${TD_STYLE}"><span style="color: ${matchColor}; font-weight: 500;">${matchLabel}</span></td>`;
-        html += `<td style="${TD_STYLE} font-size: 12px; color: var(--tmx-text-secondary);">${prefsDisplay}</td>`;
+        html += `<td style="${TD_STYLE} font-size: 0.75rem; color: var(--tmx-text-secondary);">${prefsDisplay}</td>`;
         html += `</tr>`;
       }
 

@@ -40,7 +40,7 @@ import { ADD_TOURNAMENT_TIMEITEM, SET_TOURNAMENT_NOTES } from 'constants/mutatio
 import { FORMAT_WIZARD_ACTION_BUTTON, TOURNAMENT } from 'constants/tmxConstants';
 
 const ICON_BTN_STYLE =
-  'background:var(--tmx-bg-primary); border:1px solid var(--tmx-border-primary); border-radius:4px; padding:4px 8px; cursor:pointer; font-size:14px; color:var(--tmx-text-primary);';
+  'background:var(--tmx-bg-primary); border:1px solid var(--tmx-border-primary); border-radius:4px; padding:4px 8px; cursor:pointer; font-size:0.875rem; color:var(--tmx-text-primary);';
 
 export function createImagePanel(imageUrl?: string, courtSvgSport?: string): HTMLElement {
   const panel = document.createElement('div');
@@ -67,7 +67,7 @@ export function createImagePanel(imageUrl?: string, courtSvgSport?: string): HTM
   } else {
     const placeholder = document.createElement('div');
     placeholder.style.cssText = 'text-align:center; color:var(--tmx-text-muted); padding:24px; font-size:0.95rem;';
-    placeholder.innerHTML = `<i class="fa fa-camera" style="font-size:48px; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentImage')}`;
+    placeholder.innerHTML = `<i class="fa fa-camera" style="font-size:3rem; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentImage')}`;
     panel.appendChild(placeholder);
   }
 
@@ -96,7 +96,7 @@ export function createNotesPanel(notes?: string): HTMLElement {
     const placeholder = document.createElement('div');
     placeholder.style.cssText =
       'display:flex; align-items:center; justify-content:center; height:100%; min-height:160px; color:var(--tmx-text-muted); text-align:center; font-size:0.95rem;';
-    placeholder.innerHTML = `<div><i class="fa fa-file-alt" style="font-size:48px; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentInfo')}</div>`;
+    placeholder.innerHTML = `<div><i class="fa fa-file-alt" style="font-size:3rem; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentInfo')}</div>`;
     notesView.appendChild(placeholder);
   }
   panel.appendChild(notesView);

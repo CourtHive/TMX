@@ -258,7 +258,7 @@ export function matchUpActions({
     const closeBtn = document.createElement('span');
     closeBtn.textContent = '\u00d7';
     closeBtn.style.cssText =
-      'position:absolute; top:2px; right:6px; cursor:pointer; font-size:16px; line-height:1; color:var(--chc-text-secondary); z-index:1;';
+      'position:absolute; top:2px; right:6px; cursor:pointer; font-size:1rem; line-height:1; color:var(--chc-text-secondary); z-index:1;';
     closeBtn.onclick = (e) => {
       e.stopPropagation();
       destroyOfficialTip();

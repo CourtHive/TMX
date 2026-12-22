@@ -70,7 +70,7 @@ export function luckyLoserSelection({ roundNumber, structureId, callback, drawId
           (w: any) =>
             `<div style="${ROW_STYLE} color: var(--tmx-text-primary);">
               <span style="flex: 1;">${escapeHtml(w.participantName || 'Unknown')}</span>
-              <span style="color: var(--tmx-text-secondary); font-size: 13px; white-space: nowrap;">${escapeHtml(w.scoreString)}</span>
+              <span style="color: var(--tmx-text-secondary); font-size: 0.8125rem; white-space: nowrap;">${escapeHtml(w.scoreString)}</span>
             </div>`,
         )
         .join('')
@@ -90,8 +90,8 @@ export function luckyLoserSelection({ roundNumber, structureId, callback, drawId
           return `<div class="lucky-loser-row" data-index="${i}"
             style="${ROW_STYLE} cursor: ${canAdvance ? 'pointer' : 'default'}; border-radius: 3px; transition: background-color 0.15s;">
             <span style="flex: 1; color: var(--tmx-text-primary);">${escapeHtml(l.participantName || 'Unknown')}</span>
-            <span style="color: var(--tmx-text-secondary); font-size: 13px; white-space: nowrap;">${escapeHtml(l.scoreString)}</span>
-            <span style="color: var(--tmx-status-info); font-size: 12px; font-weight: 600; font-family: monospace; white-space: nowrap; min-width: 120px; text-align: right;">${ratios}</span>
+            <span style="color: var(--tmx-text-secondary); font-size: 0.8125rem; white-space: nowrap;">${escapeHtml(l.scoreString)}</span>
+            <span style="color: var(--tmx-status-info); font-size: 0.75rem; font-weight: 600; font-family: monospace; white-space: nowrap; min-width: 120px; text-align: right;">${ratios}</span>
           </div>`;
         })
         .join('')
@@ -110,7 +110,7 @@ export function luckyLoserSelection({ roundNumber, structureId, callback, drawId
 
   const counterId = 'lucky-loser-counter';
   const counterHtml = canAdvance
-    ? `<div id="${counterId}" style="color: var(--tmx-text-secondary); font-size: 12px; margin-top: 4px;">
+    ? `<div id="${counterId}" style="color: var(--tmx-text-secondary); font-size: 0.75rem; margin-top: 4px;">
          Selected: <strong>0</strong> / ${requiredCount}
        </div>`
     : '';
@@ -118,9 +118,9 @@ export function luckyLoserSelection({ roundNumber, structureId, callback, drawId
   const winnersMaxHeight = Math.min(winners.length, 5) * 34 + 4;
 
   const content = `
-    <div style="color: var(--tmx-text-secondary); font-size: 13px; margin-bottom: 12px;">
+    <div style="color: var(--tmx-text-secondary); font-size: 0.8125rem; margin-bottom: 12px;">
       ${statusText}
-      <div id="lucky-loser-consolidation-info" style="color: var(--tmx-panel-green-border); font-size: 12px; margin-top: 6px; font-style: italic;"></div>
+      <div id="lucky-loser-consolidation-info" style="color: var(--tmx-panel-green-border); font-size: 0.75rem; margin-top: 6px; font-style: italic;"></div>
     </div>
     <div style="margin-bottom: 12px;">
       <div style="font-weight: 600; color: var(--tmx-text-secondary); margin-bottom: 4px;">Advancing Winners (${winners.length})</div>
