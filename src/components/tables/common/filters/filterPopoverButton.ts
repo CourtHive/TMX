@@ -211,6 +211,8 @@ export function filterPopoverButton(
   const item = {
     id: buttonId,
     class: 'tmx-filter-button',
+    // the label is an icon and a status dot, with no tooltip to take a name from
+    ariaLabel: t('phrases.filters'),
     location: LEFT,
     label: `<span style="position:relative;display:inline-flex;align-items:center"><i class="fa-solid fa-filter"></i><span class="filter-badge" style="display:${anyActiveOnInit ? '' : 'none'};position:absolute;top:-4px;right:-6px;width:8px;height:8px;background:var(--tmx-status-warning);border-radius:50%;"></span></span>`,
     intent: 'is-light',

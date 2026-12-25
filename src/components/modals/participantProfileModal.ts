@@ -44,7 +44,7 @@ function getPointsColumns(onEventClick: (eventId: string) => void): any[] {
         if (rowData.eventId) {
           const link = document.createElement('span');
           link.textContent = val || '';
-          link.style.cssText = 'cursor: pointer; text-decoration: underline; color: var(--tmx-accent-blue, #3273dc);';
+          link.style.cssText = 'cursor: pointer; text-decoration: underline; color: var(--tmx-accent-blue);';
           link.onclick = (e) => {
             e.stopPropagation();
             onEventClick(rowData.eventId);
@@ -151,7 +151,7 @@ function buildInfoHeader(participant: any): HTMLElement {
 
   if (participant.participantOtherName) {
     const nicknameEl = document.createElement('span');
-    nicknameEl.style.cssText = 'font-size: 0.95em; font-style: italic; color: var(--tmx-text-secondary, #666);';
+    nicknameEl.style.cssText = 'font-size: 0.95em; font-style: italic; color: var(--tmx-text-secondary);';
     nicknameEl.textContent = `"${participant.participantOtherName}"`;
     nameBlock.appendChild(nicknameEl);
   }
@@ -162,7 +162,7 @@ function buildInfoHeader(participant: any): HTMLElement {
   const countryName = person.countryName;
   if (countryName) {
     const countryEl = document.createElement('span');
-    countryEl.style.cssText = 'color: var(--tmx-text-secondary, #666); font-size: 0.9em;';
+    countryEl.style.cssText = 'color: var(--tmx-text-secondary); font-size: 0.9em;';
     countryEl.textContent = countryName;
     header.appendChild(countryEl);
   }
@@ -172,7 +172,7 @@ function buildInfoHeader(participant: any): HTMLElement {
   const cityState = address?.city && address?.state ? `${address.city}, ${address.state}` : address?.city || '';
   if (cityState) {
     const locationEl = document.createElement('span');
-    locationEl.style.cssText = 'color: var(--tmx-text-secondary, #666); font-size: 0.9em;';
+    locationEl.style.cssText = 'color: var(--tmx-text-secondary); font-size: 0.9em;';
     locationEl.innerHTML = '<i class="fas fa-map-marker-alt" style="margin-right: 0.3em;"></i>';
     locationEl.append(cityState);
     header.appendChild(locationEl);
@@ -190,7 +190,7 @@ function buildRatingsSection(participant: any): HTMLElement | undefined {
   section.style.cssText = 'display: flex; gap: 0.75em; flex-wrap: wrap; margin-bottom: 1em;';
 
   for (const item of rankings) {
-    const chip = createChip(`#${item.scaleValue}`, item.scaleName, 'var(--tmx-accent-blue, #3273dc)');
+    const chip = createChip(`#${item.scaleValue}`, item.scaleName, 'var(--tmx-accent-blue)');
     section.appendChild(chip);
   }
 
@@ -202,7 +202,7 @@ function buildRatingsSection(participant: any): HTMLElement | undefined {
       displayValue = displayValue[accessor] ?? Object.values(displayValue)[0];
     }
     if (displayValue == null) continue;
-    const chip = createChip(String(displayValue), item.scaleName.toUpperCase(), 'var(--tmx-accent-green, #48c774)');
+    const chip = createChip(String(displayValue), item.scaleName.toUpperCase(), 'var(--tmx-accent-green)');
     section.appendChild(chip);
   }
 
@@ -237,7 +237,7 @@ function buildTeamAffiliationSection(
   // Team affiliation accent: orange. Sits distinct from ratings (green),
   // rankings (blue), and events (purple) so the four chip families are
   // glance-distinguishable.
-  const teamAccent = 'var(--tmx-accent-orange, #ff9f00)';
+  const teamAccent = 'var(--tmx-accent-orange)';
 
   if (teamName) {
     section.appendChild(
@@ -268,7 +268,7 @@ function buildEventChips(participant: any, allEvents: any[]): HTMLElement | unde
     const eventName = evt?.eventName || entry.eventId;
     const statusAbbrev = (entryStatusMapping as any)[entry.entryStatus] || entry.entryStatus || '';
     const label = statusAbbrev ? `${eventName} (${statusAbbrev})` : eventName;
-    const chip = createChip(label, undefined, 'var(--tmx-accent-purple, #b86bff)');
+    const chip = createChip(label, undefined, 'var(--tmx-accent-purple)');
     section.appendChild(chip);
   }
 
@@ -278,14 +278,14 @@ function buildEventChips(participant: any, allEvents: any[]): HTMLElement | unde
 function createChip(text: string, subtitle?: string, color?: string): HTMLElement {
   // Accents are theme vars (`var(--tmx-accent-*)`), so the tint is mixed rather than built by
   // appending a hex alpha, which is invalid CSS on a var() and left every chip untinted.
-  const tint = color || 'var(--tmx-text-secondary, #666)';
+  const tint = color || 'var(--tmx-text-secondary)';
   const chip = document.createElement('span');
   chip.style.cssText = `
     display: inline-flex; align-items: center; gap: 0.3em;
     padding: 0.25em 0.6em; border-radius: 4px; font-size: 0.85em;
     background: color-mix(in srgb, ${tint} 13%, transparent);
     border: 1px solid color-mix(in srgb, ${tint} 27%, transparent);
-    color: var(--tmx-text-primary, #333);
+    color: var(--tmx-text-primary);
   `;
   if (subtitle) {
     const sub = document.createElement('span');
@@ -312,7 +312,7 @@ function buildSectionLabel(text: string): HTMLElement {
 function eventChip(event: GroupingEvent): HTMLElement {
   const statusAbbrev = (entryStatusMapping as any)[event.entryStatus ?? ''] || event.entryStatus || '';
   const label = statusAbbrev ? `${event.eventName} (${statusAbbrev})` : event.eventName;
-  return createChip(label, undefined, 'var(--tmx-accent-purple, #b86bff)');
+  return createChip(label, undefined, 'var(--tmx-accent-purple)');
 }
 
 type GroupingRow = {
@@ -334,8 +334,8 @@ function buildGroupingRow({ name, title, accent, events, entered, onOpen }: Grou
   row.style.cssText = `
     display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; cursor: pointer;
     padding: 0.35em 0.5em; border-radius: 4px;
-    border: 1px solid var(--tmx-border-secondary, #ccc); border-left: 3px solid ${accent};
-    background: var(--tmx-bg-secondary, transparent); color: var(--tmx-text-primary, #333);
+    border: 1px solid var(--tmx-border-secondary); border-left: 3px solid ${accent};
+    background: var(--tmx-bg-secondary, transparent); color: var(--tmx-text-primary);
   `;
 
   const nameEl = document.createElement('span');
@@ -346,7 +346,7 @@ function buildGroupingRow({ name, title, accent, events, entered, onOpen }: Grou
   for (const event of events ?? []) row.appendChild(eventChip(event));
   if (events && !entered && !events.length) {
     const notEntered = document.createElement('span');
-    notEntered.style.cssText = 'font-size: 0.85em; font-style: italic; color: var(--tmx-text-muted, #999);';
+    notEntered.style.cssText = 'font-size: 0.85em; font-style: italic; color: var(--tmx-text-muted);';
     notEntered.textContent = t('modals.participantProfile.notEntered');
     row.appendChild(notEntered);
   }
@@ -381,9 +381,9 @@ type OpenHandlers = {
 
 /** The Pairs, Teams and Groups sections of an individual's card; each omitted when empty. */
 function buildMembershipSections(groupings: ParticipantGroupings, open: OpenHandlers): HTMLElement[] {
-  const pairAccent = 'var(--tmx-accent-teal, #1f6d66)';
-  const teamAccent = 'var(--tmx-accent-orange, #ff9f00)';
-  const groupAccent = 'var(--tmx-accent-pink, #a3134f)';
+  const pairAccent = 'var(--tmx-accent-teal)';
+  const teamAccent = 'var(--tmx-accent-orange)';
+  const groupAccent = 'var(--tmx-accent-pink)';
 
   const pairRows = groupings.pairs.map((pair) => {
     const partner = pair.partners.map(({ participantName }) => participantName).join(', ');
@@ -426,7 +426,7 @@ function buildPlayersSection(members: GroupingMember[], openParticipant: (id: st
   const rows = members.map((member) =>
     buildGroupingRow({
       onOpen: () => openParticipant(member.participantId),
-      accent: 'var(--tmx-accent-blue, #3273dc)',
+      accent: 'var(--tmx-accent-blue)',
       title: member.participantName,
       name: member.participantName,
     }),
@@ -724,7 +724,7 @@ export function participantProfileModal({ participantId, participantIds, readOnl
     const prevBtn = document.createElement('button');
     prevBtn.textContent = t('modals.participantProfile.previous');
     prevBtn.style.cssText =
-      'padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: pointer;';
+      'padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
     if (currentIndex <= 0) {
       prevBtn.disabled = true;
       prevBtn.style.opacity = '0.3';
@@ -732,13 +732,13 @@ export function participantProfileModal({ participantId, participantIds, readOnl
     }
 
     const counter = document.createElement('span');
-    counter.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted, #999);';
+    counter.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted);';
     counter.textContent = `${currentIndex + 1} of ${participantIds.length}`;
 
     const nextBtn = document.createElement('button');
     nextBtn.textContent = t('modals.participantProfile.next');
     nextBtn.style.cssText =
-      'padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: pointer;';
+      'padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: pointer;';
     if (currentIndex >= participantIds.length - 1) {
       nextBtn.disabled = true;
       nextBtn.style.opacity = '0.3';
@@ -759,7 +759,7 @@ export function participantProfileModal({ participantId, participantIds, readOnl
   };
 
   const navButtonStyle =
-    'background-color: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); border: 1px solid var(--tmx-border-secondary, #555);';
+    'background-color: var(--tmx-bg-secondary); color: var(--tmx-text-primary); border: 1px solid var(--tmx-border-secondary);';
   const buttons: any[] = [];
 
   if (hasList && currentIndex >= 0) {

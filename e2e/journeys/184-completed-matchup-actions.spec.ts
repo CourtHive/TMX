@@ -164,4 +164,30 @@ test.describe('Journey 184 — completed matchUp actions', () => {
       )
       .toBe('14:30');
   });
+
+  test('the official picker closes from a named button', async ({ page }) => {
+    const today = await browserToday(page);
+    const { tournamentId, sideName } = await seedCompletedMatchUp(page, today);
+    // the picker lists the tournament's officials; with none it shows a notice and no close control
+    await page.evaluate(async () => {
+      const engine = dev.factory.tournamentEngine;
+      const result = engine.addParticipant({
+        participant: {
+          participantType: 'INDIVIDUAL',
+          participantRole: 'OFFICIAL',
+          person: { standardGivenName: 'Olive', standardFamilyName: 'Official' },
+        },
+      });
+      if (!result.success) throw new Error(JSON.stringify(result));
+      await dev.load(engine.getTournament().tournamentRecord);
+    });
+
+    const menu = await openMenu(page, tournamentId, sideName);
+    await menu.locator('li', { hasText: 'Select official' }).first().click();
+    const picker = page.locator('[data-tippy-root]').filter({ hasText: 'Olive' });
+    const close = picker.getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toBeVisible();
+    await close.click();
+    await expect(picker).toHaveCount(0);
+  });
 });

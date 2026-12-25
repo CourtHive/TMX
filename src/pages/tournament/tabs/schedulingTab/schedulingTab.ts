@@ -550,7 +550,7 @@ let actionBarContentRef: HTMLElement | null = null;
 function buildActionBarMount(): HTMLElement {
   actionBarRef = document.createElement('div');
   actionBarRef.style.cssText =
-    'position: sticky; bottom: 0; padding: 8px 12px; background: var(--tmx-bg-secondary, #f4f4f4); border-top: 1px solid var(--tmx-border-primary, #ddd); display: none; gap: 12px; align-items: center;';
+    'position: sticky; bottom: 0; padding: 8px 12px; background: var(--tmx-bg-secondary); border-top: 1px solid var(--tmx-border-primary); display: none; gap: 12px; align-items: center;';
   actionBarContentRef = document.createElement('div');
   actionBarContentRef.style.cssText = 'display: flex; align-items: center; gap: 12px; flex: 1;';
   actionBarRef.append(actionBarContentRef, createDemoClockSlot(actionBarRef, { workspace: true }));

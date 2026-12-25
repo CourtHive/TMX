@@ -51,7 +51,7 @@ export function printPlayerList({ eventId }: PrintPlayerListParams = {}): void {
       ],
     },
     ...(eventId ? [{ text: `Event: ${escapeHtml(eventName)}`, style: 'font-weight: bold; margin-top: 8px;' }] : []),
-    { text: `${filteredParticipants.length} participants`, style: 'color: #666; font-size: 13px;' },
+    { text: `${filteredParticipants.length} participants`, style: 'color: #666; font-size: 0.8125rem;' },
   ];
 
   const content = document.createElement('div');

@@ -1059,7 +1059,7 @@ function renderCard(
     const del = document.createElement('span');
     del.textContent = '\u00D7';
     del.title = 'Delete';
-    del.style.cssText = 'float:right;cursor:pointer;font-weight:bold;color:var(--sp-err-text,#f14668);padding:0 4px;';
+    del.style.cssText = 'float:right;cursor:pointer;font-weight:bold;color:var(--sp-err-text);padding:0 4px;';
     del.addEventListener('click', async (e) => {
       e.stopPropagation();
       onDelete(item);
@@ -1076,7 +1076,7 @@ function promptForName(defaultValue: string, onConfirm: (name: string) => void):
   const content = (elem: HTMLElement) => {
     const label = document.createElement('label');
     label.textContent = t('templates.templateName');
-    label.style.cssText = 'display:block;margin-bottom:6px;font-weight:600;font-size:13px;';
+    label.style.cssText = 'display:block;margin-bottom:6px;font-weight:600;font-size:0.8125rem;';
     elem.appendChild(label);
 
     nameInput = document.createElement('input');

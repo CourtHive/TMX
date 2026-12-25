@@ -1,3 +1,4 @@
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { isTimeWarpActive } from 'services/timeWarp/warpState';
 /**
  * Schedule 2 — Grid View
@@ -210,6 +211,7 @@ export const DEFAULT_MIN_COURT_GRID_ROWS = 10;
 const FILTER_HIGHLIGHT_CLASS = 'is-filtering';
 
 const ARIA_LABEL = 'aria-label';
+const CLOSE_KEY = 'common.close';
 
 const DATA_COURT_ID = 'data-court-id';
 const DATA_VENUE_ID = 'data-venue-id';
@@ -264,7 +266,7 @@ function ensurePlanModeStyles(): void {
   const style = document.createElement('style');
   style.id = 'tmx-plan-mode-styles';
   style.textContent =
-    '.tmx-planned-cell{box-shadow:inset 3px 0 0 var(--tmx-accent-blue,#2563eb);' +
+    '.tmx-planned-cell{box-shadow:inset 3px 0 0 var(--tmx-accent-blue);' +
     'background:color-mix(in srgb, var(--tmx-accent-blue) 12%, transparent) !important;}' +
     // Plan mode: the catalog stays visible for reference but is inert — the plan
     // never pulls matchUps out of the catalog until it is made official.
@@ -279,12 +281,12 @@ function ensurePlanModeStyles(): void {
     '.tmx-plan-locked-cell{opacity:0.6;filter:grayscale(0.4);position:relative;}' +
     ".tmx-plan-locked-cell::after{content:'📌';position:absolute;top:2px;right:3px;font-size:0.6rem;opacity:0.75;}" +
     // A director's schedule lock — this placement survives Clear and re-scheduling.
-    '.tmx-schedule-locked-cell{position:relative;box-shadow:inset 0 0 0 2px var(--tmx-accent-orange,#d97706);}' +
+    '.tmx-schedule-locked-cell{position:relative;box-shadow:inset 0 0 0 2px var(--tmx-accent-orange);}' +
     ".tmx-schedule-locked-cell::before{content:'🔒';position:absolute;top:2px;left:3px;font-size:0.6rem;" +
     'opacity:0.9;z-index:2;}' +
     // Plan introduces a court double-booking — warn.
-    '.tmx-plan-conflict-cell{box-shadow:inset 0 0 0 2px var(--tmx-status-danger,#dc2626) !important;' +
-    'background:color-mix(in srgb, var(--tmx-status-danger,#dc2626) 10%, transparent) !important;}';
+    '.tmx-plan-conflict-cell{box-shadow:inset 0 0 0 2px var(--tmx-status-error) !important;' +
+    'background:color-mix(in srgb, var(--tmx-status-error) 10%, transparent) !important;}';
   document.head.appendChild(style);
 }
 
@@ -1235,7 +1237,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
 
   const scheduledFilterBtn = document.createElement('button');
   scheduledFilterBtn.className = 'spl-catalog-filter-btn';
-  scheduledFilterBtn.title = t('schedule.filterMatchUps');
+  nameIconButton(scheduledFilterBtn, t('schedule.filterMatchUps'));
   scheduledFilterBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
 
@@ -1448,8 +1450,10 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     popoverHeader.appendChild(clearAll);
 
     const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
     closeBtn.className = 'spl-filter-close-btn';
     closeBtn.textContent = '×';
+    nameIconButton(closeBtn, t(CLOSE_KEY));
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       destroyScheduledFilterTip();
@@ -1716,7 +1720,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     if (!scheduled.length) {
       const hint = document.createElement('div');
       hint.style.cssText =
-        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-muted)); text-align: center; padding: 24px 8px;';
+        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-text-muted)); text-align: center; padding: 24px 8px;';
       hint.textContent = t('schedule.noScheduledMatchUps');
       scheduledCardsContainer.appendChild(hint);
       return;
@@ -1725,7 +1729,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
     if (!filtered.length) {
       const hint = document.createElement('div');
       hint.style.cssText =
-        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-muted)); text-align: center; padding: 24px 8px;';
+        'font-size: 0.6875rem; color: var(--sp-muted, var(--tmx-text-muted)); text-align: center; padding: 24px 8px;';
       hint.textContent = t('schedule.noScheduledMatchUpsMatch');
       const clear = document.createElement('button');
       clear.className = 'spl-filter-clear-btn';
@@ -1986,7 +1990,7 @@ function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void, ignore
     if (ignore?.()) return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'move';
-    el.style.outline = '2px dashed var(--sp-accent-focus, #3b82f6)';
+    el.style.outline = '2px dashed var(--sp-accent-focus)';
     el.style.outlineOffset = '-2px';
   });
   el.addEventListener('dragleave', () => {
@@ -2575,8 +2579,8 @@ function updateActionBar(): void {
       'gap: 12px',
       'padding: 10px 16px',
       'background: var(--sp-panel-bg, var(--tmx-bg-primary))',
-      'border-top: 2px solid var(--sp-accent, var(--tmx-accent-blue))',
-      'box-shadow: 0 -2px 8px rgba(0,0,0,0.1)',
+      'border-top: 2px solid var(--sp-accent)',
+      'box-shadow: 0 -2px 8px color-mix(in srgb, var(--tmx-shade) 10%, transparent)',
     ].join('; ');
     actionBarContainer.appendChild(actionBar);
   }
@@ -2604,7 +2608,7 @@ function updateActionBar(): void {
 
   // Status text
   const status = document.createElement('span');
-  status.style.cssText = 'font-size: 0.75rem; color: var(--sp-warn-text, var(--tmx-accent-orange, #f59e0b));';
+  status.style.cssText = 'font-size: 0.75rem; color: var(--sp-warn-text);';
   status.textContent = `${count} unsaved action${count === 1 ? '' : 's'} — changes are local only`;
   actionBar.appendChild(status);
 }
@@ -2687,7 +2691,7 @@ function gridGround(courtCount: number, fixedLayout: boolean): HTMLElement {
     'pointer-events: none',
     `grid-column: 1 / ${courtCount + 2}`,
     'grid-row: auto / auto',
-    fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line, #e5e7eb)',
+    fixedLayout ? 'background: var(--sp-bg)' : 'background: var(--sp-line)',
   ].join('; ');
   return ground;
 }
@@ -2987,7 +2991,7 @@ function delegateGridEvents(root: HTMLElement, callbacks: GridCallbacks): void {
     const hit = cellOf(event);
     if (!hit?.context.droppable) return;
     event.preventDefault();
-    hit.element.style.outline = '2px solid var(--sp-accent-focus, #3b82f6)';
+    hit.element.style.outline = '2px solid var(--sp-accent-focus)';
     hit.element.style.outlineOffset = '-2px';
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   });
@@ -3067,8 +3071,8 @@ function buildVisibilityPopover({
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.dataset.courtVisibilityClose = 'true';
-  closeBtn.setAttribute(ARIA_LABEL, t('common.close'));
-  closeBtn.title = t('common.close');
+  closeBtn.setAttribute(ARIA_LABEL, t(CLOSE_KEY));
+  closeBtn.title = t(CLOSE_KEY);
   closeBtn.textContent = '\u00D7';
   closeBtn.style.cssText =
     'margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1rem; line-height: 1;' +
@@ -3361,9 +3365,9 @@ function buildGridHeaders(params: {
       th.dataset.addVenue = 'true';
       const addVenueLabel = t('pages.venues.addVenue.title');
       if (courtCount === 0) {
-        th.innerHTML = `<button style="font-size: 0.6875rem; font-weight: 600; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--tmx-accent-blue, #3b82f6); background: var(--tmx-bg-primary, #fff); color: var(--tmx-accent-blue, #3b82f6); cursor: pointer;">${addVenueLabel}</button>`;
+        th.innerHTML = `<button style="font-size: 0.6875rem; font-weight: 600; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--tmx-accent-blue); background: var(--tmx-bg-primary); color: var(--tmx-accent-blue); cursor: pointer;">${addVenueLabel}</button>`;
       } else {
-        th.innerHTML = `<span style="font-weight: normal; color: var(--tmx-accent-blue, #3b82f6); cursor: pointer;">${addVenueLabel}</span>`;
+        th.innerHTML = `<span style="font-weight: normal; color: var(--tmx-accent-blue); cursor: pointer;">${addVenueLabel}</span>`;
       }
       th.style.cursor = 'pointer';
       th.addEventListener('click', (e) => {
@@ -3504,7 +3508,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       // viewport top.
       'top: var(--strip-offset, 0px)',
       'z-index: 2',
-      'background: var(--sp-panel-bg, #fff)',
+      'background: var(--sp-panel-bg)',
       'padding: 6px 4px',
       FONT_SIZE_11,
       'font-weight: 700',
@@ -3518,11 +3522,11 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
       POSITION_STICKY,
       'left: 0',
       'z-index: 1',
-      'background: var(--sp-panel-bg, #fff)',
+      'background: var(--sp-panel-bg)',
       'padding: 6px 4px',
       FONT_SIZE_11,
       'font-weight: 600',
-      'color: var(--sp-muted, #888)',
+      'color: var(--sp-muted)',
       DISPLAY_FLEX,
       'align-items: center',
       'justify-content: center',
@@ -3531,7 +3535,7 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     // A court's empty slot: in a fixed layout it is bare ground, so only real slots are drawn.
     const EMPTY_CELL = fixedLayout
       ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};`
-      : 'min-height: 60px; background: var(--sp-panel-bg, #fff); opacity: 0.4;';
+      : 'min-height: 60px; background: var(--sp-panel-bg); opacity: 0.4;';
     // A placeholder column has no court, so it has no cells: its slots only hold the row height, over no ground.
     const PLACEHOLDER_CELL = fixedLayout ? `min-height: ${LAYOUT_CELL_MIN_HEIGHT};` : 'min-height: 60px;';
 
@@ -4481,7 +4485,7 @@ function attachStripDropAffordance(stripEl: HTMLElement): void {
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
       cell.classList.remove(DROP_OVER_CLASS); // kill the component's valid-target highlight
       cell.classList.add(STRIP_DROP_BLOCKED_CLASS);
-      cell.style.outline = '2px solid var(--sp-danger, #ef4444)';
+      cell.style.outline = '2px solid var(--sp-danger)';
       cell.style.outlineOffset = '-2px';
     } else {
       clearBlocked(cell);
@@ -5114,23 +5118,24 @@ function applyHeaderRowIssueIndicators(
     );
 
   const severityColor = (issue: string): string => {
-    if (issue === SCHEDULE_ERROR || issue === SCHEDULE_CONFLICT) return 'var(--sp-err, #f43f5e)';
-    if (issue === SCHEDULE_WARNING) return 'var(--sp-warn, #f59e0b)';
-    return 'var(--sp-accent, #3b82f6)';
+    if (issue === SCHEDULE_ERROR || issue === SCHEDULE_CONFLICT) return 'var(--sp-err)';
+    if (issue === SCHEDULE_WARNING) return 'var(--sp-warn)';
+    return 'var(--sp-accent)';
   };
 
   // Semi-transparent tint for headers (they don't overlap scrolling content)
   const severityBg = (issue: string): string => {
-    if (issue === SCHEDULE_ERROR || issue === SCHEDULE_CONFLICT) return 'rgba(244, 63, 94, 0.08)';
-    if (issue === SCHEDULE_WARNING) return 'rgba(245, 158, 11, 0.06)';
-    return 'rgba(59, 130, 246, 0.06)';
+    if (issue === SCHEDULE_ERROR || issue === SCHEDULE_CONFLICT)
+      return 'color-mix(in srgb, var(--tmx-status-error) 8%, transparent)';
+    if (issue === SCHEDULE_WARNING) return 'color-mix(in srgb, var(--tmx-status-warning) 6%, transparent)';
+    return 'color-mix(in srgb, var(--tmx-accent-blue) 6%, transparent)';
   };
 
   // Opaque tint for sticky row labels — layers a semi-transparent tint over the panel bg
   // so it works in both light and dark mode while hiding scrolling content behind it
   const severityBgOpaque = (issue: string): string => {
     const tint = severityBg(issue);
-    return `linear-gradient(${tint}, ${tint}), var(--sp-panel-bg, #fff)`;
+    return `linear-gradient(${tint}, ${tint}), var(--sp-panel-bg)`;
   };
 
   // Court headers: match courtId from courtsData to courtIssues keys

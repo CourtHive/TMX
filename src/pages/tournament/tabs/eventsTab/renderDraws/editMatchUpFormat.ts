@@ -36,7 +36,7 @@ export function editMatchUpFormat({ structureId, drawId }: { structureId: string
     config: { labels: getMatchFormatLabels() },
     modalConfig: {
       style: {
-        fontSize: '12px',
+        fontSize: '0.75rem',
         border: '3px solid var(--tmx-border-focus)',
       },
     },

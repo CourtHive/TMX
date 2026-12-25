@@ -253,7 +253,7 @@ export function addDraw({
         config: { labels: getMatchFormatLabels() },
         modalConfig: {
           style: {
-            fontSize: '12px',
+            fontSize: '0.75rem',
             border: '3px solid var(--tmx-border-focus)',
           },
         },
@@ -503,7 +503,7 @@ function attachDrawTypeHelp(inputs: any) {
   const helpBtn = document.createElement('span');
   helpBtn.textContent = '\u24D8';
   helpBtn.title = t('drawers.addDraw.drawTypeInfo');
-  helpBtn.style.cssText = 'cursor: pointer; margin-left: 0.4em; color: var(--tmx-text-muted, #888); font-size: 0.9em;';
+  helpBtn.style.cssText = 'cursor: pointer; margin-left: 0.4em; color: var(--tmx-text-muted); font-size: 0.9em;';
   labelEl.appendChild(helpBtn);
 
   const showInfo = () => {

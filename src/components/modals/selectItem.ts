@@ -52,6 +52,7 @@ export function selectItem(params) {
       onChange: (e) => setSearchFilter(e.target.value),
       onKeyUp: (e) => setSearchFilter(e.target.value),
       clearSearch: () => setSearchFilter(''),
+      clearSearchLabel: t('common.clearSearch'),
       placeholder: t('settings.search'),
       location: LEFT,
       search: true,

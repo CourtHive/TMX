@@ -1480,6 +1480,9 @@
   },
   "datelocalization": "en-EN",
   "common": {
+    "decreaseValue": "Decrease {{label}}",
+    "increaseValue": "Increase {{label}}",
+    "clearSearch": "Clear search",
     "back": "Back",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -3414,6 +3417,9 @@
     "roundSchedule": "Round schedule",
     "scheduleEmbargo": "Schedule embargo",
     "unpublishTournament": "Unpublish Tournament",
+    "togglePublished": "{{name}}: published. Unpublish",
+    "toggleUnpublished": "{{name}}: not published. Publish",
+    "openPublicPage": "Open the public page for {{name}}",
     "confirmUnpublish": "Unpublish all events, participants & schedule",
     "participantColumns": "Visible Columns",
     "defaultLanguage": "Default Language",
@@ -4311,7 +4317,8 @@
     "refreshBlocked": "Newer changes can load once your unsaved entry or pending change finishes. Loading them now could discard it",
     "outOfDate": "Out of date",
     "outOfDateSince": "Out of date · updated {{time}}",
-    "outOfDateAction": "This copy is behind the server. Click to load the latest."
+    "outOfDateAction": "This copy is behind the server. Click to load the latest.",
+    "loadLatest": "Load the latest changes from the server"
   },
   "mutationPrompts": {
     "modify": "Modify?",

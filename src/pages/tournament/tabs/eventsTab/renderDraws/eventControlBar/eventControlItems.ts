@@ -71,6 +71,7 @@ export function getEventControlItems({
       onChange: (e: Event) => updateParticipantFilter((e.target as HTMLInputElement).value),
       onKeyUp: (e: Event) => updateParticipantFilter((e.target as HTMLInputElement).value),
       clearSearch: () => updateParticipantFilter(''),
+      clearSearchLabel: t('common.clearSearch'),
       placeholder: t('modals.importParticipants.target.participantName'),
       id: 'participantFilter',
       location: LEFT,
@@ -154,7 +155,7 @@ export function getEventControlItems({
     items.push({
       onClick: toggleInlineScoring,
       label: isInlineActive
-        ? '<i class="fa-solid fa-table-tennis-paddle-ball" style="color: var(--chc-color-primary, #3b82f6)"></i>'
+        ? '<i class="fa-solid fa-table-tennis-paddle-ball" style="color: var(--chc-primary-text)"></i>'
         : '<i class="fa-solid fa-table-tennis-paddle-ball"></i>',
       toolTip: { content: isInlineActive ? 'Disable Inline Scoring' : 'Enable Inline Scoring', placement: 'bottom' },
       location: RIGHT,

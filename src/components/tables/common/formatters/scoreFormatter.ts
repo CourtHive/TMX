@@ -21,7 +21,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
   if (!data.score && !statusLabel && !data.scorePermitted && !liveScore && !crowdCount) return undefined;
 
   const content = document.createElement('span');
-  content.classList.add('scoreCell');
+  content.classList.add('scoreCell', 'tmx-score');
   if (data.score) {
     content.style.fontSize = 'smaller';
     content.textContent = data.score;
@@ -60,7 +60,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     badge.setAttribute('aria-label', t('crowd.tooltip.unconfirmedAria'));
     badge.textContent = '⚠';
     badge.style.cssText =
-      'color: var(--tmx-status-warning, #f59e0b); margin-right: 4px; font-size: 0.7rem; vertical-align: middle;';
+      'color: var(--tmx-status-warning); margin-right: 4px; font-size: 0.7rem; vertical-align: middle;';
     content.prepend(badge);
   }
 

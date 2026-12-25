@@ -15,19 +15,19 @@ export type ChipColor = { color: string; ink: string };
 const STATUS_INK = 'var(--tmx-on-status)';
 
 export const TODAY_COLORS = {
-  complete: 'var(--chc-status-success, #16a34a)',
-  live: 'var(--chc-status-info, #3b82f6)',
-  suspended: 'var(--chc-status-warning, #d97706)',
+  complete: 'var(--chc-status-success)',
+  live: 'var(--chc-status-info)',
+  suspended: 'var(--chc-status-warning)',
   // a match stopped part-way that must be put back on court: the one bucket that asks for the director's attention
-  incomplete: 'var(--chc-status-error, #dc2626)',
-  called: 'var(--chc-status-violet, #7c3aed)',
+  incomplete: 'var(--chc-status-error)',
+  called: 'var(--tmx-fill-violet)',
   // teal-700, not teal-600 (#0d9488): white on teal-600 read 3.74:1 on the filled "To be played" chip (journey 219)
-  readyToScore: 'var(--chc-status-teal, #0f766e)',
-  notReady: 'var(--chc-text-muted, #6b7280)',
+  readyToScore: 'var(--tmx-fill-teal)',
+  notReady: 'var(--chc-text-muted)',
 } as const;
 
 export const STATUS_BUCKET_COLORS: Record<string, ChipColor> = {
-  // --chc-status-teal is defined by no palette: the teal is its #0d9488 fallback, dark in both themes, so white
+  // the teal fill is dark in every palette (theme.css --tmx-fill-teal), so its ink is white
   toBePlayed: { color: TODAY_COLORS.readyToScore, ink: 'var(--tmx-on-dark-fill)' },
   live: { color: TODAY_COLORS.live, ink: STATUS_INK },
   suspended: { color: TODAY_COLORS.suspended, ink: STATUS_INK },

@@ -216,7 +216,7 @@ export function printDraw({ drawId, eventId, structureId }: PrintDrawParams): vo
       configBtn.type = 'button';
       configBtn.className = 'button font-medium';
       configBtn.innerHTML = '<i class="fa-solid fa-sliders" style="margin-right: 6px;"></i>Configure header/footer';
-      configBtn.style.cssText = 'margin-top: 12px; font-size: 13px;';
+      configBtn.style.cssText = 'margin-top: 12px; font-size: 0.8125rem;';
       configBtn.addEventListener('click', showCompositionEditor);
       container.appendChild(configBtn);
 

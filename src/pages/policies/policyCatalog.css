@@ -156,7 +156,7 @@
 .policy-catalog__modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: color-mix(in srgb, var(--tmx-shade) 50%, transparent);
   z-index: 10000;
   display: flex;
   align-items: center;

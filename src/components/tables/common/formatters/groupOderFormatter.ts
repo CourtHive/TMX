@@ -10,7 +10,7 @@ export const groupOrderFormatter = (cell) => {
 
   if (ties) {
     const subOrder = playerRow?.subOrder;
-    const color = subOrder ? 'blue' : 'red';
+    const color = subOrder ? 'var(--tmx-accent-blue)' : 'var(--tmx-accent-red)';
     elem.innerHTML = `<span style='font-weight: bold; color: ${color}'>[${escapeHtml(isObject(value) ? (value as any).groupOrder : value)}]</span>`;
   } else {
     elem.textContent = (isObject(value) ? (value as any).groupOrder : value) || '';

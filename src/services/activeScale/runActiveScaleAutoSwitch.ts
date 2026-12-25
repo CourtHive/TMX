@@ -37,8 +37,8 @@ function chip(label: string, variant: 'available' | 'inactive'): string {
   const base = 'font-size: 1em; font-weight: 600; padding: 5px 12px; border-radius: 6px;';
   const themed =
     variant === 'available'
-      ? 'background: var(--tmx-panel-blue-bg, #e7f1fa); color: var(--tmx-panel-blue-text, #2c5d8a);'
-      : 'background: var(--tmx-bg-secondary, #f4f4f5); color: var(--tmx-text-primary, inherit); opacity: 0.75;';
+      ? 'background: var(--tmx-panel-blue-bg); color: var(--tmx-accent-blue);'
+      : 'background: var(--tmx-bg-secondary); color: var(--tmx-text-primary, inherit); opacity: 0.75;';
   return `<span style="${base} ${themed}">${escapeHtml(label)}</span>`;
 }
 
@@ -46,7 +46,7 @@ function renderPromptContent(available: string[], current: string): string {
   const availableChips = available.map((s) => chip(s.toUpperCase(), 'available')).join('');
   const sectionLabel =
     'font-size: 0.72em; font-weight: 600; letter-spacing: 0.6px; ' +
-    'text-transform: uppercase; color: var(--tmx-text-secondary, #666); margin-bottom: 6px;';
+    'text-transform: uppercase; color: var(--tmx-text-secondary); margin-bottom: 6px;';
   return `
     <div style="font-size: 0.92em; padding: 4px 2px;">
       <div style="margin-bottom: 16px;">
@@ -57,13 +57,13 @@ function renderPromptContent(available: string[], current: string): string {
         <div style="${sectionLabel}">Your active rating</div>
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           ${chip(current.toUpperCase(), 'inactive')}
-          <span style="font-size: 0.82em; color: var(--tmx-panel-amber-text, #946200);">not in this tournament</span>
+          <span style="font-size: 0.82em; color: var(--tmx-status-warning);">not in this tournament</span>
         </div>
       </div>
       <div style="
         margin-top: 16px; padding-top: 10px;
-        border-top: 1px solid var(--tmx-border-secondary, #eee);
-        font-size: 0.78em; color: var(--tmx-text-secondary, #666);
+        border-top: 1px solid var(--tmx-border-secondary);
+        font-size: 0.78em; color: var(--tmx-text-secondary);
       ">We'll only ask once for this tournament.</div>
     </div>
   `;

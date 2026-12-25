@@ -207,7 +207,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
       if (field?.startsWith('rating_')) {
         const el = col.getElement();
         if (field === `rating_${selectedRating}` && drawType === AD_HOC) {
-          el.style.backgroundColor = 'var(--tmx-accent-blue-transparent, rgba(50,115,220,0.15))';
+          el.style.backgroundColor = 'color-mix(in srgb, var(--tmx-accent-blue) 15%, transparent)';
         } else {
           el.style.backgroundColor = '';
         }
@@ -258,7 +258,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
     (getMatchUpFormatModal as any)({
       existingMatchUpFormat: matchUpFormat,
       config: { labels: getMatchFormatLabels() },
-      modalConfig: { style: { fontSize: '12px', border: '3px solid var(--tmx-border-focus)' } },
+      modalConfig: { style: { fontSize: '0.75rem', border: '3px solid var(--tmx-border-focus)' } },
       callback: (format: string) => {
         if (format) {
           matchUpFormat = format;
@@ -528,6 +528,7 @@ export function voluntaryConsolationPanel({ structure, drawId, eventId, callback
         onChange: (e: Event) => applySearchFilter((e.target as HTMLInputElement).value),
         onKeyUp: (e: Event) => applySearchFilter((e.target as HTMLInputElement).value),
         clearSearch: () => applySearchFilter(''),
+        clearSearchLabel: t('common.clearSearch'),
         placeholder: t('modals.importParticipants.target.participantName'),
         id: 'vcSearch',
         location: LEFT,

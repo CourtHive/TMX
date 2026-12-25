@@ -42,7 +42,7 @@
   left: 0;
   right: 0;
   font-family: 'Helvetica', sans-serif;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--tmx-accent-blue);
   -moz-osx-font-smoothing: grayscale;
@@ -62,7 +62,7 @@
   border: none;
   font-family: 'Helvetica', sans-serif;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   margin-top: 20px;
   margin-left: 3%;
@@ -92,7 +92,7 @@
 
 .dzx-previewFileName {
   font-family: 'Helvetica', sans-serif;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   color: var(--tmx-text-primary);
 }
@@ -127,7 +127,7 @@
   border: none;
   border-radius: 4px;
   font-family: 'Helvetica', sans-serif;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--tmx-text-inverse);
   -moz-osx-font-smoothing: grayscale;

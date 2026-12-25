@@ -107,6 +107,7 @@ export function renderCheckInView(container: HTMLElement, date: string) {
         onChange: (e: any) => setSearch(e.target.value),
         onKeyUp: (e: any) => setSearch(e.target.value),
         clearSearch: () => setSearch(''),
+        clearSearchLabel: t('common.clearSearch'),
         placeholder: t('checkIn.desk.search'),
         location: LEFT,
         search: true,

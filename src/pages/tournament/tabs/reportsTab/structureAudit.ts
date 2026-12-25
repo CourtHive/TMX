@@ -21,12 +21,12 @@ const PANEL_BG = 'var(--tmx-bg-primary)';
 const TEXT_PRIMARY = 'var(--tmx-text-primary)';
 const TEXT_SECONDARY = 'var(--tmx-text-secondary)';
 const BORDER = 'var(--tmx-border-primary)';
-const BADGE = 'rgba(239,68,68,0.15)';
-const BADGE_TEXT = 'var(--tmx-status-error, #ef4444)';
-const INFO_TEXT = 'var(--tmx-accent-blue, #4a90d9)';
-const WARN_BADGE = 'rgba(245,158,11,0.15)';
-const WARN_TEXT = 'var(--tmx-status-warning, #f59e0b)';
-const SUCCESS_TEXT = 'var(--tmx-status-success, #48c774)';
+const BADGE = 'color-mix(in srgb, var(--tmx-status-error) 15%, transparent)';
+const BADGE_TEXT = 'var(--tmx-status-error)';
+const INFO_TEXT = 'var(--tmx-accent-blue)';
+const WARN_BADGE = 'color-mix(in srgb, var(--tmx-status-warning) 15%, transparent)';
+const WARN_TEXT = 'var(--tmx-status-warning)';
+const SUCCESS_TEXT = 'var(--tmx-status-success)';
 const SECTION_HEADING = `font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: ${TEXT_SECONDARY}; margin: 4px 0 8px 0;`;
 
 function issueRow(issue: Inconsistency & { matchUpLabel?: string }): HTMLElement {

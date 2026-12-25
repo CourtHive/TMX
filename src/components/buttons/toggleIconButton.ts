@@ -5,17 +5,18 @@
  * `scheduleViews/gridHeaderActions.ts`; lifted out so other call sites can
  * reuse it without duplicating the styling tokens.
  */
+import { nameIconButton } from './nameIconButton';
 
 const ARIA_PRESSED = 'aria-pressed';
 
 // Tinted accent fill when pressed (icon-density-agnostic — both
 // fa-table-columns and fa-grip-lines read as "on" the same way).
-export const TOGGLE_BG_PRESSED = 'rgba(59, 130, 246, 0.18)';
+export const TOGGLE_BG_PRESSED = 'color-mix(in srgb, var(--tmx-accent-blue) 18%, transparent)';
 export const TOGGLE_BG_UNPRESSED = 'transparent';
 
 const BORDER_RADIUS_6 = 'border-radius: 6px';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 
 export const TOGGLE_BTN_BASE_STYLE = [
   'font-size: 0.75rem',
@@ -91,5 +92,5 @@ export function applyToggleState(btn: HTMLButtonElement, pressed: boolean, title
   btn.setAttribute(ARIA_PRESSED, pressed ? 'true' : 'false');
   btn.style.background = pressed ? TOGGLE_BG_PRESSED : TOGGLE_BG_UNPRESSED;
   btn.style.opacity = pressed ? '1' : '0.45';
-  btn.title = pressed ? titleOn : titleOff;
+  nameIconButton(btn, pressed ? titleOn : titleOff);
 }

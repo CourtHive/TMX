@@ -38,7 +38,7 @@ export function handleRoundHeaderClick(props: any): void {
       {
         onClick: () => deleteAdHocMatchUps({ ...props }),
         text: deleteMatchUpsAction,
-        color: 'var(--tmx-accent-red, #ff6b6b)',
+        color: 'var(--tmx-accent-red)',
       },
     ];
 

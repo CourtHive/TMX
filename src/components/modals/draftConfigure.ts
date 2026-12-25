@@ -36,9 +36,9 @@ const SECONDARY_TEXT = 'var(--tmx-text-secondary)';
 const MUTED_TEXT = 'var(--tmx-text-muted)';
 
 const ROW_STYLE =
-  'display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-bottom: 1px solid var(--tmx-border-secondary, #eee); cursor: pointer; transition: background-color 0.15s;';
+  'display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-bottom: 1px solid var(--tmx-border-secondary); cursor: pointer; transition: background-color 0.15s;';
 const TIER_HEADER =
-  'font-weight: 600; font-size: 13px; color: var(--tmx-text-secondary, #666); padding: 6px 8px; background: var(--tmx-bg-secondary, #f5f5f5); border-bottom: 1px solid var(--tmx-border-secondary, #eee);';
+  'font-weight: 600; font-size: 0.8125rem; color: var(--tmx-text-secondary); padding: 6px 8px; background: var(--tmx-bg-secondary); border-bottom: 1px solid var(--tmx-border-secondary);';
 
 interface ConfigureDraftParams {
   drawId: string;
@@ -79,9 +79,9 @@ function buildConfigBarHtml(params: {
   const scaleDisplay = showScaleSelect && activeOptions.length ? 'flex' : 'none';
   const noScaleDisplay = showScaleSelect && !activeOptions.length ? 'inline' : 'none';
   const noScaleLabel = currentTierMethod === 'RATING' ? 'ratings' : 'rankings';
-  const labelStyle = `display: flex; align-items: center; gap: 6px; color: var(--tmx-text-primary, #363636);${lockedOpacity}`;
+  const labelStyle = `display: flex; align-items: center; gap: 6px; color: var(--tmx-text-primary);${lockedOpacity}`;
 
-  return `<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--tmx-border-secondary, #eee);">
+  return `<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--tmx-border-secondary);">
     <label style="${labelStyle}">
       Tiers:
       <select id="draft-tier-count" style="${selectStyle}"${disabledAttr}>${tierCountOptions(totalParticipants, tiersTotal)}</select>
@@ -94,23 +94,23 @@ function buildConfigBarHtml(params: {
         <option value="RATING" ${currentTierMethod === 'RATING' ? 'selected' : ''}>Rating</option>
       </select>
     </label>
-    <label id="draft-scale-name-label" style="display: ${scaleDisplay}; align-items: center; gap: 6px; color: var(--tmx-text-primary, #363636);${lockedOpacity}">
+    <label id="draft-scale-name-label" style="display: ${scaleDisplay}; align-items: center; gap: 6px; color: var(--tmx-text-primary);${lockedOpacity}">
       Scale:
       <select id="draft-scale-name" style="${selectStyle}"${disabledAttr}>${scaleSelectOptions(activeOptions, currentScaleName)}</select>
     </label>
-    <label id="draft-direction-label" style="display: ${scaleDisplay}; align-items: center; gap: 6px; color: var(--tmx-text-primary, #363636);${lockedOpacity}">
+    <label id="draft-direction-label" style="display: ${scaleDisplay}; align-items: center; gap: 6px; color: var(--tmx-text-primary);${lockedOpacity}">
       Tier 1:
       <select id="draft-sort-direction" style="${selectStyle}"${disabledAttr}>
         <option value="asc" ${currentAscending ? 'selected' : ''}>Lowest first</option>
         <option value="desc" ${currentAscending ? '' : 'selected'}>Highest first</option>
       </select>
     </label>
-    <span id="draft-no-scales-msg" style="display: ${noScaleDisplay}; font-size: 12px; color: ${WARNING_TEXT}; font-style: italic;">No ${noScaleLabel} in tournament</span>
+    <span id="draft-no-scales-msg" style="display: ${noScaleDisplay}; font-size: 0.75rem; color: ${WARNING_TEXT}; font-style: italic;">No ${noScaleLabel} in tournament</span>
     <label style="${labelStyle}">
       Max preferences:
       <select id="draft-pref-count" style="${selectStyle}"${disabledAttr}>${prefCountOptions(availableCount, preferencesCount)}</select>
     </label>
-    <button id="draft-clear-prefs-btn" ${configLocked ? '' : 'disabled'} style="padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid ${WARNING_TEXT}; background: transparent; color: ${WARNING_TEXT}; cursor: pointer; font-weight: 500; opacity: ${configLocked ? '1' : '0.4'};">
+    <button id="draft-clear-prefs-btn" ${configLocked ? '' : 'disabled'} style="padding: 3px 10px; font-size: 0.75rem; border-radius: 3px; border: 1px solid ${WARNING_TEXT}; background: transparent; color: ${WARNING_TEXT}; cursor: pointer; font-weight: 500; opacity: ${configLocked ? '1' : '0.4'};">
       Clear preferences
     </button>
   </div>`;
@@ -139,7 +139,7 @@ export function openConfigureDraft({ drawId, eventId, callback }: ConfigureDraft
   const currentTierMethod = draftState.tierMethod || 'ENTRY_ORDER';
   const currentScaleName = draftState.scaleAttributes?.scaleName || '';
   const selectStyle =
-    'padding: 2px 6px; border-radius: 3px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-elevated, #fff); color: var(--tmx-text-primary, #363636); outline: none;';
+    'padding: 2px 6px; border-radius: 3px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-elevated); color: var(--tmx-text-primary); outline: none;';
 
   // Discover scales present in the tournament for the event's type
   const eventType = resolveEventType(eventId);
@@ -184,16 +184,16 @@ export function openConfigureDraft({ drawId, eventId, callback }: ConfigureDraft
     <div style="font-size: 0.9em; overflow: hidden;">
       ${configBar}
       <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: var(--tmx-panel-blue-bg, #e8f4fd); color: var(--tmx-panel-blue-text, #1a73e8);">
+        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; background: var(--tmx-panel-blue-bg); color: var(--tmx-accent-blue);">
           ${availablePositions.length} available position${availablePositions.length === 1 ? '' : 's'}
         </span>
-        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: ${summary.preferencesSubmitted === summary.totalParticipants ? FILL_SUCCESS : FILL_WARNING}; color: ${summary.preferencesSubmitted === summary.totalParticipants ? ON_SUCCESS : ON_WARNING};">
+        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; background: ${summary.preferencesSubmitted === summary.totalParticipants ? FILL_SUCCESS : FILL_WARNING}; color: ${summary.preferencesSubmitted === summary.totalParticipants ? ON_SUCCESS : ON_WARNING};">
           ${summary.preferencesSubmitted} of ${summary.totalParticipants} submitted
         </span>
       </div>
 
-      <div id="draft-config-lock-msg" style="display: ${configLocked ? 'block' : 'none'}; font-size: 12px; color: var(--tmx-text-secondary, #666); margin-bottom: 4px; font-style: italic;">Configuration locked — preferences have been submitted</div>
-      <div id="draft-tiers-container" style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary, #eee); border-radius: 4px;">
+      <div id="draft-config-lock-msg" style="display: ${configLocked ? 'block' : 'none'}; font-size: 0.75rem; color: var(--tmx-text-secondary); margin-bottom: 4px; font-style: italic;">Configuration locked — preferences have been submitted</div>
+      <div id="draft-tiers-container" style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary); border-radius: 4px;">
         ${renderTiers(draftState, participants, scaleValues)}
       </div>
     </div>
@@ -444,10 +444,10 @@ function openPreferenceEntry({
         const bg = isSelected ? FILL_TEAL : 'var(--tmx-bg-secondary)';
         const color = isSelected ? ON_TEAL : 'var(--tmx-text-primary)';
         const badge = isSelected
-          ? `<span style="position:absolute;top:-2px;right:-2px;background:${FILL_DANGER};color:${ON_DANGER};border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center;">${rank}</span>`
+          ? `<span style="position:absolute;top:-2px;right:-2px;background:${FILL_DANGER};color:${ON_DANGER};border-radius:50%;width:16px;height:16px;font-size:0.625rem;display:flex;align-items:center;justify-content:center;">${rank}</span>`
           : '';
 
-        return `<div class="draft-pos-btn" data-position="${pos}" style="position:relative; display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:4px 8px; margin:3px; border-radius:4px; border:1px solid var(--tmx-border-secondary, #ccc); background:${bg}; color:${color}; cursor:pointer; font-size:14px; font-weight:600; transition: all 0.15s;">${pos}${badge}</div>`;
+        return `<div class="draft-pos-btn" data-position="${pos}" style="position:relative; display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:4px 8px; margin:3px; border-radius:4px; border:1px solid var(--tmx-border-secondary); background:${bg}; color:${color}; cursor:pointer; font-size:0.875rem; font-weight:600; transition: all 0.15s;">${pos}${badge}</div>`;
       })
       .join('');
   };
@@ -474,24 +474,24 @@ function openPreferenceEntry({
     const name = participants.get(currentPid) || currentPid.slice(0, 8);
     return `
       <div style="font-size: 0.9em; overflow: hidden;">
-        <div style="margin-bottom: 10px; color: var(--tmx-text-secondary, #666); font-size: 13px;">
+        <div style="margin-bottom: 10px; color: var(--tmx-text-secondary); font-size: 0.8125rem;">
           Click draw positions in order of preference for <strong>${escapeHtml(name)}</strong>.
         </div>
-        <div id="pref-selection-summary" style="margin-bottom: 10px; font-size: 13px; color: var(--tmx-text-secondary, #666);">
+        <div id="pref-selection-summary" style="margin-bottom: 10px; font-size: 0.8125rem; color: var(--tmx-text-secondary);">
           ${selected.length ? `Selected: ${selected.join(' → ')} (${selected.length}/${maxPrefs})` : `Click positions to rank preferences (max ${maxPrefs})`}
         </div>
-        <div id="pref-positions-grid" style="display: flex; flex-wrap: wrap; padding: 8px; border: 1px solid var(--tmx-border-secondary, #eee); border-radius: 4px; max-height: 250px; overflow: auto;">
+        <div id="pref-positions-grid" style="display: flex; flex-wrap: wrap; padding: 8px; border: 1px solid var(--tmx-border-secondary); border-radius: 4px; max-height: 250px; overflow: auto;">
           ${renderPositionGrid()}
         </div>
         ${
           unresolvedIds.length > 1
             ? `
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--tmx-border-secondary, #eee);">
-          <button id="pref-nav-prev" ${currentIndex <= 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: ${currentIndex <= 0 ? 'default' : 'pointer'}; opacity: ${currentIndex <= 0 ? '0.3' : '1'};">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--tmx-border-secondary);">
+          <button id="pref-nav-prev" ${currentIndex <= 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: ${currentIndex <= 0 ? 'default' : 'pointer'}; opacity: ${currentIndex <= 0 ? '0.3' : '1'};">
             ← Prev
           </button>
-          <span style="font-size: 12px; color: var(--tmx-text-muted, #999);">${currentIndex + 1} of ${unresolvedIds.length}</span>
-          <button id="pref-nav-next" ${currentIndex >= unresolvedIds.length - 1 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: ${currentIndex >= unresolvedIds.length - 1 ? 'default' : 'pointer'}; opacity: ${currentIndex >= unresolvedIds.length - 1 ? '0.3' : '1'};">
+          <span style="font-size: 0.75rem; color: var(--tmx-text-muted);">${currentIndex + 1} of ${unresolvedIds.length}</span>
+          <button id="pref-nav-next" ${currentIndex >= unresolvedIds.length - 1 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: ${currentIndex >= unresolvedIds.length - 1 ? 'default' : 'pointer'}; opacity: ${currentIndex >= unresolvedIds.length - 1 ? '0.3' : '1'};">
             Next →
           </button>
         </div>`
@@ -673,40 +673,40 @@ function openResolutionDetail({
             const isAssigned = pos === assignedPos;
             const bg = isAssigned ? FILL_SUCCESS : FILL_TEAL;
             const ink = isAssigned ? ON_SUCCESS : ON_TEAL;
-            return `<div style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--tmx-border-secondary, #333);">
-              <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 50%; background: ${FILL_DANGER}; color: ${ON_DANGER}; font-size: 11px; font-weight: 700;">${idx + 1}</span>
-              <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 10px; border-radius: 4px; background: ${bg}; color: ${ink}; font-size: 14px; font-weight: 700;">Position ${pos}</span>
-              ${isAssigned ? '<span style="font-size: 12px; font-weight: 600; color: var(--tmx-status-success);">← Assigned</span>' : ''}
+            return `<div style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--tmx-border-secondary);">
+              <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 50%; background: ${FILL_DANGER}; color: ${ON_DANGER}; font-size: 0.6875rem; font-weight: 700;">${idx + 1}</span>
+              <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 10px; border-radius: 4px; background: ${bg}; color: ${ink}; font-size: 0.875rem; font-weight: 700;">Position ${pos}</span>
+              ${isAssigned ? '<span style="font-size: 0.75rem; font-weight: 600; color: var(--tmx-status-success);">← Assigned</span>' : ''}
             </div>`;
           })
           .join('')
-      : `<div style="padding: 10px; color: var(--tmx-text-muted, #999); font-style: italic;">No preferences were submitted</div>`;
+      : `<div style="padding: 10px; color: var(--tmx-text-muted); font-style: italic;">No preferences were submitted</div>`;
 
     const html = `
       <div style="font-size: 0.9em; overflow: hidden;">
-        <div style="margin-bottom: 12px; padding: 8px 12px; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS}; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+        <div style="margin-bottom: 12px; padding: 8px 12px; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS}; font-size: 0.875rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
           <span>Assigned position ${assignedPos}</span>
-          <span style="font-size: 12px; color: ${matchColor}; background: var(--tmx-bg-tertiary); padding: 2px 8px; border-radius: 8px;">${matchLabel}</span>
+          <span style="font-size: 0.75rem; color: ${matchColor}; background: var(--tmx-bg-tertiary); padding: 2px 8px; border-radius: 8px;">${matchLabel}</span>
         </div>
 
         <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-          <span style="font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-secondary, #aaa);">Tier ${tierNumber}</span>
-          <span style="font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-secondary, #aaa);">${prefs.length} preference${prefs.length > 1 ? 's' : ''} submitted</span>
+          <span style="font-size: 0.75rem; padding: 2px 8px; border-radius: 8px; background: var(--tmx-bg-secondary); color: var(--tmx-text-secondary);">Tier ${tierNumber}</span>
+          <span style="font-size: 0.75rem; padding: 2px 8px; border-radius: 8px; background: var(--tmx-bg-secondary); color: var(--tmx-text-secondary);">${prefs.length} preference${prefs.length > 1 ? 's' : ''} submitted</span>
         </div>
 
-        <div style="font-weight: 600; font-size: 13px; color: var(--tmx-text-secondary, #666); margin-bottom: 6px;">
+        <div style="font-weight: 600; font-size: 0.8125rem; color: var(--tmx-text-secondary); margin-bottom: 6px;">
           Selection order
         </div>
-        <div style="border: 1px solid var(--tmx-border-secondary, #eee); border-radius: 4px; overflow: hidden;">
+        <div style="border: 1px solid var(--tmx-border-secondary); border-radius: 4px; overflow: hidden;">
           ${selectionOrderHtml}
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--tmx-border-secondary, #eee);">
-          <button id="draft-res-prev" ${currentIndex <= 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: ${currentIndex <= 0 ? 'default' : 'pointer'}; opacity: ${currentIndex <= 0 ? '0.3' : '1'};">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--tmx-border-secondary);">
+          <button id="draft-res-prev" ${currentIndex <= 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: ${currentIndex <= 0 ? 'default' : 'pointer'}; opacity: ${currentIndex <= 0 ? '0.3' : '1'};">
             ← Prev
           </button>
-          <span style="font-size: 12px; color: var(--tmx-text-muted, #999);">${currentIndex + 1} of ${resolvedIds.length}</span>
-          <button id="draft-res-next" ${currentIndex >= resolvedIds.length - 1 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; border-radius: 4px; border: 1px solid var(--tmx-border-secondary, #555); background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-primary, #ccc); cursor: ${currentIndex >= resolvedIds.length - 1 ? 'default' : 'pointer'}; opacity: ${currentIndex >= resolvedIds.length - 1 ? '0.3' : '1'};">
+          <span style="font-size: 0.75rem; color: var(--tmx-text-muted);">${currentIndex + 1} of ${resolvedIds.length}</span>
+          <button id="draft-res-next" ${currentIndex >= resolvedIds.length - 1 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--tmx-border-secondary); background: var(--tmx-bg-secondary); color: var(--tmx-text-primary); cursor: ${currentIndex >= resolvedIds.length - 1 ? 'default' : 'pointer'}; opacity: ${currentIndex >= resolvedIds.length - 1 ? '0.3' : '1'};">
             Next →
           </button>
         </div>
@@ -796,7 +796,7 @@ function renderTiers(draftState: any, participants: Map<string, string>, scaleVa
   const scaleBadge = (pid: string) => {
     const val = scaleValues?.get(pid);
     if (!val) return '';
-    return `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px; padding: 0 6px; font-size: 11px; font-weight: 600; border-radius: 3px; background: var(--tmx-bg-secondary, #f0f0f0); color: var(--tmx-text-secondary, #666); margin-right: 6px; flex-shrink: 0;">${escapeHtml(val)}</span>`;
+    return `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px; padding: 0 6px; font-size: 0.6875rem; font-weight: 600; border-radius: 3px; background: var(--tmx-bg-secondary); color: var(--tmx-text-secondary); margin-right: 6px; flex-shrink: 0;">${escapeHtml(val)}</span>`;
   };
 
   return tiers
@@ -824,33 +824,33 @@ function renderTiers(draftState: any, participants: Map<string, string>, scaleVa
               const prefsText = prefs?.length ? `(prefs: ${escapeHtml(prefs.join(', '))})` : '';
 
               return `<div class="draft-participant-row draft-participant-resolved" data-participant-id="${pid}" style="${ROW_STYLE}">
-                ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary, #363636);">${escapeHtml(name)}</span>
-                <span style="font-size: 12px; color: var(--tmx-text-muted, #999); margin-right: 4px;">${prefsText}</span>
-                <span style="font-size: 12px; font-weight: 600; color: ${matchColor};">${matchLabel}</span>
-                <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px; font-size: 12px; font-weight: 700; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">${pos}</span>
+                ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary);">${escapeHtml(name)}</span>
+                <span style="font-size: 0.75rem; color: var(--tmx-text-muted); margin-right: 4px;">${prefsText}</span>
+                <span style="font-size: 0.75rem; font-weight: 600; color: ${matchColor};">${matchLabel}</span>
+                <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px; font-size: 0.75rem; font-weight: 700; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">${pos}</span>
               </div>`;
             }
 
             // Resolved but no resolution data (tier was resolved before resolutions tracking was added)
             const prefDisplay = prefs?.length
-              ? `<span style="color: ${TEAL_TEXT}; font-size: 12px;">${escapeHtml(prefs.join(', '))}</span>`
-              : `<span style="color: var(--tmx-text-muted, #999); font-size: 12px; font-style: italic;">none</span>`;
+              ? `<span style="color: ${TEAL_TEXT}; font-size: 0.75rem;">${escapeHtml(prefs.join(', '))}</span>`
+              : `<span style="color: var(--tmx-text-muted); font-size: 0.75rem; font-style: italic;">none</span>`;
 
             return `<div class="draft-participant-row" style="${ROW_STYLE} cursor: default; opacity: 0.6;">
-              ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary, #363636);">${escapeHtml(name)}</span>
+              ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary);">${escapeHtml(name)}</span>
               <span style="display: flex; align-items: center;">${prefDisplay}</span>
             </div>`;
           }
 
           // Unresolved tier — editable
           const prefDisplay = prefs?.length
-            ? `<span style="color: ${TEAL_TEXT}; font-size: 12px;">${escapeHtml(prefs.join(', '))}</span>`
-            : `<span style="color: var(--tmx-text-muted, #999); font-size: 12px; font-style: italic;">none</span>`;
+            ? `<span style="color: ${TEAL_TEXT}; font-size: 0.75rem;">${escapeHtml(prefs.join(', '))}</span>`
+            : `<span style="color: var(--tmx-text-muted); font-size: 0.75rem; font-style: italic;">none</span>`;
 
           return `<div class="draft-participant-row draft-participant-clickable" data-participant-id="${pid}" style="${ROW_STYLE}">
-            ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary, #363636);">${escapeHtml(name)}</span>
+            ${scaleBadge(pid)}<span style="flex: 1; color: var(--tmx-text-primary);">${escapeHtml(name)}</span>
             <span style="display: flex; align-items: center;">${prefDisplay}</span>
-            <i class="fa-solid fa-pencil" style="font-size: 11px; color: var(--tmx-text-muted, #999);"></i>
+            <i class="fa-solid fa-pencil" style="font-size: 0.6875rem; color: var(--tmx-text-muted);"></i>
           </div>`;
         })
         .join('');
@@ -858,13 +858,13 @@ function renderTiers(draftState: any, participants: Map<string, string>, scaleVa
       // Tier header with status/action
       let statusHtml: string;
       if (tier.resolved) {
-        statusHtml = `<span style="font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">Resolved</span>`;
+        statusHtml = `<span style="font-size: 0.6875rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">Resolved</span>`;
       } else if (canResolve) {
-        statusHtml = `<button class="draft-resolve-tier-btn" data-tier-index="${tierIdx}" style="font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 10px; border: none; background: ${FILL_TEAL}; color: ${ON_TEAL}; cursor: pointer;">Resolve tier</button>`;
+        statusHtml = `<button class="draft-resolve-tier-btn" data-tier-index="${tierIdx}" style="font-size: 0.6875rem; font-weight: 600; padding: 2px 10px; border-radius: 10px; border: none; background: ${FILL_TEAL}; color: ${ON_TEAL}; cursor: pointer;">Resolve tier</button>`;
       } else if (allSubmitted) {
-        statusHtml = `<span style="font-size: 11px; color: var(--tmx-text-muted, #999);">waiting</span>`;
+        statusHtml = `<span style="font-size: 0.6875rem; color: var(--tmx-text-muted);">waiting</span>`;
       } else {
-        statusHtml = `<span style="font-size: 11px; color: ${WARNING_TEXT};">${submittedCount}/${totalCount} submitted</span>`;
+        statusHtml = `<span style="font-size: 0.6875rem; color: ${WARNING_TEXT};">${submittedCount}/${totalCount} submitted</span>`;
       }
 
       return `<div style="${TIER_HEADER} display: flex; align-items: center; justify-content: space-between;">
@@ -1007,7 +1007,7 @@ function openTransparencyReport({
 
   const statPill = (label: string, count: number, bg: string, ink: string) =>
     count
-      ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: ${bg}; color: ${ink};">${count} ${label}</span>`
+      ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; background: ${bg}; color: ${ink};">${count} ${label}</span>`
       : '';
 
   const rows = report
@@ -1021,27 +1021,27 @@ function openTransparencyReport({
       const prefsText = prefs.length ? `(${escapeHtml(prefs.join(', '))})` : '';
 
       return `<div style="${ROW_STYLE} cursor: default;">
-        <span style="flex: 1; color: var(--tmx-text-primary, #363636);">${escapeHtml(name)}</span>
-        <span style="font-size: 12px; color: var(--tmx-text-muted, #999); margin-right: 4px;">${prefsText}</span>
-        <span style="font-size: 12px; font-weight: 600; color: ${matchColor};">${matchLabel}</span>
-        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px; font-size: 12px; font-weight: 700; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">${pos}</span>
+        <span style="flex: 1; color: var(--tmx-text-primary);">${escapeHtml(name)}</span>
+        <span style="font-size: 0.75rem; color: var(--tmx-text-muted); margin-right: 4px;">${prefsText}</span>
+        <span style="font-size: 0.75rem; font-weight: 600; color: ${matchColor};">${matchLabel}</span>
+        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px; font-size: 0.75rem; font-weight: 700; border-radius: 4px; background: ${FILL_SUCCESS}; color: ${ON_SUCCESS};">${pos}</span>
       </div>`;
     })
     .join('');
 
   const content = `
     <div style="font-size: 0.9em; overflow: hidden;">
-      ${resolvedAt ? `<div style="font-size: 12px; color: var(--tmx-text-muted, #999); margin-bottom: 8px;">Resolved ${resolvedAt}</div>` : ''}
+      ${resolvedAt ? `<div style="font-size: 0.75rem; color: var(--tmx-text-muted); margin-bottom: 8px;">Resolved ${resolvedAt}</div>` : ''}
       <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
         ${statPill('1st choice', got1st, FILL_SUCCESS, ON_SUCCESS)}
         ${statPill('2nd choice', got2nd, FILL_TEAL, ON_TEAL)}
         ${statPill('3rd choice', got3rd, 'var(--tmx-container-info)', 'var(--chc-on-info)')}
         ${statPill('other choice', gotOther, 'var(--chc-pill-bg-dark)', 'var(--chc-pill-text)')}
         ${statPill('random', gotRandom, FILL_WARNING, ON_WARNING)}
-        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 12px; background: var(--tmx-bg-secondary, #333); color: var(--tmx-text-secondary, #aaa);">${total} total</span>
+        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; background: var(--tmx-bg-secondary); color: var(--tmx-text-secondary);">${total} total</span>
       </div>
-      <div style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary, #eee); border-radius: 4px;">
-        ${rows || '<div style="padding: 12px; color: var(--tmx-text-muted, #999); font-style: italic;">No report data available</div>'}
+      <div style="max-height: 350px; overflow-y: auto; border: 1px solid var(--tmx-border-secondary); border-radius: 4px;">
+        ${rows || '<div style="padding: 12px; color: var(--tmx-text-muted); font-style: italic;">No report data available</div>'}
       </div>
     </div>
   `;

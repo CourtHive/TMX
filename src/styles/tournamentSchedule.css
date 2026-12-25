@@ -87,7 +87,7 @@
 .court_header,
 .oop_round,
 .schedule-cell {
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 0.5em;
   display: flex;
   -webkit-flex-direction: column;
@@ -168,7 +168,7 @@
 .oop_round_header {
   height: 2em;
   width: 6em;
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 0.2em;
   -webkit-flex-direction: row;
   flex-direction: row;
@@ -606,7 +606,7 @@
   border-radius: 10px;
   border: 1px solid transparent;
   color: var(--tmx-text-primary);
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-rest-badge.is-oncourt {
@@ -655,7 +655,7 @@
 
 .tmx-rest-card,
 .tmx-inspector-actions-trigger {
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
   border: 1px solid transparent;
   color: inherit;
   width: 30px;
@@ -716,7 +716,7 @@
 }
 
 .tmx-inspector-action-row:hover {
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-inspector-action-row i {
@@ -763,7 +763,7 @@
   border-radius: 10px;
   border: 1px solid transparent;
   color: var(--tmx-text-primary);
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 /* Partial is the state the whole feature exists to surface, so it is the one that
@@ -804,7 +804,7 @@
 
 .tmx-checkin-mode-toggle:hover {
   opacity: 1;
-  background: var(--sp-chip-bg, rgba(128, 128, 128, 0.12));
+  background: var(--sp-chip-bg);
 }
 
 .tmx-checkin-mode-toggle.is-on {
@@ -827,7 +827,7 @@
   width: 100%;
   margin-top: 4px;
   padding: 4px 6px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--chc-text-primary);
   background: var(--chc-input-bg);
   border: 1px solid var(--chc-input-border);
@@ -843,7 +843,7 @@
   width: 100%;
   margin-top: 6px;
   padding: 4px 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
   color: var(--chc-text-inverse);
   background: var(--chc-container-primary);
@@ -861,7 +861,7 @@
   margin-top: 6px;
   text-align: center;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--chc-text-secondary);
 }
 
@@ -877,7 +877,7 @@
   border: 1px solid var(--sp-line);
   border-radius: 6px;
   padding: 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .tmx-catalog-tools {
   display: contents;
@@ -980,7 +980,7 @@
   cursor: pointer;
 }
 .tmx-checkin-card[data-check-in-tone='partial'] {
-  border-inline-start: 0.3rem solid var(--tmx-accent-orange, #b7791f);
+  border-inline-start: 0.3rem solid var(--tmx-accent-orange);
 }
 .tmx-checkin-card[data-check-in-tone='complete'] {
   border-inline-start: 0.3rem solid var(--tmx-checkin-done-fg);

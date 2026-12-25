@@ -57,7 +57,7 @@ export function scheduleLockFormatter(cell: any): HTMLSpanElement | string {
   const reason = cell.getRow().getData()?.lockReason;
   const el = document.createElement('span');
   el.className = 'fa-solid fa-lock';
-  el.style.cssText = 'color: var(--tmx-accent-orange, #d97706); font-size: 0.75rem;';
+  el.style.cssText = 'color: var(--tmx-accent-orange); font-size: 0.75rem;';
   el.title = reason ? t('schedule.lockedWithReason', { reason }) : t('schedule.lockedTip');
   return el;
 }

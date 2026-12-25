@@ -86,7 +86,7 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
     // butt against the modal frame (the step block has its own background +
     // padding so it looks OK without; Final Order is plain text).
     container.style.cssText =
-      'font-size: 13px; line-height: 1.6; max-height: 60vh; overflow-y: auto; padding: 0.5em 0.75em;';
+      'font-size: 0.8125rem; line-height: 1.6; max-height: 60vh; overflow-y: auto; padding: 0.5em 0.75em;';
 
     if (!report?.length && !order?.length) {
       const note = document.createElement('div');
@@ -113,7 +113,7 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
       // step-block content instead of sitting flush against the section's
       // left edge.
       orderSection.style.cssText =
-        'margin-top: 12px; padding: 8px 8px 0; border-top: 2px solid var(--tmx-border-primary, #ccc);';
+        'margin-top: 12px; padding: 8px 8px 0; border-top: 2px solid var(--tmx-border-primary);';
 
       const orderTitle = document.createElement('div');
       orderTitle.style.cssText = 'font-weight: 600; margin-bottom: 6px;';
@@ -147,13 +147,12 @@ export function showTallyReportModal({ groupMatchUps, groupName, eventId, drawId
 
 function renderReportStep(step: any, index: number, getName: (pid: string) => string): HTMLElement {
   const wrapper = document.createElement('div');
-  wrapper.style.cssText =
-    'margin-bottom: 8px; padding: 8px; background: var(--tmx-bg-secondary, #f8f8f8); border-radius: 4px;';
+  wrapper.style.cssText = 'margin-bottom: 8px; padding: 8px; background: var(--tmx-bg-secondary); border-radius: 4px;';
 
   if (step.excludedDirectives?.length) {
     const attrs = step.excludedDirectives.map((d: any) => getAttributeLabel(d.attribute)).join(', ');
     const note = document.createElement('div');
-    note.style.cssText = 'color: var(--tmx-text-muted); font-size: 12px;';
+    note.style.cssText = 'color: var(--tmx-text-muted); font-size: 0.75rem;';
     note.textContent = `Skipped: ${attrs} (participant limit exceeded)`;
     wrapper.appendChild(note);
     return wrapper;
@@ -181,13 +180,13 @@ function renderReportStep(step: any, index: number, getName: (pid: string) => st
   // Annotations
   if (step.idsFilter) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
+    note.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
     note.textContent = t('modals.tallyReport.idsFilterNote');
     wrapper.appendChild(note);
   }
   if (step.reversed) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 12px; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
+    note.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic; margin-bottom: 4px;';
     note.textContent = t('modals.tallyReport.reversedNote');
     wrapper.appendChild(note);
   }

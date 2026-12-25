@@ -33,7 +33,7 @@ import type { CellLayoutChoice } from 'services/schedulePreferences/userCellLayo
 const PULSE = 'spl-cell--issue-pulse';
 const DISPLAY_INLINE_FLEX = 'display: inline-flex';
 const ALIGN_ITEMS_CENTER = 'align-items: center';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
 const BG_PRIMARY = 'background: var(--tmx-bg-primary)';
 const BORDER_RADIUS_6 = 'border-radius: 6px';
@@ -258,7 +258,7 @@ function buildPublishPill(published: boolean, onToggle: () => void): HTMLElement
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = published ? 'spl-publish-pill spl-publish-pill--on' : 'spl-publish-pill';
-  const accent = published ? 'var(--tmx-accent-green, #22c55e)' : 'var(--tmx-text-muted, #9ca3af)';
+  const accent = published ? 'var(--tmx-accent-green)' : 'var(--tmx-text-muted)';
   btn.style.cssText = [
     'font-size: 0.75rem',
     'font-weight: 600',
@@ -312,7 +312,7 @@ function buildTimingReportButton(onOpen: () => void): HTMLElement {
     BORDER_PRIMARY,
     BG_PRIMARY,
     CURSOR_POINTER,
-    'color: var(--tmx-accent-blue, #3b82f6)',
+    'color: var(--tmx-accent-blue)',
     DISPLAY_INLINE_FLEX,
     ALIGN_ITEMS_CENTER,
     'gap: 6px',
@@ -371,10 +371,10 @@ function buildCellLayoutSelect(initial: CellLayoutChoice, onChange: (choice: Cel
     'display: inline-flex; align-items: center; gap: 2px; height: 26px; border-radius: 6px; border: 1px solid var(--tmx-border-primary); overflow: hidden;';
   const label = document.createElement('span');
   label.textContent = t('gridActions.cellLayout');
-  label.style.cssText = 'font-size: 0.6875rem; padding: 0 2px 0 8px; color: var(--tmx-color-primary);';
+  label.style.cssText = 'font-size: 0.6875rem; padding: 0 2px 0 8px; color: var(--chc-primary-text);';
   const select = document.createElement('select');
   select.style.cssText =
-    'height: 100%; border: 0; background: transparent; font-size: 0.75rem; font-weight: 600; color: var(--tmx-color-primary); padding: 0 6px; cursor: pointer;';
+    'height: 100%; border: 0; background: transparent; font-size: 0.75rem; font-weight: 600; color: var(--chc-primary-text); padding: 0 6px; cursor: pointer;';
   const names: Record<CellLayoutChoice, string> = {
     auto: t('gridActions.cellLayoutAuto'),
     tiles: t('gridActions.cellLayoutTiles'),
@@ -419,8 +419,8 @@ interface WarningBarsControl {
 function buildIssuesBadge(issues: ScheduleIssue[]): HTMLElement {
   const badge = document.createElement('span');
   const isError = badgeSeverity(issues) === 'ERROR';
-  const fill = isError ? 'var(--tmx-fill-error, #b91c1c)' : 'var(--tmx-fill-caution, #f59e0b)';
-  const ink = isError ? 'var(--tmx-text-inverse, #fff)' : 'var(--tmx-fill-caution-ink, #1c1917)';
+  const fill = isError ? 'var(--tmx-fill-error)' : 'var(--tmx-fill-caution)';
+  const ink = isError ? 'var(--tmx-text-inverse)' : 'var(--tmx-fill-caution-ink)';
   badge.style.cssText = `font-size: 0.625rem; font-weight: 700; padding: 1px 5px; border-radius: 10px; background: ${fill}; color: ${ink};`;
   // The colour is the message, and colour alone is not an accessible signal. The dataset
   // entry is what a screen reader's label and Journey 134 both read.
@@ -435,9 +435,7 @@ function buildIssuesButton(issues: ScheduleIssue[], warningBars?: WarningBarsCon
   // this is a glyph on the bar's own background, not a filled chip, and the accent
   // family is the one tuned per theme for exactly that.
   const iconColor =
-    badgeSeverity(issues) === 'ERROR'
-      ? 'color: var(--tmx-accent-red, #ff6b6b)'
-      : 'color: var(--tmx-accent-orange, #f59e0b)';
+    badgeSeverity(issues) === 'ERROR' ? 'color: var(--tmx-accent-red)' : 'color: var(--tmx-accent-orange)';
   btn.style.cssText = [
     'position: relative',
     FONT_SIZE_875,
@@ -535,7 +533,7 @@ function buildIssuesPopover(issues: ScheduleIssue[], warningBars?: WarningBarsCo
   for (const issue of issues.slice(0, 30)) {
     const row = document.createElement('div');
     row.style.cssText =
-      'display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--tmx-border-primary, #e5e7eb);';
+      'display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--tmx-border-primary);';
 
     if (issue.matchUpId) {
       row.style.cursor = 'pointer';
@@ -603,7 +601,7 @@ function buildIssuesPopover(issues: ScheduleIssue[], warningBars?: WarningBarsCo
 
   if (issues.length > 30) {
     const more = document.createElement('div');
-    more.style.cssText = 'font-size: 0.6875rem; color: var(--tmx-muted); padding: 6px 0; text-align: center;';
+    more.style.cssText = 'font-size: 0.6875rem; color: var(--tmx-text-muted); padding: 6px 0; text-align: center;';
     more.textContent = `…and ${issues.length - 30} more`;
     container.appendChild(more);
   }

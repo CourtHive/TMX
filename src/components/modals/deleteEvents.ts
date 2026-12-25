@@ -41,7 +41,7 @@ export function deleteEvents(params: { eventIds: string[]; callback?: (result: a
       : `⚠️ You are about to delete ${eventIds.length} events.`;
     items.push({
       text: warningText,
-      style: 'color: var(--tmx-accent-red, #f14668); font-weight: 600; padding: 0.5em 0;',
+      style: 'color: var(--tmx-accent-red); font-weight: 600; padding: 0.5em 0;',
     });
   }
 

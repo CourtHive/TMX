@@ -1,7 +1,7 @@
 .tabulator {
   position: relative;
   border: 1px solid var(--tmx-tab-border);
-  font-size: 16px;
+  font-size: 1rem;
   text-align: left;
   overflow: hidden;
   -webkit-transform: translateZ(0);
@@ -100,7 +100,7 @@
   font-family: 'Font Awesome 6 Free';
   font-weight: 900;
   content: '\f1de';
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-header-popup-button:hover {
@@ -399,7 +399,7 @@
   padding: 10px;
   color: var(--tmx-tab-text-muted);
   font-weight: bold;
-  font-size: 20px;
+  font-size: 1.25rem;
   white-space: normal;
 }
 
@@ -565,7 +565,7 @@
   border-radius: 10px;
   background: var(--tmx-tab-bg);
   font-weight: bold;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .tabulator .tabulator-alert .tabulator-alert-msg.tabulator-alert-state-msg {
@@ -649,7 +649,7 @@
 }
 
 .tabulator-row .tabulator-responsive-collapse table {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .tabulator-row .tabulator-responsive-collapse table tr td {
@@ -945,8 +945,8 @@
   background: var(--tmx-bg-elevated);
   border: 1px solid var(--tmx-border-secondary);
   border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  font-size: 13px;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--tmx-shade) 12%, transparent);
+  font-size: 0.8125rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   z-index: 10000;
@@ -962,7 +962,7 @@
   padding: 3px 5px;
   border-radius: 2px;
   box-shadow: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   pointer-events: none;
 }
 
@@ -1011,7 +1011,7 @@
 
 .tabulator-edit-list {
   max-height: 200px;
-  font-size: 16px;
+  font-size: 1rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -1373,7 +1373,7 @@ body.tabulator-print-fullscreen-hide > *:not(.tabulator-print-fullscreen) {
   margin: 0 0.1875em;
   padding: calc(0.375em - 1px) 0.75em;
   border: 1px solid var(--tmx-tab-border);
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .tabulator .tabulator-footer .tabulator-page.active {

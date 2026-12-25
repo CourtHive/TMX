@@ -11,6 +11,7 @@
  */
 import { buildToggleIconButton, TOGGLE_BG_UNPRESSED, TOGGLE_BTN_BASE_STYLE } from 'components/buttons/toggleIconButton';
 import { wrapSearchWithClear, syncClearVisibility } from 'courthive-components';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { printSchedule } from 'components/modals/printSchedule';
 import { registerGridSearchControl } from './gridSearchControl';
 import { competitionEngine } from 'services/factory/engine';
@@ -25,7 +26,7 @@ const MIN_ROWS_CEILING = 200;
 // duplication across the print button, the Rows stepper, and the search slot.
 const BORDER_RADIUS_6 = 'border-radius: 6px';
 const BORDER_PRIMARY = 'border: 1px solid var(--tmx-border-primary)';
-const COLOR_PRIMARY = 'color: var(--tmx-color-primary)';
+const COLOR_PRIMARY = 'color: var(--chc-primary-text)';
 
 export interface GridHeaderActionsParams {
   selectedDate: string;
@@ -107,9 +108,9 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
   printBtn.style.cssText =
     TOGGLE_BTN_BASE_STYLE +
     `; background: ${TOGGLE_BG_UNPRESSED}` +
-    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue, #3b82f6)');
+    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue)');
   printBtn.innerHTML = '<i class="fa-solid fa-print" style="font-size: 0.75rem;"></i>';
-  printBtn.title = bulkMode ? 'Exit bulk mode to print the saved schedule' : 'Print schedule';
+  nameIconButton(printBtn, bulkMode ? 'Exit bulk mode to print the saved schedule' : 'Print schedule');
   printBtn.disabled = bulkMode;
   printBtn.addEventListener('click', () => {
     if (bulkMode) return;
@@ -127,9 +128,9 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
 
   const shiftBtn = document.createElement('button');
   shiftBtn.style.cssText =
-    TOGGLE_BTN_BASE_STYLE + `; background: ${TOGGLE_BG_UNPRESSED}; color: var(--tmx-accent-blue, #3b82f6)`;
+    TOGGLE_BTN_BASE_STYLE + `; background: ${TOGGLE_BG_UNPRESSED}; color: var(--tmx-accent-blue)`;
   shiftBtn.innerHTML = '<i class="fa-solid fa-down-long" style="font-size: 0.75rem;"></i>';
-  shiftBtn.title = 'Shift courts down (make room above to insert rain-delayed matches)';
+  nameIconButton(shiftBtn, 'Shift courts down (make room above to insert rain-delayed matches)');
   shiftBtn.disabled = !onShiftCourts;
   shiftBtn.addEventListener('click', () => onShiftCourts?.());
 
@@ -137,11 +138,14 @@ export function buildGridHeaderActions(params: GridHeaderActionsParams): GridHea
   resolveBtn.style.cssText =
     TOGGLE_BTN_BASE_STYLE +
     `; background: ${TOGGLE_BG_UNPRESSED}` +
-    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue, #3b82f6)');
+    (bulkMode ? '; opacity: 0.45; cursor: not-allowed' : '; color: var(--tmx-accent-blue)');
   resolveBtn.innerHTML = '<i class="fa-solid fa-arrows-down-to-line" style="font-size: 0.75rem;"></i>';
-  resolveBtn.title = bulkMode
-    ? 'Exit bulk mode to resolve conflicts'
-    : 'Resolve player conflicts (space matches down; courts & times unchanged)';
+  nameIconButton(
+    resolveBtn,
+    bulkMode
+      ? 'Exit bulk mode to resolve conflicts'
+      : 'Resolve player conflicts (space matches down; courts & times unchanged)',
+  );
   resolveBtn.disabled = bulkMode || !onResolveConflicts;
   resolveBtn.addEventListener('click', () => {
     if (bulkMode) return;

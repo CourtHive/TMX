@@ -7,6 +7,7 @@ import { getBracketColumns, attachHeaderTooltip } from './getBracketColumns';
 import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { showTallyReportModal } from 'components/modals/tallyReportModal';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { editGroupNames } from 'components/modals/editGroupNames';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import { scoreGovernor, fixtures } from 'competition-factory';
@@ -341,19 +342,12 @@ export async function createBracketTable({
         const iconGroup = document.createElement('div');
         iconGroup.style.cssText = 'display:flex; align-items:center; gap:4px;';
 
-        const editIcon = document.createElement('i');
-        editIcon.className = 'fa-solid fa-pen-to-square';
-        editIcon.style.cssText =
-          'cursor:pointer; color:var(--tmx-text-secondary, #777); padding:2px 6px; font-size:1em;';
-        editIcon.title = 'Rename groups';
+        // buttons, not clickable <i>: the keyboard reaches them and a screen reader names them
+        const editIcon = bracketIconButton('fa-pen-to-square', 'Rename groups');
         editIcon.onclick = openRename;
         iconGroup.appendChild(editIcon);
 
-        const reportIcon = document.createElement('i');
-        reportIcon.className = 'fa-solid fa-clipboard-list';
-        reportIcon.style.cssText =
-          'cursor:pointer; color:var(--tmx-text-secondary, #777); padding:2px 6px; font-size:1em;';
-        reportIcon.title = 'View tiebreak report';
+        const reportIcon = bracketIconButton('fa-clipboard-list', 'View tiebreak report');
         reportIcon.onclick = () => {
           const groupMatchUps = getStructureMatchUps(structure).filter((mu: any) => mu.structureId === group.groupId);
           if (groupMatchUps.length) {
@@ -437,4 +431,13 @@ export async function createBracketTable({
   eventControlBar({ eventId, drawId, structureId, updateDisplay: replaceTableData });
 
   return { tables, replaceTableData };
+}
+
+function bracketIconButton(icon: string, label: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tmx-icon-button';
+  button.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
+  nameIconButton(button, label);
+  return button;
 }

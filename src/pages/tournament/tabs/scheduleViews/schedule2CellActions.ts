@@ -23,6 +23,7 @@ import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { venueNowClock, venueToday } from 'functions/venueTimeFrame';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionNowMs } from 'services/clock/competitionClock';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { evaluateRest, formatDuration } from './inspectorRest';
 import { isReclick } from 'components/popovers/popoverReclick';
 import { destroyTipster } from 'components/popovers/tipster';
@@ -226,7 +227,7 @@ function makeIconBtn(
     'justify-content: center',
     'transition: opacity 0.15s',
   ].join('; ');
-  btn.title = title;
+  nameIconButton(btn, title);
   btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
   btn.addEventListener('mouseenter', () => {
     btn.style.opacity = '0.8';
@@ -1159,7 +1160,7 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
 
   if (!actionable.length) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'font-size: 0.75rem; color: var(--tmx-muted); font-style: italic;';
+    empty.style.cssText = 'font-size: 0.75rem; color: var(--tmx-text-muted); font-style: italic;';
     empty.textContent = t('schedule.noActiveMatches');
     pop.appendChild(empty);
     showPopover(e.target as HTMLElement, pop);
@@ -1520,7 +1521,7 @@ function showBlockedCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
 
   if (booking.notes) {
     const note = document.createElement('div');
-    note.style.cssText = 'font-size: 0.625rem; color: var(--tmx-muted); font-style: italic; padding-top: 4px;';
+    note.style.cssText = 'font-size: 0.625rem; color: var(--tmx-text-muted); font-style: italic; padding-top: 4px;';
     note.textContent = `Notes: ${booking.notes}`;
     pop.appendChild(note);
   }

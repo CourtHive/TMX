@@ -61,8 +61,8 @@ export function buildScalingsChart(scales: ScaleRatings[], options: ScalingsChar
 
   const select = document.createElement('select');
   select.style.cssText = isCompact
-    ? 'font-size: 0.7rem; padding: 1px 4px; border-radius: 4px; border: 1px solid var(--tmx-border-primary); background: var(--tmx-bg-primary); color: var(--tmx-color-primary);'
-    : 'font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tmx-border-primary); background: var(--tmx-bg-primary); color: var(--tmx-color-primary);';
+    ? 'font-size: 0.7rem; padding: 1px 4px; border-radius: 4px; border: 1px solid var(--tmx-border-primary); background: var(--tmx-bg-primary); color: var(--chc-primary-text);'
+    : 'font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tmx-border-primary); background: var(--tmx-bg-primary); color: var(--chc-primary-text);';
   select.addEventListener('change', () => {
     current = select.value;
     options.onScaleChange?.(current);

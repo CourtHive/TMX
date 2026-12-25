@@ -21,7 +21,7 @@ function navButtonStyles(enabled: boolean): string {
     'border-radius: 4px',
     `border: 1px solid ${enabled ? BORDER_PRIMARY : 'transparent'}`,
     `background: ${enabled ? BG_PRIMARY : 'transparent'}`,
-    `color: ${enabled ? TEXT_PRIMARY : 'var(--tmx-text-secondary, #aaa)'}`,
+    `color: ${enabled ? TEXT_PRIMARY : 'var(--tmx-text-secondary)'}`,
     `cursor: ${enabled ? 'pointer' : 'default'}`,
     'font-size: 0.85em',
     'font-weight: 600',
@@ -150,7 +150,7 @@ export function renderEventSelector({ eventId }: { eventId: string }): void {
   const allLink = document.createElement('button');
   allLink.textContent = t('schedule.allevents');
   allLink.style.cssText =
-    'padding: 0.3em 0.8em; border: none; background: none; color: var(--tmx-text-secondary, #888); cursor: pointer; font-size: 0.85em; white-space: nowrap; text-decoration: underline;';
+    'padding: 0.3em 0.8em; border: none; background: none; color: var(--tmx-text-secondary); cursor: pointer; font-size: 0.85em; white-space: nowrap; text-decoration: underline;';
   allLink.onclick = () => navigateToEvent({});
   wrapper.appendChild(allLink);
 

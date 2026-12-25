@@ -14,6 +14,7 @@ import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { reportSaveOutcome } from 'services/apis/reportSaveOutcome';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { getLoginState } from 'services/authentication/loginState';
+import { nameIconButton } from 'components/buttons/nameIconButton';
 import { printFactSheet } from 'components/modals/printFactSheet';
 import { tournamentEngine } from 'services/factory/engine';
 import { tmxToast } from 'services/notifications/tmxToast';
@@ -39,7 +40,7 @@ import { ADD_TOURNAMENT_TIMEITEM, SET_TOURNAMENT_NOTES } from 'constants/mutatio
 import { FORMAT_WIZARD_ACTION_BUTTON, TOURNAMENT } from 'constants/tmxConstants';
 
 const ICON_BTN_STYLE =
-  'background:var(--tmx-bg-primary); border:1px solid var(--tmx-border-primary); border-radius:4px; padding:4px 8px; cursor:pointer; font-size:14px; color:var(--tmx-text-primary);';
+  'background:var(--tmx-bg-primary); border:1px solid var(--tmx-border-primary); border-radius:4px; padding:4px 8px; cursor:pointer; font-size:0.875rem; color:var(--tmx-text-primary);';
 
 export function createImagePanel(imageUrl?: string, courtSvgSport?: string): HTMLElement {
   const panel = document.createElement('div');
@@ -66,7 +67,7 @@ export function createImagePanel(imageUrl?: string, courtSvgSport?: string): HTM
   } else {
     const placeholder = document.createElement('div');
     placeholder.style.cssText = 'text-align:center; color:var(--tmx-text-muted); padding:24px; font-size:0.95rem;';
-    placeholder.innerHTML = `<i class="fa fa-camera" style="font-size:48px; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentImage')}`;
+    placeholder.innerHTML = `<i class="fa fa-camera" style="font-size:3rem; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentImage')}`;
     panel.appendChild(placeholder);
   }
 
@@ -95,7 +96,7 @@ export function createNotesPanel(notes?: string): HTMLElement {
     const placeholder = document.createElement('div');
     placeholder.style.cssText =
       'display:flex; align-items:center; justify-content:center; height:100%; min-height:160px; color:var(--tmx-text-muted); text-align:center; font-size:0.95rem;';
-    placeholder.innerHTML = `<div><i class="fa fa-file-alt" style="font-size:48px; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentInfo')}</div>`;
+    placeholder.innerHTML = `<div><i class="fa fa-file-alt" style="font-size:3rem; margin-bottom:8px; display:block;"></i>${t('dashboard.noTournamentInfo')}</div>`;
     notesView.appendChild(placeholder);
   }
   panel.appendChild(notesView);
@@ -106,21 +107,21 @@ export function createNotesPanel(notes?: string): HTMLElement {
   const factSheetBtn = document.createElement('button');
   factSheetBtn.style.cssText = ICON_BTN_STYLE;
   factSheetBtn.innerHTML = '<i class="fa fa-file-pdf"></i>';
-  factSheetBtn.title = 'Print Fact Sheet';
+  nameIconButton(factSheetBtn, 'Print Fact Sheet');
   factSheetBtn.addEventListener('click', () => printFactSheet());
   btnContainer.appendChild(factSheetBtn);
 
   const profileBtn = document.createElement('button');
   profileBtn.style.cssText = ICON_BTN_STYLE;
   profileBtn.innerHTML = '<i class="fa fa-clipboard-list"></i>';
-  profileBtn.title = 'Edit Registration Profile';
+  nameIconButton(profileBtn, 'Edit Registration Profile');
   profileBtn.addEventListener('click', () => openRegistrationProfileEditor());
   btnContainer.appendChild(profileBtn);
 
   const editBtn = document.createElement('button');
   editBtn.style.cssText = ICON_BTN_STYLE;
   editBtn.innerHTML = '<i class="fa fa-pencil"></i>';
-  editBtn.title = t('dashboard.editNotes');
+  nameIconButton(editBtn, t('dashboard.editNotes'));
   editBtn.addEventListener('click', () => {
     const notes = tournamentEngine.q.tournamentInfo()?.notes || '';
     openNotesEditor({
@@ -325,7 +326,7 @@ export function createSunburstPanel(structures: StructureInfo[], registration: (
   const setToggleAppearance = () => {
     const showingBurst = view === 'burst';
     toggleBtn.innerHTML = `<i class="fa ${showingBurst ? 'fa-chart-pie' : 'fa-circle-notch'}"></i>`;
-    toggleBtn.title = showingBurst ? t('dashboard.viewCompetitiveness') : t('dashboard.viewBracket');
+    nameIconButton(toggleBtn, showingBurst ? t('dashboard.viewCompetitiveness') : t('dashboard.viewBracket'));
   };
   setToggleAppearance();
   header.appendChild(toggleBtn);
@@ -340,7 +341,10 @@ export function createSunburstPanel(structures: StructureInfo[], registration: (
   const setColorToggleAppearance = () => {
     const competitive = burstColor === 'competitive';
     colorToggleBtn.innerHTML = `<i class="fa ${competitive ? 'fa-fire' : 'fa-seedling'}"></i>`;
-    colorToggleBtn.title = competitive ? t('dashboard.burstColorCompetitive') : t('dashboard.burstColorProgression');
+    nameIconButton(
+      colorToggleBtn,
+      competitive ? t('dashboard.burstColorCompetitive') : t('dashboard.burstColorProgression'),
+    );
   };
   setColorToggleAppearance();
   header.appendChild(colorToggleBtn);

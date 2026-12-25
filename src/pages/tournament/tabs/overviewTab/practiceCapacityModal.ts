@@ -72,7 +72,7 @@ function buildBody(state: { mode: 'unlimited' | 'capped'; capValue: string }, ge
   wrap.style.cssText = 'display: flex; flex-direction: column; gap: 12px; min-width: 340px;';
 
   const help = document.createElement('div');
-  help.style.cssText = 'font-size: 12px; color: var(--sp-muted, #888);';
+  help.style.cssText = 'font-size: 0.75rem; color: var(--sp-muted);';
   help.textContent = t('modals.practiceCapacity.help');
   wrap.appendChild(help);
 

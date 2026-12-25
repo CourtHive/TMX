@@ -26,7 +26,7 @@ function buildContent(): HTMLElement {
   if (!effectivelyComplete) {
     const actionable = counts?.actionable ?? 0;
     const warn = document.createElement('div');
-    warn.style.cssText = 'color:var(--tmx-status-warning, #d97706); font-weight:600;';
+    warn.style.cssText = 'color:var(--tmx-status-warning); font-weight:600;';
     warn.textContent = `⚠ Not complete — ${actionable} match${
       actionable === 1 ? '' : 'es'
     } still to score. Publishing now includes only decided matches; republish again once finished.`;

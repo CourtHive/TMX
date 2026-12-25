@@ -73,7 +73,7 @@ export async function openApplyTimesModal(params: ApplyTimesModalParams): Promis
 
     const summary = document.createElement('div');
     summary.style.cssText =
-      'padding: 8px 12px; background: var(--tmx-bg-secondary, rgba(0,0,0,0.04)); border-radius: 6px; font-size: 0.75rem;';
+      'padding: 8px 12px; background: var(--tmx-bg-secondary); border-radius: 6px; font-size: 0.75rem;';
     if (attachedChoice) {
       const attachedLabel = matchedLabel ?? 'Custom policy (not from this list)';
       summary.innerHTML = `<strong>Currently attached:</strong> ${escapeHtml(attachedLabel)}`;
@@ -100,7 +100,7 @@ export async function openApplyTimesModal(params: ApplyTimesModalParams): Promis
       'border-radius: 4px',
       'border: 1px solid var(--tmx-border-primary)',
       'background: var(--tmx-bg-primary)',
-      'color: var(--tmx-color-primary)',
+      'color: var(--chc-primary-text)',
       'cursor: pointer',
     ].join('; ');
     if (allChoices.length) {
