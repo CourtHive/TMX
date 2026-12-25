@@ -1,5 +1,22 @@
 # Changelog
 
+## [9.10.1](https://github.com/CourtHive/TMX/compare/v9.10.0...v9.10.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **a11y:** close marks and steppers are named buttons ([#2337](https://github.com/CourtHive/TMX/issues/2337)) ([c0f7e59](https://github.com/CourtHive/TMX/commit/c0f7e595b7b2449d15ea50fc29c0353ea14cdda0))
+* **a11y:** name icon-only buttons; tabular digits for scores ([#2334](https://github.com/CourtHive/TMX/issues/2334)) ([d4d7572](https://github.com/CourtHive/TMX/commit/d4d757294c6c640624fd5db44ae4bee50a2df898))
+* **deps:** update competition-factory to 8.7.0 ([#2340](https://github.com/CourtHive/TMX/issues/2340)) ([a4beb2d](https://github.com/CourtHive/TMX/commit/a4beb2d6603eef92bdbb3d5f8b4f377a6a9b2e38))
+* **deps:** update courthive-components to 8.6.0 ([#2336](https://github.com/CourtHive/TMX/issues/2336)) ([07c9394](https://github.com/CourtHive/TMX/commit/07c93941d7e6c967d8ad8779c50b1cc28012368f))
+* **deps:** update courthive-components to 8.6.1 ([#2344](https://github.com/CourtHive/TMX/issues/2344)) ([211250a](https://github.com/CourtHive/TMX/commit/211250a10a4f6b53a72e78b5d3cb4005c2279f12))
+* **deps:** update dependency @courthive/provider-config to v1.2.1 ([#2339](https://github.com/CourtHive/TMX/issues/2339)) ([d3ea190](https://github.com/CourtHive/TMX/commit/d3ea1909204e4c4145083fa03bce42f03ea7b035))
+* **deps:** update dependency camelcase to v10.0.1 ([#2304](https://github.com/CourtHive/TMX/issues/2304)) ([4baf60b](https://github.com/CourtHive/TMX/commit/4baf60b8da1074cc9255e968d16751c1e88e6dd9))
+* **deps:** update pdf-factory to 2.0.5 ([#2343](https://github.com/CourtHive/TMX/issues/2343)) ([37bc597](https://github.com/CourtHive/TMX/commit/37bc597835452f08f08f689208835eb3592948ee))
+* **theme:** define every theme token TMX reads; navbar controls are named buttons ([#2332](https://github.com/CourtHive/TMX/issues/2332)) ([7f82cce](https://github.com/CourtHive/TMX/commit/7f82cce7b6cbd3393a2cce24cf1a5b64fad7f855))
+* **theme:** no raw colours outside the token file ([#2333](https://github.com/CourtHive/TMX/issues/2333)) ([4e2f33e](https://github.com/CourtHive/TMX/commit/4e2f33e05fe935827e1cec40694e5ba7a60fbf71))
+* **theme:** text sizes in rem, not px ([#2335](https://github.com/CourtHive/TMX/issues/2335)) ([d2fe51e](https://github.com/CourtHive/TMX/commit/d2fe51ef752a6d986df40e0ef1542706a71aed51))
+
 ## [9.10.0](https://github.com/CourtHive/TMX/compare/v9.9.0...v9.10.0) (2026-12-22)
 
 
