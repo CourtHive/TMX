@@ -18,6 +18,7 @@ import { presenceIntentionsHeld } from 'services/checkIn/presenceIntentions';
 import { saveTournamentRecord } from 'services/storage/saveTournamentRecord';
 import { venueCalendarDate, venueTimeZone } from 'functions/venueTimeFrame';
 import { canUseDemoClock, getDemoClock } from 'services/clock/demoClock';
+import { showRefusal } from 'services/transitions/blockingMatchUp';
 import { advanceServerSync } from 'services/staleness/serverSync';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { pipelineConfig } from 'config/pipelineConfig';
@@ -188,10 +189,8 @@ export async function mutationRequest(params: MutationParams): Promise<void> {
     if (callback && isFunction(callback)) {
       callback(result);
     } else if (result?.error) {
-      tmxToast({
-        message: playedOrderRefusalMessage(result) ?? result.error.message ?? t('common.error'),
-        intent: 'is-danger',
-      });
+      // A refusal naming the later result in the way (factory 8.7.0) says which match and offers to show it.
+      showRefusal(result, { fallback: playedOrderRefusalMessage(result) ?? result.error.message ?? t('common.error') });
     }
   };
 

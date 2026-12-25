@@ -2562,6 +2562,14 @@
     "overwriteRemoteScore": "Another user scored this match ({{score}}). Overwrite with your result?",
     "overwriteNotConfirmed": "Not saved — the other score stands. Submit again to overwrite it.",
     "clearRefused": "This result can't be cleared: a later match depends on it. Clear that match first.",
+    "blocking": {
+      "clear": "This result can't be cleared: {{matchUp}} depends on it. Clear that match first.",
+      "correction": "This result can't be changed: {{matchUp}} depends on it. Clear that match first.",
+      "feedEligibility": "This change would alter who was fed into {{matchUp}}, which already has a result. Clear that match first.",
+      "other": "{{matchUp}} depends on this result. Clear that match first.",
+      "laterMatch": "a later match",
+      "show": "Show match"
+    },
     "scoreRefused": "This match can't be scored or corrected now: the draw does not offer scoring for it.",
     "scoreDiscardedByFormat": "Changing the format to {{matchUpFormat}} discarded {{count}} set(s): {{sets}}",
     "tournamentNotFound": "Tournament not found",

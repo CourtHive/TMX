@@ -12,6 +12,7 @@ import { openScoreEntryDialog } from 'courthive-components';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { tournamentEngine } from 'services/factory/engine';
 import { policyConstants } from 'competition-factory';
+import { showRefusal } from './blockingMatchUp';
 import { isFunction } from 'functions/typeOf';
 import { t } from 'i18n';
 import {
@@ -73,6 +74,9 @@ export function enterMatchUpScore(params: {
     updateScoringDialogPreview(data);
   });
 
+  // The open dialog, so a refusal's Show can close it before navigating to the match in the way.
+  let dialog: { close: () => void } | undefined;
+
   const onRelayCleanup = () => {
     unsubscribeFromMatchUp(matchUpId);
     // Fires when the modal closes (save, cancel, or dismiss).
@@ -125,8 +129,10 @@ export function enterMatchUpScore(params: {
         // can adjust or cancel.
         // A refused score says WHICH set is wrong in `info` ("Set 1: …"), and the operator needs that
         // more than the generic "Invalid score" — the factory refuses unfinished sets since #5096.
+        // A refusal that names the later result in the way (factory 8.7.0) says which match and offers to show it;
+        // Show closes this dialog first, so the highlighted match is not behind it.
         const message = result.info ?? result.error.message ?? t(COMMON_ERROR);
-        tmxToast({ message, intent: 'is-danger' });
+        showRefusal(result, { fallback: message, beforeShow: () => dialog?.close() });
       } else {
         onAccepted?.();
       }
@@ -185,7 +191,7 @@ export function enterMatchUpScore(params: {
   const clearable = clearPermitted({ matchUp, drawId: matchUp.drawId, matchUpId });
   const disabledMatchUpStatuses = resolveDisabledMatchUpStatuses(matchUp, matchUpId);
 
-  openNewScoreEntry({ matchUp, dispatch, onRelayCleanup, clearable, disabledMatchUpStatuses });
+  dialog = openNewScoreEntry({ matchUp, dispatch, onRelayCleanup, clearable, disabledMatchUpStatuses });
 }
 
 const DIALOG_APPROACHES: ScoreEntryApproach[] = ['dynamicSets', 'dialPad', 'freeScore'];
@@ -212,9 +218,9 @@ function openNewScoreEntry({
   onRelayCleanup: () => void;
   clearable: boolean;
   disabledMatchUpStatuses?: string[];
-}): void {
+}): { close: () => void } {
   const preferred = preferencesConfig.get().scoringApproach as ScoreEntryApproach;
-  openScoreEntryDialog({
+  return openScoreEntryDialog({
     matchUp,
     sides: dialogSides(matchUp),
     context: [matchUp?.roundName, matchUp?.schedule?.courtName].filter(Boolean).join(' · ') || undefined,

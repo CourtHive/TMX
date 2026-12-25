@@ -9,7 +9,7 @@
  */
 import { closeModal, openModal } from 'components/modals/baseModal/baseModal';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { tmxToast } from 'services/notifications/tmxToast';
+import { showRefusal } from 'services/transitions/blockingMatchUp';
 import { tournamentEngine } from 'services/factory/engine';
 import { clearPermitted } from './clearScorePermission';
 import { policyConstants } from 'competition-factory';
@@ -84,7 +84,9 @@ export function recordExitBeforeArrival({
     mutationRequest({
       methods,
       callback: (result: any) => {
-        if (result?.error) tmxToast({ message: result.error.message ?? t('common.error'), intent: 'is-danger' });
+        // A refusal naming the later result in the way says which match; Show closes this modal before navigating.
+        if (result?.error)
+          showRefusal(result, { fallback: result.error.message ?? t('common.error'), beforeShow: closeModal });
         else closeModal();
         isFunction(callback) && callback(result);
       },
