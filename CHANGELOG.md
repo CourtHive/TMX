@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.10.2](https://github.com/CourtHive/TMX/compare/v9.10.1...v9.10.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update courthive-components to 8.6.2 ([#2348](https://github.com/CourtHive/TMX/issues/2348)) ([6209b51](https://github.com/CourtHive/TMX/commit/6209b51d075604dbf4ae14be0114b539f56aede0))
+
 ## [9.10.1](https://github.com/CourtHive/TMX/compare/v9.10.0...v9.10.1) (2026-12-25)
 
 
