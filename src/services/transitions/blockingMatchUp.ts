@@ -25,13 +25,20 @@ export type BlockingMatchUp = {
   label: string;
 };
 
-const { RESULTS_DOWNSTREAM, CANNOT_CHANGE_OUTCOME, CANNOT_CHANGE_FEED_ELIGIBILITY } = errorConditionConstants;
-
-const MESSAGE_KEYS: Record<string, string> = {
-  [RESULTS_DOWNSTREAM.code]: 'toasts.blocking.clear',
-  [CANNOT_CHANGE_OUTCOME.code]: 'toasts.blocking.correction',
-  [CANNOT_CHANGE_FEED_ELIGIBILITY.code]: 'toasts.blocking.feedEligibility',
-};
+/**
+ * The wording for each code that can name a blocker. Read when a message is built, not when the module loads:
+ * `mutationRequest` imports this, and like it (`factory.errorConditionConstants` inside its calls) nothing here should
+ * need the factory's constants just to be imported.
+ */
+function messageKey(code: string | undefined): string {
+  const { RESULTS_DOWNSTREAM, CANNOT_CHANGE_OUTCOME, CANNOT_CHANGE_FEED_ELIGIBILITY } = errorConditionConstants;
+  const keys: Record<string, string> = {
+    [RESULTS_DOWNSTREAM.code]: 'toasts.blocking.clear',
+    [CANNOT_CHANGE_OUTCOME.code]: 'toasts.blocking.correction',
+    [CANNOT_CHANGE_FEED_ELIGIBILITY.code]: 'toasts.blocking.feedEligibility',
+  };
+  return (code && keys[code]) || 'toasts.blocking.other';
+}
 
 /** The id of the result a refusal names as standing in its way, if it names one. */
 export function blockingMatchUpIdOf(result: any): string | undefined {
@@ -67,8 +74,7 @@ export function showBlockingMatchUp(blocking: BlockingMatchUp): void {
 /** The message for a refusal that names a blocking result; undefined when it names none. */
 export function blockingRefusalMessage(result: any, blocking?: BlockingMatchUp): string | undefined {
   if (!blockingMatchUpIdOf(result)) return undefined;
-  const key = MESSAGE_KEYS[result?.error?.code] ?? 'toasts.blocking.other';
-  return t(key, { matchUp: blocking?.label ?? t('toasts.blocking.laterMatch') });
+  return t(messageKey(result?.error?.code), { matchUp: blocking?.label ?? t('toasts.blocking.laterMatch') });
 }
 
 type ShowRefusalOptions = {
