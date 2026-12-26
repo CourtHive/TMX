@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { initDevBridge, waitForAppReady } from '../helpers/dev-bridge';
+import { expectModalOpensUnfocused } from '../helpers/modalFocus';
 
 /**
  * Journey 98 — overview Edit Dates modal pre-fills the tournament's time zone.
@@ -59,5 +60,23 @@ test.describe('Journey 98 — Edit Dates modal time zone pre-fill', () => {
     await expect(tzSearch).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(TZ_VALUE)).toHaveValue(TIME_ZONE);
     await expect(tzSearch).toHaveValue(/^Paris · /);
+  });
+
+  // CA 2026-12-26: a focused date or time-zone picker opens over the form, and focusing one guesses why the director
+  // opened the dialog. It opens with nothing focused.
+  test('the modal opens with nothing focused', async ({ page }) => {
+    const tournamentId = await page.evaluate(async () => {
+      const { tournamentRecord } = dev.factory.mocksEngine.generateTournamentRecord({
+        tournamentName: 'E2E Edit Dates Focus',
+        nonRandom: 1,
+      });
+      dev.factory.tournamentEngine.setState(tournamentRecord);
+      await dev.load(tournamentRecord);
+      return tournamentRecord.tournamentId as string;
+    });
+    await page.goto(`/#/tournament/${tournamentId}/overview`);
+    await page.locator('.dash-stats .dash-panel').first().click();
+    await expect(page.locator(TZ_SEARCH)).toBeVisible({ timeout: 10_000 });
+    await expectModalOpensUnfocused(page);
   });
 });
