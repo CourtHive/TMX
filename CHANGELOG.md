@@ -1,5 +1,14 @@
 # Changelog
 
+## [9.10.3](https://github.com/CourtHive/TMX/compare/v9.10.2...v9.10.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update competition-factory to 8.7.1 ([#2352](https://github.com/CourtHive/TMX/issues/2352)) ([88e2a69](https://github.com/CourtHive/TMX/commit/88e2a693aebb32d8374b8744fef85b568b515179))
+* **deps:** update courthive-components to 8.6.3 ([#2354](https://github.com/CourtHive/TMX/issues/2354)) ([e729049](https://github.com/CourtHive/TMX/commit/e729049bd33c1a357773d86128be172440d9a0ee))
+* **deps:** update pdf-factory to 2.0.6 ([#2353](https://github.com/CourtHive/TMX/issues/2353)) ([fc6347b](https://github.com/CourtHive/TMX/commit/fc6347bc7e02a4300de000d93b549aa39c248a21))
+
 ## [9.10.2](https://github.com/CourtHive/TMX/compare/v9.10.1...v9.10.2) (2026-12-25)
 
 
