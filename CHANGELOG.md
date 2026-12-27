@@ -1,5 +1,16 @@
 # Changelog
 
+## [9.10.4](https://github.com/CourtHive/TMX/compare/v9.10.3...v9.10.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **dates:** open the Edit Dates dialog with nothing focused ([#2359](https://github.com/CourtHive/TMX/issues/2359)) ([dcb18ed](https://github.com/CourtHive/TMX/commit/dcb18edb7c6cc70766107dac0a4fd813637e8725))
+* **deps:** update competition-factory to 8.8.0 ([#2365](https://github.com/CourtHive/TMX/issues/2365)) ([3d7b8b0](https://github.com/CourtHive/TMX/commit/3d7b8b003d9c590584ce87ba53bd9d6f60ee5e17))
+* **deps:** update courthive-components to 8.6.4 ([#2367](https://github.com/CourtHive/TMX/issues/2367)) ([c04dc2f](https://github.com/CourtHive/TMX/commit/c04dc2f15b20afbffc9a3fa1fc264d1bf02b416e))
+* **deps:** update pdf-factory to 2.0.7 ([#2366](https://github.com/CourtHive/TMX/issues/2366)) ([efdefb6](https://github.com/CourtHive/TMX/commit/efdefb6d3f50c3b4a141d69a333c91c2d8370aee))
+* **schedule:** court timing says when a played day has no call times ([#2360](https://github.com/CourtHive/TMX/issues/2360)) ([a16baaf](https://github.com/CourtHive/TMX/commit/a16baafc82f0794f6ff28f30672c6da576e11a9e))
+
 ## [9.10.3](https://github.com/CourtHive/TMX/compare/v9.10.2...v9.10.3) (2026-12-26)
 
 
