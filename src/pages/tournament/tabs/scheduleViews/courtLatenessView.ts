@@ -87,9 +87,16 @@ function pointTitle(court: CourtLateness, p: CourtLateness['points'][number]): s
   return [court.courtName, p.scheduledTime, p.label, status].filter(Boolean).join(' · ');
 }
 
-function summary(court: CourtLateness): string {
+/** A planned court with nothing to draw: not started yet, or played with no call times to measure. */
+function nothingToDraw(court: CourtLateness): string {
+  if (court.uncalledCount) return t('schedule.lateness.noCallTimes', { count: court.uncalledCount });
+  return t('schedule.lateness.nothingYet');
+}
+
+/** A court's one-line summary: the overview row's hover and label, the line's heading, the court menu's view. */
+export function summary(court: CourtLateness): string {
   if (!court.planned) return t('schedule.lateness.noPlan');
-  if (!court.points.length) return t('schedule.lateness.nothingYet');
+  if (!court.points.length) return nothingToDraw(court);
   const current = court.current ?? 0;
   let now: string;
   if (current >= 5) now = t('schedule.lateness.behind', { count: current });
@@ -98,6 +105,7 @@ function summary(court: CourtLateness): string {
   const parts = [now, t('schedule.lateness.worst', { value: signed(court.worst ?? 0) })];
   parts.push(t('schedule.lateness.calledCount', { count: court.calledCount }));
   if (court.waitingCount) parts.push(t('schedule.lateness.waitingCount', { count: court.waitingCount }));
+  if (court.uncalledCount) parts.push(t('schedule.lateness.uncalledCount', { count: court.uncalledCount }));
   return parts.join(' · ');
 }
 
@@ -153,7 +161,7 @@ function overviewRow(court: CourtLateness, span: Span | undefined, nowMs: number
   if (!court.planned || !span) {
     const note = document.createElement('span');
     note.style.cssText = `font-size: 0.75rem; color: ${TEXT_SECONDARY};`;
-    note.textContent = court.planned ? t('schedule.lateness.nothingYet') : t('schedule.lateness.noPlan');
+    note.textContent = court.planned ? nothingToDraw(court) : t('schedule.lateness.noPlan');
     row.appendChild(note);
     return row;
   }

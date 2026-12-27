@@ -9,15 +9,22 @@
  * A court with no planned times (FOLLOWED_BY order, or times never set) has nothing to compare against, and says so:
  * no plan is estimated (CA, 2026-12-19).
  *
+ * A matchUp under way or finished with no call time has no point either, but it is counted (`uncalledCount`). A day
+ * run through a dispatch board that never writes `calledAt` ends with every matchUp played and none called, and the
+ * view must say that, not that nothing has happened yet (CA, 2026-12-26). Its lateness is not estimated from
+ * `scoredTime`: that is when the result was entered, not when the match was called.
+ *
  * Pure: the caller supplies the matchUps, the courts, the instant and the venue zone, so the tests need no clock.
  * Times are read on the venue's clock (`venueWallClockToMs`), not with a fixed UTC offset.
  */
 
+import { factoryConstants, matchUpStatusConstants } from 'competition-factory';
 import { venueWallClockToMs } from 'functions/venueTimeFrame';
-import { factoryConstants } from 'competition-factory';
+import { isCompletedStatus } from 'courthive-components';
 import { minutesLate } from './scheduledTimeLate';
 
 const { FOLLOWED_BY } = factoryConstants.timeItemConstants;
+const { BYE, IN_PROGRESS } = matchUpStatusConstants;
 const MS_PER_MINUTE = 60_000;
 
 export type LatenessPoint = {
@@ -45,6 +52,8 @@ export type CourtLateness = {
   worst?: number;
   calledCount: number;
   waitingCount: number;
+  /** matchUps with a planned time, under way or finished, that carry no call time: played, but nothing to time */
+  uncalledCount: number;
 };
 
 type CourtSource = { courtId: string; courtName?: string };
@@ -66,6 +75,13 @@ function plannedInstant(matchUp: any, scheduledDate: string, timeZone?: string):
 function sidesLabel(matchUp: any): string {
   const names = (matchUp?.sides ?? []).map((side: any) => side?.participant?.participantName).filter(Boolean);
   return names.join(' – ');
+}
+
+/** Under way or finished with no call time: played, so not waiting, and with no call to measure. */
+function playedUncalled(matchUp: any): boolean {
+  const status = matchUp?.matchUpStatus;
+  if (matchUp?.schedule?.calledAt || status === BYE || matchUp?.sides?.some((side: any) => side?.bye)) return false;
+  return status === IN_PROGRESS || isCompletedStatus(status);
 }
 
 function pointFor(matchUp: any, params: LatenessParams): LatenessPoint | undefined {
@@ -111,6 +127,9 @@ export function courtLateness(params: LatenessParams): CourtLateness[] {
       worst: lates.length ? Math.max(...lates) : undefined,
       calledCount: points.filter((p) => !p.waiting).length,
       waitingCount: points.filter((p) => p.waiting).length,
+      uncalledCount: onCourt.filter(
+        (m) => plannedInstant(m, scheduledDate, timeZone) !== undefined && playedUncalled(m),
+      ).length,
     };
   });
 }

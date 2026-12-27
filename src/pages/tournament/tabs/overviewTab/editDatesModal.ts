@@ -187,6 +187,9 @@ export function openEditDatesModal({ onSave }: { onSave: () => void }): void {
 
   modalHandle = openModal({
     title: t('modals.editDates.title'),
+    // Nothing focused on open: a focused date or time-zone picker opens over the form, and focusing either guesses
+    // which of the dialog's settings the director came to change (CA 2026-12-26).
+    autoFocus: false,
     content,
     buttons: [
       { label: t('common.cancel'), intent: NONE, close: true },
