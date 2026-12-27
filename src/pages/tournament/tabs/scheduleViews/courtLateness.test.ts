@@ -79,6 +79,38 @@ describe('courtLateness', () => {
     const [c1] = run([matchUp('m1', 'c1', { scheduledTime: '09:00' })], '2026-12-20T10:00:00.000Z');
     expect(c1.points).toEqual([]);
   });
+
+  // A day run through a dispatch board that never writes `calledAt` (CA, 2026-12-26).
+  it('a matchUp played with no call time has no point, and is counted', () => {
+    const [c1, c2] = run([
+      matchUp('m1', 'c1', { scheduledTime: '09:00', scoredTime: at('10:20') }, 'COMPLETED'),
+      matchUp('m2', 'c1', { scheduledTime: '11:00' }, 'IN_PROGRESS'),
+      matchUp('m3', 'c1', { scheduledTime: '12:00' }, 'WALKOVER'),
+      matchUp('m4', 'c2', { scheduledTime: '09:00', calledAt: at('09:10') }, 'COMPLETED'),
+    ]);
+    expect(c1.points).toEqual([]);
+    expect(c1.planned).toBe(true);
+    expect(c1.uncalledCount).toBe(3);
+    expect(c2.uncalledCount).toBe(0);
+  });
+
+  it('the count ignores a BYE, a matchUp still to play, an unplanned one and a called one', () => {
+    const bye = matchUp('m1', 'c1', { scheduledTime: '09:00' }, 'BYE');
+    const [c1] = run([
+      bye,
+      matchUp('m2', 'c1', { scheduledTime: '15:00' }),
+      matchUp('m3', 'c1', { timeModifiers: ['FOLLOWED_BY'] }, 'COMPLETED'),
+      matchUp('m4', 'c1', { scheduledTime: '10:00', calledAt: at('10:05') }, 'COMPLETED'),
+    ]);
+    expect(c1.uncalledCount).toBe(0);
+    expect(c1.calledCount).toBe(1);
+  });
+
+  it('at the end of a past day, played matchUps with no call time are still counted', () => {
+    const [c1] = run([matchUp('m1', 'c1', { scheduledTime: '09:00' }, 'COMPLETED')], '2026-12-20T02:00:00.000Z');
+    expect(c1.points).toEqual([]);
+    expect(c1.uncalledCount).toBe(1);
+  });
 });
 
 describe('latenessBand', () => {
