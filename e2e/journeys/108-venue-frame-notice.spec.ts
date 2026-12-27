@@ -1,4 +1,5 @@
 import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
+import { expectModalOpensUnfocused } from '../helpers/modalFocus';
 import { test, expect, type Page } from '@playwright/test';
 import { TournamentPage } from '../pages/TournamentPage';
 
@@ -167,6 +168,9 @@ test.describe('Journey 108 — the venue-frame notice says when the clock is a g
     await page.locator(NOTICE).click();
     await expect(page.locator(MODAL)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(EDIT_DATES_MARKER)).toHaveCount(1);
+    // ...and opens with nothing focused: the notice asks for a zone, but focusing the picker would still open it
+    // over the form before the director has read the dialog (CA 2026-12-26)
+    await expectModalOpensUnfocused(page);
   });
 
   // Regression, #1362 follow-up. The test BELOW this one sets the zone out of
