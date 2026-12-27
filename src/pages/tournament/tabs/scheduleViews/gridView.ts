@@ -245,6 +245,29 @@ const STRIP_CELL_HEIGHT_PX = 80;
 /** The space between cells in a fixed layout. The grid and the Now strip must agree, or their columns part. */
 const FIXED_LAYOUT_GAP_PX = 8;
 
+/** The space between columns: a 1px rule in the classic grid, a gutter between cards in a fixed layout. */
+function columnGapPx(layout: string): number {
+  return layout === 'classic' ? 1 : FIXED_LAYOUT_GAP_PX;
+}
+
+/**
+ * Room after the last court column, so its cards stand off the grid's right edge as every other column's stand off
+ * their neighbour (CA, 27 December 2026: "the card's right edge is undifferentiated"). The classic grid is ruled
+ * lines, edge to edge, and takes none.
+ */
+function trailingGapPx(layout: string): number {
+  return layout === 'classic' ? 0 : FIXED_LAYOUT_GAP_PX;
+}
+
+/**
+ * The narrowest the grid, and the Now strip over it, may be, as a border-box width: every column at its floor, the
+ * gaps between them and the room after the last. Without the gaps the columns spilled past the grid's own box (80px
+ * at ten courts), over any room left after them.
+ */
+function gridMinWidthPx(layout: string, totalColumns: number, minCourtWidth: number): number {
+  return GRID_TIME_COL_WIDTH_PX + totalColumns * (minCourtWidth + columnGapPx(layout)) + trailingGapPx(layout);
+}
+
 let activeControl: SchedulePageControl | null = null;
 let currentDate = '';
 let bulkMode = false;
@@ -3492,12 +3515,14 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     const gridStyle = [
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
-      fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
+      `gap: ${columnGapPx(layout)}px`,
       // The ground is its own layer (gridGround), under the time and court columns only; isolation keeps it
       // above whatever is behind the grid and below every cell.
       'position: relative',
       'isolation: isolate',
-      `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
+      'box-sizing: border-box',
+      `padding-inline-end: ${trailingGapPx(layout)}px`,
+      `min-width: ${gridMinWidthPx(layout, totalColumns, MIN_COURT_WIDTH)}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
 
@@ -3875,7 +3900,7 @@ function buildActiveStripData(date: string): ActiveStripPanelData {
   latestCellLayout = cellLayouts.resolveCellLayout(courtCount);
   const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth());
   const gridTemplateColumns = `${GRID_TIME_COL_WIDTH_PX}px repeat(${totalColumns}, minmax(${minCourtWidthPx}px, 1fr))`;
-  const minWidth = `${GRID_TIME_COL_WIDTH_PX + totalColumns * minCourtWidthPx}px`;
+  const minWidth = `${gridMinWidthPx(latestCellLayout, totalColumns, minCourtWidthPx)}px`;
 
   const dayBlocks = loadDayBlocks(date);
   const courtBlocks = buildCurrentCourtBlocks(date, dayBlocks);
@@ -4049,7 +4074,13 @@ function refreshActiveStrip(date: string): void {
     if (pill && cell.dataset.lastReportedAt) markLastReported(pill, cell.dataset.lastReportedAt);
   }
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
-  if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
+  // It takes the same room after its last court, inside the same border-box minimum width.
+  if (activeStrip) {
+    const style = activeStrip.element.style;
+    style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
+    style.boxSizing = 'border-box';
+    style.paddingInlineEnd = `${trailingGapPx(latestCellLayout)}px`;
+  }
   // "Now" only means something today: never auto-call on another date.
   if (date === todayIso()) runAutoCallPass(data.grid.columns, date);
 }
