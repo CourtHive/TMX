@@ -1045,6 +1045,7 @@
     "shotgunStart": "Shotgun start",
     "startMatch": "Start match",
     "callToCourt": "Call to court",
+    "callBlockedNowOccupied": "{{court}} has a match in its Now slot. Call the next one once that match is finished or uncalled.",
     "startTime": "Start time",
     "endTime": "End time",
     "completedTimes": {

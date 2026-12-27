@@ -79,15 +79,43 @@ function classify(cell: StripCell): Classification {
   return 'pending';
 }
 
+/** The match holding a court's Now slot: a live one, or a pending one already called. `exceptMatchUpId` is skipped. */
+export function nowSlotOccupant(column: StripColumn, exceptMatchUpId?: string): StripCell | undefined {
+  for (const cell of column.cells) {
+    if (!cell || cell.matchUpId === exceptMatchUpId) continue;
+    const kind = classify(cell);
+    if (kind === 'live' || (kind === 'pending' && cell.calledAt)) return cell;
+  }
+  return undefined;
+}
+
 /** A court is occupied when it has a live match OR a pending match already called. */
 function courtOccupied(column: StripColumn): boolean {
-  for (const cell of column.cells) {
-    if (!cell) continue;
-    const kind = classify(cell);
-    if (kind === 'live') return true;
-    if (kind === 'pending' && cell.calledAt) return true;
+  return !!nowSlotOccupant(column);
+}
+
+/**
+ * One court's column of a day's schedule rows (`getCachedScheduleMatchUps`), as the strip reads it. A row may hold any
+ * number of courts under `courtPrefix` keys; the court is found by the cells' own `courtId`.
+ */
+export function courtColumnFromRows(rows: any[], courtPrefix: string, courtId: string): StripColumn {
+  const cells: StripCell[] = [];
+  for (const row of rows ?? []) {
+    for (const [key, cell] of Object.entries(row ?? {})) {
+      const value = cell as any;
+      if (!key.startsWith(courtPrefix) || !value?.matchUpId || value.schedule?.courtId !== courtId) continue;
+      cells.push({
+        matchUpId: value.matchUpId,
+        drawId: value.drawId,
+        matchUpStatus: value.matchUpStatus,
+        winningSide: value.winningSide,
+        hasScore: !!(value.score?.scoreStringSide1 || value.score?.scoreStringSide2),
+        calledAt: value.schedule?.calledAt,
+        payload: value,
+      });
+    }
   }
-  return false;
+  return { courtId, cells };
 }
 
 /** The next auto-callable match: pending, un-called, decided by neither side, both participants present. */
