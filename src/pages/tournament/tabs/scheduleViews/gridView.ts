@@ -56,7 +56,7 @@ import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { readTournamentRecord } from 'services/factory/passReads';
 import { isDemoClockEligible } from 'services/clock/demoClock';
-import { buildCatalogReorderMethods } from './catalogReorder';
+import { scheduledMatchUpToCatalogItem, scheduledTimeToMinutes, writeCatalogReorder } from './scheduledCatalog';
 import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openClearListedUnplaced } from './clearScheduleActions';
 import { openScheduleLockMenu } from './scheduleLockActions';
@@ -96,7 +96,6 @@ import {
   visibleCatalogGroups,
 } from 'courthive-components';
 import type {
-  CatalogReorderChange,
   ScheduleCellLayout,
   SchedulePageConfig,
   SchedulePageControl,
@@ -793,7 +792,7 @@ export function renderGridView(
     // `executeMethods`, so bulk mode stages it like any other schedule change. Not offered in Plan
     // mode: a scenario placement holds a matchUp's whole schedule, and a `{ timeOrder }`-only write
     // folded into it would erase the planned time and court.
-    onCatalogReorder: planContext ? undefined : (change) => writeCatalogReorder(change, refresh),
+    onCatalogReorder: planContext ? undefined : (change) => writeCatalogReorder(change, executeMethods, refresh),
 
     onMatchUpSelected: () => {
       // Selection is store-local: the Inspector reads `state.selectedMatchUp`
@@ -1371,7 +1370,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   // `writeCatalogReorder`).
   const scheduledReorder = attachCatalogReorder(scheduledCardsContainer, {
     catalog: () => buildCatalog(currentDate),
-    onReorder: (change) => writeCatalogReorder(change, refresh),
+    onReorder: (change) => writeCatalogReorder(change, executeMethods, refresh),
   });
   disposeScheduledReorder?.();
   disposeScheduledReorder = () => scheduledReorder.destroy();
@@ -1971,19 +1970,6 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   });
 }
 
-/**
- * Write a time-block reorder from the catalog or the Scheduled panel: each changed `timeOrder`, then a
- * refresh that pushes fresh cards (neither list reorders its own cards). Through `executeMethods`, so
- * bulk mode stages it like any other schedule change. Callers do not offer reorder in Plan mode.
- */
-function writeCatalogReorder(change: CatalogReorderChange, refresh: () => void): void {
-  const { matchUps } = getCachedAllMatchUps();
-  const drawIdOf = (id: string) => (matchUps || []).find((m: any) => m.matchUpId === id)?.drawId;
-  const methods = buildCatalogReorderMethods(change, drawIdOf);
-  if (methods.length) executeMethods(methods, refresh);
-  else refresh();
-}
-
 /** `ignore` refuses a drag the target must not take, such as a Scheduled-panel reorder. */
 function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void, ignore?: () => boolean): void {
   el.addEventListener('dragover', (e) => {
@@ -2054,18 +2040,6 @@ function unscheduleFromCourt(matchUpId: string, drawId: string, refresh: () => v
     ],
     refresh,
   );
-}
-
-// Convert an "HH:mm" schedule string to total minutes; missing/invalid times
-// sort to the bottom of the Scheduled tab by returning +Infinity.
-function scheduledTimeToMinutes(time: string | undefined): number {
-  if (!time || typeof time !== 'string') return Number.POSITIVE_INFINITY;
-  const parts = time.split(':');
-  if (parts.length < 2) return Number.POSITIVE_INFINITY;
-  const h = Number.parseInt(parts[0], 10);
-  const m = Number.parseInt(parts[1], 10);
-  if (Number.isNaN(h) || Number.isNaN(m)) return Number.POSITIVE_INFINITY;
-  return h * 60 + m;
 }
 
 export function destroyGridView(): void {
@@ -4909,34 +4883,6 @@ function listScheduledOrphans(scheduledDate: string): any[] {
  * catalog. `isScheduled` is forced to false so dragstart wires up — the
  * prominent-time option on buildMatchUpCard handles the visual differentiation.
  */
-function scheduledMatchUpToCatalogItem(m: any): CatalogMatchUpItem {
-  return {
-    matchUpId: m.matchUpId,
-    eventId: m.eventId ?? '',
-    eventName: m.eventName ?? '',
-    drawId: m.drawId ?? '',
-    drawName: m.drawName,
-    structureId: m.structureId ?? '',
-    structureName: m.structureName,
-    stage: m.stage,
-    roundNumber: m.roundNumber ?? 0,
-    roundName: m.roundName,
-    matchUpFormat: m.matchUpFormat,
-    matchUpType: m.matchUpType,
-    matchUpStatus: m.matchUpStatus,
-    gender: m.gender,
-    sides: (m.sides || []).map((s: any) => ({
-      participantName: s.participant?.participantName ?? s.participantName,
-      participantId: s.participantId ?? s.participant?.participantId,
-      seedNumber: s.seedValue ?? s.seedNumber,
-      individualParticipants: s.participant?.individualParticipants,
-    })),
-    isScheduled: false,
-    scheduledTime: m.schedule?.scheduledTime,
-    scheduledCourtName: m.schedule?.courtName,
-    timeOrder: m.schedule?.timeOrder,
-  };
-}
 
 // Active plan's placements keyed by matchUpId (empty outside Plan mode).
 function planPlacementMap(): { [matchUpId: string]: any } {
