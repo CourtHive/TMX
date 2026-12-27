@@ -170,6 +170,24 @@ test.describe('Journey 244 — Schedule Queue courts', () => {
     expect(called.calledAt).toBeTruthy();
   });
 
+  test('a court with a match called to it takes no second call (CA, 27 December 2026)', async ({ page }) => {
+    // Court 2 holds the called match [1]; [2] waits for court 2, [3] has no court.
+    const s = await seed(page, { tournamentId: 'e2e-queue-one-call', date, waiting: [{ court: 1 }, {}] });
+    await openQueue(page, s.tournamentId);
+    const [, , forBusyCourt, unplaced] = s.ids;
+
+    // No Call on a match whose court already holds one, though it can still be given another court.
+    const busyCard = page.locator(card('waiting', forBusyCourt));
+    await expect(busyCard.getByRole('button', { name: 'Court' })).toBeVisible();
+    await expect(busyCard.getByRole('button', { name: 'Call' })).toHaveCount(0);
+
+    // Call with no court offers only courts holding no match: not court 2.
+    await page.locator(card('waiting', unplaced)).getByRole('button', { name: 'Call' }).click();
+    const menu = page.locator(MENU);
+    await expect(menu.getByText(s.courts[2].courtName, { exact: true })).toBeVisible();
+    await expect(menu.getByText(s.courts[1].courtName, { exact: true })).toHaveCount(0);
+  });
+
   test('Uncall sends a called match with no score back to Waiting', async ({ page }) => {
     const s = await seed(page, { tournamentId: 'e2e-queue-uncall', date });
     await openQueue(page, s.tournamentId);

@@ -124,10 +124,11 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
 
   const call = (matchUp: any) => {
     const courtId = matchUp.schedule?.courtId;
-    if (courtId && holdsRowOn(matchUp, courtId)) return queueCall(matchUp, date, refresh);
+    if (courtId && holdsRowOn(matchUp, courtId)) return queueCall(matchUp, date, refresh, () => readCourt(courtId));
     const callOnto = (id: string) => queueCallOnto({ matchUp, date, courtId: id, readCourt, onDone: refresh });
     if (courtId) return callOnto(courtId);
-    const offered = courts().filter((court) => !court.disabled && !court.live);
+    // One call per court: only courts holding no match are offered.
+    const offered = courts().filter((court) => court.free);
     pickCourt(matchUp.matchUpId, 'call', offered, (court) => callOnto(court.courtId));
   };
 

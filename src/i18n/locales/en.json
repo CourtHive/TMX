@@ -4611,6 +4611,7 @@
     "forCourt": "For {{court}}",
     "pickCourt": "Which court?",
     "noCourt": "No court is free",
+    "courtTaken": "{{court}} already has a match called or in play. A court takes one call at a time.",
     "finishing": "Finishing",
     "aboutMinutes": "About {{minutes}} min",
     "stats": {

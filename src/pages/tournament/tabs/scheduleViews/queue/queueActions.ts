@@ -36,6 +36,7 @@ import { ADD_MATCHUP_SCHEDULE_ITEMS, SET_MATCHUP_CALLED_AT } from 'constants/mut
 import { COMPETITION_ENGINE } from 'constants/tmxConstants';
 
 const { TEAM } = participantConstants;
+const WARNING = 'is-warning';
 
 /** Runs schedule methods straight away (the Queue is today's: no plan, no bulk draft) and then refreshes. */
 export function executeQueueMethods(methods: any[], onRefresh: () => void): void {
@@ -69,8 +70,21 @@ export function queueScore(matchUp: any, onDone: () => void): void {
   }
 }
 
-/** Call a matchUp to its court: the check-in confirmation first, then the call stamped on the competition clock. */
-export function queueCall(matchUp: any, scheduledDate: string, onDone: () => void): void {
+/** Said when a court already holds a match: a court takes one call at a time (CA, 27 December 2026). */
+function courtTaken(court: QueueCourt | undefined): void {
+  scheduleToast({ message: t('queue.courtTaken', { court: court?.label ?? '' }), intent: WARNING });
+}
+
+/**
+ * Call a matchUp to the court it has a row on: the check-in confirmation first, then the call stamped on the
+ * competition clock. The court is read again on confirming and the call refused if it now holds another match.
+ */
+export function queueCall(
+  matchUp: any,
+  scheduledDate: string,
+  onDone: () => void,
+  readCourt?: () => QueueCourt | undefined,
+): void {
   const { matchUpId, drawId } = matchUp;
   if (!drawId) return;
   confirmCheckInCall({
@@ -78,6 +92,11 @@ export function queueCall(matchUp: any, scheduledDate: string, onDone: () => voi
     drawId,
     scheduledDate,
     onConfirmed: () => {
+      const court = readCourt?.();
+      if (readCourt && !court?.free) {
+        courtTaken(court);
+        return onDone();
+      }
       const calledAtMs = competitionNowMs();
       if (calledAtMs === undefined) {
         tmxToast({ message: t('schedule.clockUnavailable'), intent: 'is-danger' });
@@ -126,7 +145,7 @@ function unlessLocked(matchUp: any, write: (overrideScheduleLock: boolean) => vo
   confirmModal({
     title: t('schedule.lockedMoveTitle'),
     query: t('schedule.lockedMoveConfirm'),
-    okIntent: 'is-warning',
+    okIntent: WARNING,
     okAction: () => write(true),
   });
 }
@@ -180,7 +199,7 @@ export function holdsRowOn(matchUp: any, courtId: string): boolean {
 
 /**
  * Call a match onto a court it has no row on: the check-in confirmation, then the court read again (another desk may
- * have put a match on it), a row, and the call, in one request. Refused while a match is live there.
+ * have put a match on it), a row, and the call, in one request. Refused while the court holds another match.
  */
 export function queueCallOnto(params: {
   matchUp: any;
@@ -199,9 +218,14 @@ export function queueCallOnto(params: {
     onConfirmed: () =>
       unlessLocked(matchUp, (overrideScheduleLock) => {
         const court = readCourt(courtId);
-        const row = court && !court.live ? queueRowFor(date, court) : undefined;
+        // One call at a time: another desk may have called a match here while the dialog was open.
+        if (court && !court.free) {
+          courtTaken(court);
+          return onDone();
+        }
+        const row = court ? queueRowFor(date, court) : undefined;
         if (!court || row === undefined) {
-          scheduleToast({ message: t('schedule.sendUnavailable'), intent: 'is-warning' });
+          scheduleToast({ message: t('schedule.sendUnavailable'), intent: WARNING });
           return onDone();
         }
         const calledAtMs = competitionNowMs();

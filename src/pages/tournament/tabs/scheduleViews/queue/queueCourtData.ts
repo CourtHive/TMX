@@ -18,9 +18,9 @@ export interface QueueCourt {
   label: string;
   /** Out of use today. */
   disabled: boolean;
-  /** A match is live here: a manual Call onto it is refused. */
-  live: boolean;
-  /** Nothing on court here and in use: a waiting match may go on by itself. */
+  /** A match is called, live, suspended or incomplete here: the court takes no other call (CA, 27 December 2026). */
+  occupied: boolean;
+  /** In use and holding no match: a match may be called onto it, by the operator or by itself. */
   free: boolean;
   entries: CourtRowEntry[];
 }
@@ -36,13 +36,14 @@ export function readQueueCourts(date: string, day: QueueDay, stateOf: StateOf): 
     const onCourt = day.matchUps.filter((matchUp) => matchUp.schedule?.courtId === court.courtId);
     const entries = onCourt.map((matchUp) => ({ courtOrder: matchUp.schedule?.courtOrder, state: stateOf(matchUp) }));
     const isDisabled = disabled.has(court.courtId);
+    const occupied = entries.some((entry) => occupiesCourt(entry.state));
     return {
       courtId: court.courtId,
       venueId: court.venueId,
       label: [multipleVenues && court.venueName, court.courtName ?? court.courtId].filter(Boolean).join(' · '),
       disabled: isDisabled,
-      live: entries.some((entry) => entry.state === 'live'),
-      free: !isDisabled && !entries.some((entry) => occupiesCourt(entry.state)),
+      occupied,
+      free: !isDisabled && !occupied,
       entries,
     };
   });
