@@ -7,19 +7,37 @@
  *   does. The board keeps scroll and focus across a rebuild.
  * - **Sorts:** the Waiting grouping is the scheduled catalog's own (shared with the Grid); the On court and Completed
  *   sorts are the Queue's.
+ * - **Actions:** Score, Call, Court (a target court), Uncall and the Waiting moves (`queueActions`). A Call or Court
+ *   with no court to hand asks which, in a menu on the card's button.
+ * - **Automatic move:** after every refresh, every half minute and whenever the competition clock moves, a free court
+ *   takes its next waiting match (`queueAutoMove`).
  * - **Venue midnight:** checked every half minute. The Queue leaves for Grid once its date is no longer today, and not
  *   while a score entry is open (`queueBoundary`).
  */
 import { readScheduledGroupBy, writeScheduledGroupBy } from '../gridViewStorage';
 import { isScoringActive } from 'services/transitions/activeScoringGuard';
+import { onCompetitionClockChange } from 'services/clock/competitionClock';
 import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { buildQueueModel, createQueueBoard } from 'courthive-components';
 import { venueTimeZone, venueToday } from 'functions/venueTimeFrame';
-import { queueInputs, readQueueDay, type QueueDay } from './queueData';
-import { queueCall, queueMove, queueScore } from './queueActions';
+import { queueInputs, queueStateOf, readQueueDay, type QueueDay } from './queueData';
+import { readQueueCourts, type QueueCourt } from './queueCourtData';
+import { tipster } from 'components/popovers/tipster';
+import { createQueueAutoMove } from './queueAutoMove';
 import { buildQueueStatsPanel } from './queueStatsPanel';
 import { queueBoundary } from './queueAvailability';
 import { getQueueLabels } from './queueLabels';
+import { t } from 'i18n';
+import {
+  executeQueueMethods,
+  holdsRowOn,
+  queueCall,
+  queueCallOnto,
+  queueMove,
+  queueScore,
+  queueTargetCourt,
+  queueUncall,
+} from './queueActions';
 
 // constants and types
 import type { CompletedSort, QueueBoard, QueueSorts, FinishingOrderMemory, OnCourtSort } from 'courthive-components';
@@ -70,6 +88,13 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
   let disposed = false;
   let scheduled = false;
 
+  const autoMove = createQueueAutoMove({
+    date,
+    stateOf: (matchUp) => queueStateOf(venueTimeZone())(matchUp),
+    execute: executeQueueMethods,
+    onDone: () => refresh(),
+  });
+
   const refresh = () => {
     if (disposed) return;
     day = readQueueDay(date);
@@ -78,9 +103,38 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
     board = result;
     queue.update(result);
     stats.update(result);
+    autoMove.run(day, result);
   };
 
   const record = (matchUpId: string) => day?.originals.get(matchUpId);
+  const courts = (): QueueCourt[] => (day ? readQueueCourts(date, day, queueStateOf(venueTimeZone())) : []);
+  const readCourt = (courtId: string) => courts().find((court) => court.courtId === courtId);
+
+  /** A menu of courts on the card's button; `pick` runs with the court chosen. */
+  const pickCourt = (matchUpId: string, kind: string, offered: QueueCourt[], pick: (court: QueueCourt) => void) => {
+    const button = [...queue.element.querySelectorAll<HTMLElement>('.chc-queue-card__action')].find(
+      (el) => el.dataset.matchUpId === matchUpId && el.dataset.action === kind,
+    );
+    if (!button) return;
+    const items = offered.length
+      ? offered.map((court) => ({ text: court.label, onClick: () => pick(court) }))
+      : [{ text: t('queue.noCourt'), onClick: () => undefined }];
+    tipster({ title: t('queue.pickCourt'), items, target: button, config: { placement: 'bottom' } });
+  };
+
+  const call = (matchUp: any) => {
+    const courtId = matchUp.schedule?.courtId;
+    if (courtId && holdsRowOn(matchUp, courtId)) return queueCall(matchUp, date, refresh);
+    const callOnto = (id: string) => queueCallOnto({ matchUp, date, courtId: id, readCourt, onDone: refresh });
+    if (courtId) return callOnto(courtId);
+    const offered = courts().filter((court) => !court.disabled && !court.live);
+    pickCourt(matchUp.matchUpId, 'call', offered, (court) => callOnto(court.courtId));
+  };
+
+  const target = (matchUp: any) => {
+    const offered = courts().filter((court) => !court.disabled);
+    pickCourt(matchUp.matchUpId, 'court', offered, (court) => queueTargetCourt(matchUp, date, court, refresh));
+  };
 
   const queue = createQueueBoard({
     labels: getQueueLabels(),
@@ -97,7 +151,9 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
       const matchUp = record(card.matchUpId);
       if (!matchUp || !board) return;
       if (action.kind === 'score') queueScore(matchUp, refresh);
-      else if (action.kind === 'call') queueCall(matchUp, date, refresh);
+      else if (action.kind === 'call') call(matchUp);
+      else if (action.kind === 'court') target(matchUp);
+      else if (action.kind === 'uncall') queueUncall(matchUp, refresh);
       else {
         const queueIds = new Set(board.columns[0].groups.flatMap((group) => group.cards.map((c) => c.matchUpId)));
         const queueMatchUps = [...(day?.originals.values() ?? [])].filter((m) => queueIds.has(m.matchUpId));
@@ -118,10 +174,17 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
     });
   });
 
+  // A moved competition clock (a demo, a time warp) can make a held match due: it goes on at once, not at the tick.
+  const unsubscribeClock = onCompetitionClockChange(() => {
+    if (!disposed && day && board) autoMove.run(day, board);
+  });
+
   const midnight = setInterval(() => {
     if (disposed) return;
     const boundary = queueBoundary({ queueDate: date, venueToday: venueToday(), scoringActive: isScoringActive() });
-    if (boundary === 'leave') onLeave();
+    if (boundary === 'leave') return onLeave();
+    // A match held back for its time goes on when the time comes, not only when something else changes.
+    if (day && board) autoMove.run(day, board);
   }, MIDNIGHT_CHECK_MS);
 
   refresh();
@@ -133,6 +196,7 @@ export function renderQueueView(container: HTMLElement, date: string, onLeave: (
       disposed = true;
       clearInterval(midnight);
       unsubscribe();
+      unsubscribeClock();
       queue.destroy();
     },
   };

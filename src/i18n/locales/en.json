@@ -4609,6 +4609,8 @@
     "showPanel": "Show panel",
     "hidePanel": "Hide panel",
     "forCourt": "For {{court}}",
+    "pickCourt": "Which court?",
+    "noCourt": "No court is free",
     "finishing": "Finishing",
     "aboutMinutes": "About {{minutes}} min",
     "stats": {
