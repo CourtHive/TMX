@@ -17,6 +17,7 @@
  *   /tournament/:id/scheduling/:date/profile
  *   /tournament/:id/scheduling/:date/check-in                     → live match check-in desk
  *   /tournament/:id/scheduling/:date/grid
+ *   /tournament/:id/scheduling/:date/desk                         → the venue's today only; any other date opens Grid
  *   /tournament/:id/scheduling/:date/plan                         → only while featureFlags.schedulePlan is on
  */
 
@@ -41,6 +42,9 @@ import { resolveScheduleDate } from '../scheduleUtils';
 import { featureFlags } from 'config/featureFlags';
 import { context } from 'services/context';
 import { renderCheckInView } from '../scheduleViews/checkInView';
+import { deskAvailable } from '../scheduleViews/desk/deskAvailability';
+import { renderDeskView, type DeskView } from '../scheduleViews/desk/deskView';
+import { venueToday } from 'functions/venueTimeFrame';
 import { t } from 'i18n';
 import {
   renderGridView,
@@ -77,14 +81,14 @@ import {
 
 import { SCHEDULING_CONTAINER, SCHEDULING_CONTROL, SCHEDULING_TAB, TOURNAMENT } from 'constants/tmxConstants';
 
-export type SchedulingMode = 'availability' | 'profile' | 'check-in' | 'grid' | 'plan';
+export type SchedulingMode = 'availability' | 'profile' | 'check-in' | 'grid' | 'desk' | 'plan';
 
 interface RenderSchedulingTabParams {
   scheduledDate?: string;
   mode?: SchedulingMode;
 }
 
-const VALID_MODES: SchedulingMode[] = ['availability', 'profile', 'check-in', 'grid', 'plan'];
+const VALID_MODES: SchedulingMode[] = ['availability', 'profile', 'check-in', 'grid', 'desk', 'plan'];
 const DEFAULT_MODE: SchedulingMode = 'grid';
 
 // Share the same localStorage keys as /schedule2 so a user's catalog +
@@ -104,6 +108,8 @@ let currentMode: SchedulingMode | null = null;
 let checkInView: ReturnType<typeof renderCheckInView> | null = null;
 // The Check-In workspace is the one surface that recovers a stale record without a click (option B).
 let stopCheckInRecovery: (() => void) | null = null;
+let deskView: DeskView | null = null;
+let stopDeskRecovery: (() => void) | null = null;
 let stopDraftGuard: (() => void) | null = null;
 let availabilityInstance: AvailabilityGridInstance | null = null;
 // Tournament id whose shared-facility reserved cells (other tournaments' court occupancy) are cached,
@@ -226,7 +232,10 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
   // engine isn't reachable from the router callback — resolve it here.
   const isExplicitDate = params.scheduledDate && params.scheduledDate !== 'today';
   const resolvedDate = isExplicitDate ? params.scheduledDate! : resolveScheduleDate();
-  const resolvedMode: SchedulingMode = isValidMode(params.mode) ? params.mode : DEFAULT_MODE;
+  const requestedMode: SchedulingMode = isValidMode(params.mode) ? params.mode : DEFAULT_MODE;
+  // The Desk shows the venue's today only (CA, 2026-12-26): a Desk route on any other date opens Grid.
+  const deskOffered = deskAvailable(resolvedDate, venueToday());
+  const resolvedMode: SchedulingMode = requestedMode === 'desk' && !deskOffered ? DEFAULT_MODE : requestedMode;
   const tournamentId = readTournamentInfo()?.tournamentInfo?.tournamentId ?? '';
 
   // Persist selected date for cross-route continuity with /schedule2.
@@ -252,7 +261,9 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
     recomputeDates: () => buildScheduleDates(resolvedDate),
     onDateChange: (date: string) => {
       guardUnsavedAndProceed(() => {
-        context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${date}/${resolvedMode}`);
+        // Leaving today from the Desk returns to Grid.
+        const mode = resolvedMode === 'desk' && !deskAvailable(date, venueToday()) ? DEFAULT_MODE : resolvedMode;
+        context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${date}/${mode}`);
       });
     },
     onModeChange: (newMode: SchedulingMode) => {
@@ -260,6 +271,7 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
         context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${resolvedDate}/${newMode}`);
       });
     },
+    deskOffered,
   });
   currentHeader = header;
   controlEl.appendChild(header.element);
@@ -276,6 +288,8 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
     // Arriving with a copy already known to be stale: no new signal will come (the probe skips a stale copy), so
     // the desk catches up now, if nothing is in progress.
     recoverIfSafe();
+  } else if (resolvedMode === 'desk') {
+    renderDeskMode(containerEl, resolvedDate, tournamentId);
   } else if (resolvedMode === 'grid') {
     renderGridMode(containerEl, resolvedDate, params);
   } else if (resolvedMode === 'plan') {
@@ -327,6 +341,10 @@ export function destroySchedulingTab(): void {
 function destroyCurrentMode(): void {
   stopCheckInRecovery?.();
   stopCheckInRecovery = null;
+  stopDeskRecovery?.();
+  stopDeskRecovery = null;
+  deskView?.destroy();
+  deskView = null;
   checkInView?.destroy();
   checkInView = null;
   actionBarRef = null;
@@ -454,6 +472,19 @@ function renderGridMode(container: HTMLElement, scheduledDate: string, params: R
   setGridSidebarVisible(gridCatalogVisible);
 
   container.appendChild(buildActionBarMount());
+}
+
+function renderDeskMode(container: HTMLElement, scheduledDate: string, tournamentId: string): void {
+  currentMode = 'desk';
+  // At the venue's midnight the Desk's date is no longer today: back to Grid for the same date, once no score entry
+  // is open (the view's own check).
+  const toGrid = () =>
+    context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${scheduledDate}/grid`);
+  deskView = renderDeskView(container, scheduledDate, toGrid);
+  context.refreshActiveTable = deskView.refresh;
+  // Like the check-in desk, a live surface: it recovers a stale record on its own unless a score entry is open.
+  stopDeskRecovery = registerRecoverySurface(() => !!deskView?.isBusy());
+  recoverIfSafe();
 }
 
 function renderAvailabilityMode(container: HTMLElement, scheduledDate: string): void {

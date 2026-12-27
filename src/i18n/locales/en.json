@@ -4225,7 +4225,9 @@
     "availability": "Availability",
     "plan": "Plan",
     "discardChanges": "Discard unsaved changes?",
-    "discard": "Discard"
+    "discard": "Discard",
+    "desk": "Desk",
+    "deskTodayOnly": "The Desk shows today only"
   },
   "linkedTournaments": {
     "intro": "Tournaments sharing this facility. Linking lets their schedules account for each other on shared courts.",
@@ -4577,5 +4579,43 @@
   },
   "draw": {
     "deletedByAnother": "The draw you were viewing was removed by another user."
+  },
+  "desk": {
+    "columns": {
+      "queue": "Queue",
+      "onCourt": "On court",
+      "completed": "Completed"
+    },
+    "sorts": {
+      "court": "By court",
+      "finishingNext": "Finishing next",
+      "finish": "Order of finish",
+      "competitiveness": "Competitiveness"
+    },
+    "actions": {
+      "score": "Score",
+      "call": "Call",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "unassigned": "No court",
+    "empty": "Nothing here",
+    "sort": "Sort",
+    "columnSwitch": "Desk columns",
+    "changed": "changed",
+    "showPanel": "Show panel",
+    "hidePanel": "Hide panel",
+    "finishing": "Finishing",
+    "aboutMinutes": "About {{minutes}} min",
+    "stats": {
+      "title": "Today",
+      "completed": "Completed",
+      "remaining": "Remaining",
+      "onCourt": "On court",
+      "liveScores": "Live scores",
+      "ofLive": "{{covered}} of {{live}}",
+      "averageMatch": "Average match",
+      "minutes": "{{minutes}} min"
+    }
   }
 }
