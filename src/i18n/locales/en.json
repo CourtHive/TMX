@@ -4226,8 +4226,8 @@
     "plan": "Plan",
     "discardChanges": "Discard unsaved changes?",
     "discard": "Discard",
-    "desk": "Desk",
-    "deskTodayOnly": "The Desk shows today only"
+    "queue": "Queue",
+    "queueTodayOnly": "The Queue shows today only"
   },
   "linkedTournaments": {
     "intro": "Tournaments sharing this facility. Linking lets their schedules account for each other on shared courts.",
@@ -4237,7 +4237,7 @@
   },
   "settingsGrid": {
     "schedulePlan": "Schedule Plan",
-    "scheduleDesk": "Schedule Desk",
+    "scheduleQueue": "Schedule Queue",
     "desktopNotifications": " Desktop Notifications",
     "serverUrl": "Server URL",
     "workOffline": " Work Offline"
@@ -4581,9 +4581,9 @@
   "draw": {
     "deletedByAnother": "The draw you were viewing was removed by another user."
   },
-  "desk": {
+  "queue": {
     "columns": {
-      "queue": "Queue",
+      "waiting": "Waiting",
       "onCourt": "On court",
       "completed": "Completed"
     },
@@ -4596,16 +4596,19 @@
     "actions": {
       "score": "Score",
       "call": "Call",
+      "court": "Court",
+      "uncall": "Uncall",
       "moveUp": "Move up",
       "moveDown": "Move down"
     },
     "unassigned": "No court",
     "empty": "Nothing here",
     "sort": "Sort",
-    "columnSwitch": "Desk columns",
+    "columnSwitch": "Queue columns",
     "changed": "changed",
     "showPanel": "Show panel",
     "hidePanel": "Hide panel",
+    "forCourt": "For {{court}}",
     "finishing": "Finishing",
     "aboutMinutes": "About {{minutes}} min",
     "stats": {

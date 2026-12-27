@@ -5,7 +5,7 @@
  * Left: the carryover WARNING (shown only while a past day holds unresulted matchUps that block today's
  *       scheduling, `carryoverWarning.ts`), then the shared `buildScheduleDateSelector` component (calendar
  *       button + match-count badge + tippy date-chip popover + its own recompute subscription).
- * Right: workspace mode switcher; Plan appears only when enabled. The Desk is offered only on the venue's today: on
+ * Right: workspace mode switcher; Plan appears only when enabled. The Queue is offered only on the venue's today: on
  *        any other date its segment is disabled and says why.
  */
 import { buildCarryoverWarning } from 'pages/tournament/tabs/scheduleViews/carryoverWarning';
@@ -31,8 +31,8 @@ interface SchedulingHeaderParams {
   recomputeDates: () => ScheduleDate[];
   onDateChange: (date: string) => void;
   onModeChange: (mode: SchedulingMode) => void;
-  /** The selected date is the venue's today, so the Desk can open. */
-  deskOffered: boolean;
+  /** The selected date is the venue's today, so the Queue can open. */
+  queueOffered: boolean;
 }
 
 interface ModeOption {
@@ -54,12 +54,12 @@ const modeOptions = (): ModeOption[] => [
   { key: 'profile', label: t('tables.rounds.profile'), icon: 'fa-layer-group' },
   { key: 'check-in', label: t('checkIn.desk.title'), icon: 'fa-user-check' },
   { key: 'grid', label: t('ui.grid'), icon: 'fa-table-cells' },
-  { key: 'desk', label: t('schedulingTab.desk'), icon: 'fa-list-check' },
+  { key: 'queue', label: t('schedulingTab.queue'), icon: 'fa-list-check' },
   { key: 'plan', label: t('schedulingTab.plan'), icon: 'fa-clipboard-list' },
 ];
 
 export function buildSchedulingHeader(params: SchedulingHeaderParams): SchedulingHeader {
-  const { selectedDate, activeMode, scheduleDates, recomputeDates, onDateChange, onModeChange, deskOffered } = params;
+  const { selectedDate, activeMode, scheduleDates, recomputeDates, onDateChange, onModeChange, queueOffered } = params;
 
   const bar = document.createElement('div');
   bar.className = 'sch2-header';
@@ -77,19 +77,19 @@ export function buildSchedulingHeader(params: SchedulingHeaderParams): Schedulin
   const switcher = document.createElement('div');
   switcher.style.cssText = 'display: flex; align-items: center; gap: 0;';
 
-  // Plan and Desk are in-flight betas — each segment shows only while its flag is on.
-  const { schedulePlan, scheduleDesk } = featureFlags.get();
+  // Plan and Queue are in-flight betas — each segment shows only while its flag is on.
+  const { schedulePlan, scheduleQueue } = featureFlags.get();
   const modes = modeOptions().filter(
-    (mode) => (mode.key !== 'plan' || schedulePlan) && (mode.key !== 'desk' || scheduleDesk),
+    (mode) => (mode.key !== 'plan' || schedulePlan) && (mode.key !== 'queue' || scheduleQueue),
   );
 
   modes.forEach((mode, index) => {
     const btn = document.createElement('button');
     btn.style.cssText = segmentBtnStyle(mode.key === activeMode);
     btn.type = 'button';
-    // Off today the Desk segment stays focusable (aria-disabled, not disabled) so its tooltip can say why.
-    const unavailable = mode.key === 'desk' && !deskOffered;
-    btn.title = unavailable ? t('schedulingTab.deskTodayOnly') : mode.label;
+    // Off today the Queue segment stays focusable (aria-disabled, not disabled) so its tooltip can say why.
+    const unavailable = mode.key === 'queue' && !queueOffered;
+    btn.title = unavailable ? t('schedulingTab.queueTodayOnly') : mode.label;
     btn.setAttribute('aria-label', mode.label);
     btn.dataset.mode = mode.key;
     if (unavailable) {

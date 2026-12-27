@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { deskStats } from './deskStats';
+import { queueStats } from './queueStats';
 
 // constants and types
-import type { DeskBoard, DeskCard } from 'courthive-components';
+import type { QueueBoard, QueueCard } from 'courthive-components';
 
-const card = (matchUpId: string, extra: Partial<DeskCard> = {}): DeskCard =>
-  ({ matchUpId, drawId: 'd', state: 'complete', sides: [], actions: [], ...extra }) as DeskCard;
+const card = (matchUpId: string, extra: Partial<QueueCard> = {}): QueueCard =>
+  ({ matchUpId, drawId: 'd', state: 'complete', sides: [], actions: [], ...extra }) as QueueCard;
 
-function board(queue: DeskCard[], onCourt: DeskCard[], completed: DeskCard[]): DeskBoard {
-  const column = (key: any, cards: DeskCard[]) => ({
+function board(waiting: QueueCard[], onCourt: QueueCard[], completed: QueueCard[]): QueueBoard {
+  const column = (key: any, cards: QueueCard[]) => ({
     key,
     count: cards.length,
     sort: 'time',
@@ -17,13 +17,13 @@ function board(queue: DeskCard[], onCourt: DeskCard[], completed: DeskCard[]): D
   });
   return {
     date: '2026-12-26',
-    columns: [column('queue', queue), column('onCourt', onCourt), column('completed', completed)],
-  } as DeskBoard;
+    columns: [column('waiting', waiting), column('onCourt', onCourt), column('completed', completed)],
+  } as QueueBoard;
 }
 
-describe('deskStats', () => {
+describe('queueStats', () => {
   it('counts the columns, live coverage and bands', () => {
-    const stats = deskStats(
+    const stats = queueStats(
       board(
         [card('q1', { state: 'readyToScore' }), card('q2', { state: 'notReady' })],
         [
@@ -49,10 +49,10 @@ describe('deskStats', () => {
   it('averages match length over completed matches that recorded a start and an end', () => {
     const played = (id: string, start: string, end: string) =>
       card(id, { startTime: `2026-12-26T${start}:00Z`, endTime: `2026-12-26T${end}:00Z` });
-    const stats = deskStats(
+    const stats = queueStats(
       board([], [], [played('a', '10:00', '11:30'), played('b', '10:00', '11:00'), card('c', { endTime: 'x' })]),
     );
     expect(stats.averageMinutes).toBe(75);
-    expect(deskStats(board([], [], [card('d')])).averageMinutes).toBeUndefined();
+    expect(queueStats(board([], [], [card('d')])).averageMinutes).toBeUndefined();
   });
 });

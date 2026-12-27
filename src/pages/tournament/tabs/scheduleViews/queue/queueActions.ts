@@ -1,5 +1,5 @@
 /**
- * The Schedule Desk's actions: what a card's buttons do, each through the path the rest of TMX already uses.
+ * The Schedule Queue's actions: what a card's buttons do, each through the path the rest of TMX already uses.
  *
  * - **Score:** the MatchUps table's branches. A team match opens its scorecard; a match with one side not yet
  *   arrived records an exit before arrival; otherwise the score dialog opens. A refused score says why.
@@ -19,20 +19,20 @@ import { mutationRequest } from 'services/mutation/mutationRequest';
 import { competitionNowMs } from 'services/clock/competitionClock';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { participantConstants } from 'competition-factory';
-import { deskMoveChange } from 'courthive-components';
+import { queueMoveChange } from 'courthive-components';
 import { escapeHtml } from 'utilities/escapeHtml';
 import { scheduleToast } from '../scheduleToast';
 import { t } from 'i18n';
 
 // constants and types
-import type { DeskBoard, DeskMoveDirection } from 'courthive-components';
+import type { QueueBoard, QueueMoveDirection } from 'courthive-components';
 import { SET_MATCHUP_CALLED_AT } from 'constants/mutationConstants';
 import { COMPETITION_ENGINE } from 'constants/tmxConstants';
 
 const { TEAM } = participantConstants;
 
-/** Runs schedule methods straight away (the Desk is today's: no plan, no bulk draft) and then refreshes. */
-export function executeDeskMethods(methods: any[], onRefresh: () => void): void {
+/** Runs schedule methods straight away (the Queue is today's: no plan, no bulk draft) and then refreshes. */
+export function executeQueueMethods(methods: any[], onRefresh: () => void): void {
   mutationRequest({
     methods,
     engine: COMPETITION_ENGINE,
@@ -49,7 +49,7 @@ export function executeDeskMethods(methods: any[], onRefresh: () => void): void 
 }
 
 /** Score entry for a card's matchUp (the record's, never a display copy). */
-export function deskScore(matchUp: any, onDone: () => void): void {
+export function queueScore(matchUp: any, onDone: () => void): void {
   const { matchUpId, readyToScore, matchUpType, drawId, eventName } = matchUp;
   const exitAction = matchUpType !== TEAM && !readyToScore ? exitBeforeArrivalAction({ matchUpId, drawId }) : undefined;
   if (matchUpType === TEAM) {
@@ -64,7 +64,7 @@ export function deskScore(matchUp: any, onDone: () => void): void {
 }
 
 /** Call a matchUp to its court: the check-in confirmation first, then the call stamped on the competition clock. */
-export function deskCall(matchUp: any, scheduledDate: string, onDone: () => void): void {
+export function queueCall(matchUp: any, scheduledDate: string, onDone: () => void): void {
   const { matchUpId, drawId } = matchUp;
   if (!drawId) return;
   confirmCheckInCall({
@@ -78,25 +78,25 @@ export function deskCall(matchUp: any, scheduledDate: string, onDone: () => void
         return;
       }
       const calledAt = new Date(calledAtMs).toISOString();
-      executeDeskMethods([{ method: SET_MATCHUP_CALLED_AT, params: { matchUpId, drawId, calledAt } }], onDone);
+      executeQueueMethods([{ method: SET_MATCHUP_CALLED_AT, params: { matchUpId, drawId, calledAt } }], onDone);
     },
   });
 }
 
 /**
- * Move a Queue card one place within its time block, as the board shows the block. The block is resolved from the
- * whole Queue, so the move writes the same `timeOrder` the catalog's own reorder would.
+ * Move a Waiting card one place within its time block, as the board shows the block. The block is resolved from the
+ * whole Waiting, so the move writes the same `timeOrder` the catalog's own reorder would.
  */
-export function deskMove(params: {
-  board: DeskBoard;
+export function queueMove(params: {
+  board: QueueBoard;
   queueMatchUps: any[];
   matchUpId: string;
-  direction: DeskMoveDirection;
+  direction: QueueMoveDirection;
   onDone: () => void;
 }): void {
   const { board, queueMatchUps, matchUpId, direction, onDone } = params;
   const shown = board.columns[0].groups.flatMap((group) => group.cards.map((card) => card.matchUpId));
-  const queue = queueMatchUps.map(scheduledMatchUpToCatalogItem);
-  const change = deskMoveChange({ queue, matchUpId, direction, shown });
-  if (change) writeCatalogReorder(change, executeDeskMethods, onDone);
+  const waiting = queueMatchUps.map(scheduledMatchUpToCatalogItem);
+  const change = queueMoveChange({ waiting, matchUpId, direction, shown });
+  if (change) writeCatalogReorder(change, executeQueueMethods, onDone);
 }

@@ -1,9 +1,9 @@
 import { invalidateAllScheduleCaches } from '../schedule2DataCache';
 import { mocksEngine, tournamentEngine } from 'competition-factory';
-import { deskInputs, deskStateOf, readDeskDay } from './deskData';
+import { queueInputs, queueStateOf, readQueueDay } from './queueData';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildDeskModel } from 'courthive-components';
-import { deskStats } from './deskStats';
+import { buildQueueModel } from 'courthive-components';
+import { queueStats } from './queueStats';
 
 // No live trackers or crowd sessions in a node test (their modules reach for the browser's location at load).
 vi.mock('services/messaging/liveTrackedScores', () => ({ getLiveTrackedScore: () => undefined }));
@@ -12,7 +12,7 @@ vi.mock('services/crowd/crowdActivityIndex', () => ({ getTrustedCrowdScore: () =
 vi.mock('services/transitions/recordExitBeforeArrival', () => ({ exitBeforeArrivalAction: () => undefined }));
 
 const DATE = '2026-12-26';
-const SORTS = { queue: 'time', onCourt: 'court', completed: 'finish' } as const;
+const SORTS = { waiting: 'time', onCourt: 'court', completed: 'finish' } as const;
 
 /**
  * A 16 draw on four courts, its first round scheduled today at 10:00 and 11:00, four to a court: one decided, one
@@ -23,8 +23,8 @@ function seedDay() {
     setState: true,
     startDate: DATE,
     endDate: DATE,
-    drawProfiles: [{ drawSize: 16, drawId: 'desk-draw', eventName: 'Desk Singles' }],
-    venueProfiles: [{ courtsCount: 4, venueName: 'Desk Venue' }],
+    drawProfiles: [{ drawSize: 16, drawId: 'queue-draw', eventName: 'Queue Singles' }],
+    venueProfiles: [{ courtsCount: 4, venueName: 'Queue Venue' }],
   });
   const courts: any[] = tournamentEngine.getVenuesAndCourts().courts ?? [];
   const firstRound: any[] = (tournamentEngine.allTournamentMatchUps({ inContext: true }).matchUps ?? []).filter(
@@ -64,11 +64,11 @@ function seedDay() {
 
 afterEach(() => invalidateAllScheduleCaches());
 
-describe('the Desk over a generated day', () => {
+describe('the Queue over a generated day', () => {
   it('puts each of the day’s matchUps in one column, by the Today classifier', () => {
     const { firstRound, decided, called, underWay } = seedDay();
-    const day = readDeskDay(DATE);
-    const board = buildDeskModel(deskInputs({ date: DATE, day, sorts: SORTS }));
+    const day = readQueueDay(DATE);
+    const board = buildQueueModel(queueInputs({ date: DATE, day, sorts: SORTS }));
     const ids = (index: 0 | 1 | 2) => board.columns[index].groups.flatMap((g) => g.cards.map((c) => c.matchUpId));
 
     expect(board.columns.map((column) => column.count)).toEqual([firstRound.length - 3, 2, 1]);
@@ -80,13 +80,13 @@ describe('the Desk over a generated day', () => {
     );
   });
 
-  it('groups the Queue by time and offers moves only inside a block', () => {
+  it('groups the Waiting by time and offers moves only inside a block', () => {
     seedDay();
-    const board = buildDeskModel(deskInputs({ date: DATE, day: readDeskDay(DATE), sorts: SORTS }));
+    const board = buildQueueModel(queueInputs({ date: DATE, day: readQueueDay(DATE), sorts: SORTS }));
     const groups = board.columns[0].groups;
     expect(groups.map((group) => group.key)).toEqual(['10:00', '11:00']);
     const moves = (card: any) => card.actions.filter((a: any) => a.kind.startsWith('move'));
-    // Three of the four 10:00 matchUps left the Queue: a block of one has nowhere to move.
+    // Three of the four 10:00 matchUps left the Waiting: a block of one has nowhere to move.
     expect(groups[0].cards).toHaveLength(1);
     expect(moves(groups[0].cards[0])).toEqual([]);
     // The 11:00 block: the first cannot move up, the last cannot move down.
@@ -99,32 +99,32 @@ describe('the Desk over a generated day', () => {
 
   it('gives a decided match its competitive band, and the stats count it', () => {
     const { decided } = seedDay();
-    const board = buildDeskModel(deskInputs({ date: DATE, day: readDeskDay(DATE), sorts: SORTS }));
+    const board = buildQueueModel(queueInputs({ date: DATE, day: readQueueDay(DATE), sorts: SORTS }));
     const card = board.columns[2].groups[0].cards[0];
     expect(card.matchUpId).toBe(decided.matchUpId);
     const profile = tournamentEngine.getMatchUpCompetitiveProfile({
-      matchUp: readDeskDay(DATE).originals.get(card.matchUpId),
+      matchUp: readQueueDay(DATE).originals.get(card.matchUpId),
     });
     expect(profile.competitiveness).toBeTruthy();
     expect(card.competitiveness).toEqual({ band: profile.competitiveness, pctSpread: profile.pctSpread });
-    const stats = deskStats(board);
+    const stats = queueStats(board);
     expect([stats.completed, stats.onCourt, stats.live, stats.liveCovered]).toEqual([1, 2, 1, 0]);
     expect(stats.bands).toEqual([[profile.competitiveness, 1]]);
   });
 
   it('offers score entry on cards with participants', () => {
     seedDay();
-    const board = buildDeskModel(deskInputs({ date: DATE, day: readDeskDay(DATE), sorts: SORTS }));
+    const board = buildQueueModel(queueInputs({ date: DATE, day: readQueueDay(DATE), sorts: SORTS }));
     const cards = board.columns.flatMap((column) => column.groups.flatMap((group) => group.cards));
     expect(cards.every((card) => card.actions.some((action) => action.kind === 'score'))).toBe(true);
   });
 });
 
-describe('deskStateOf', () => {
+describe('queueStateOf', () => {
   it('reads a call on the venue’s clock', () => {
     // 02:00 UTC on the 27th is still the 26th in New York.
     const matchUp = { readyToScore: true, schedule: { scheduledDate: DATE, calledAt: '2026-12-27T02:00:00Z' } };
-    expect(deskStateOf('UTC')(matchUp)).toBe('readyToScore');
-    expect(deskStateOf('America/New_York')(matchUp)).toBe('called');
+    expect(queueStateOf('UTC')(matchUp)).toBe('readyToScore');
+    expect(queueStateOf('America/New_York')(matchUp)).toBe('called');
   });
 });

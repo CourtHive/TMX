@@ -1,6 +1,6 @@
 /**
  * The scheduled catalog's card mapping, time key and reorder write, shared by the Grid's Scheduled panel and the
- * Schedule Desk's Queue so both show and reorder a day's matchUps the same way.
+ * Schedule Queue's Waiting so both show and reorder a day's matchUps the same way.
  */
 import { buildCatalogReorderMethods } from './catalogReorder';
 import { getCachedAllMatchUps } from './schedule2DataCache';
@@ -12,7 +12,7 @@ import type { CatalogMatchUpItem, CatalogReorderChange } from 'courthive-compone
 export type ScheduleExecutor = (methods: any[], onRefresh: () => void) => void;
 
 /**
- * Write a time-block reorder from the catalog, the Scheduled panel or the Desk's Queue: each changed `timeOrder`, then
+ * Write a time-block reorder from the catalog, the Scheduled panel or the Queue's Waiting: each changed `timeOrder`, then
  * a refresh that pushes fresh cards (no list reorders its own cards). Through the caller's executor, so the Grid's
  * bulk mode stages it like any other schedule change. Callers do not offer reorder in Plan mode.
  */

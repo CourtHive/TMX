@@ -1,6 +1,6 @@
 /**
- * The Schedule Desk's data: the day's schedule matchUps, read the way the Grid reads them, turned into the inputs of
- * the components Desk model (`buildDeskModel`). The model sorts and groups; everything only TMX can answer comes from
+ * The Schedule Queue's data: the day's schedule matchUps, read the way the Grid reads them, turned into the inputs of
+ * the components Queue model (`buildQueueModel`). The model sorts and groups; everything only TMX can answer comes from
  * here: the Today classifier, rest and readiness order, live scores, competitive bands and score permissions.
  */
 import { classifyTodayBucket } from 'components/tables/common/filters/matchUpStatusPredicates';
@@ -17,7 +17,7 @@ import { orderByReadiness } from '../catalogOrder';
 import { evaluateRest } from '../inspectorRest';
 
 // constants and types
-import type { DeskCardState, DeskModelInputs, DeskSorts } from 'courthive-components';
+import type { QueueCardState, QueueModelInputs, QueueSorts } from 'courthive-components';
 
 const { TEAM } = participantConstants;
 
@@ -34,14 +34,14 @@ export function todayRow(matchUp: any, venueTimeZone?: string): any {
   };
 }
 
-/** The Desk counts with the Today classifier, so its columns agree with the MatchUps tab's Today bar. */
-export const deskStateOf =
+/** The Queue counts with the Today classifier, so its columns agree with the MatchUps tab's Today bar. */
+export const queueStateOf =
   (venueTimeZone?: string) =>
-  (matchUp: any): DeskCardState =>
-    classifyTodayBucket(todayRow(matchUp, venueTimeZone)) as DeskCardState;
+  (matchUp: any): QueueCardState =>
+    classifyTodayBucket(todayRow(matchUp, venueTimeZone)) as QueueCardState;
 
 /** Whether a card's score action opens something: the scorecard, an exit before arrival, or score entry. */
-export function deskCanScore(matchUp: any): boolean {
+export function queueCanScore(matchUp: any): boolean {
   if (matchUp?.matchUpType === TEAM) return true;
   if (scoreActionPermitted(matchUp)) return true;
   if (matchUp?.readyToScore || !matchUp?.drawId) return false;
@@ -49,7 +49,7 @@ export function deskCanScore(matchUp: any): boolean {
 }
 
 /** A decided matchUp's competitive band, from the engine. Undefined when it has none. */
-export function deskCompetitiveness(matchUp: any): { band: string; pctSpread?: number } | undefined {
+export function queueCompetitiveness(matchUp: any): { band: string; pctSpread?: number } | undefined {
   const profile = tournamentEngine.getMatchUpCompetitiveProfile({ matchUp });
   return profile?.competitiveness ? { band: profile.competitiveness, pctSpread: profile.pctSpread } : undefined;
 }
@@ -57,7 +57,7 @@ export function deskCompetitiveness(matchUp: any): { band: string; pctSpread?: n
 const liveScoreFor = (matchUpId?: string) =>
   pickLiveScore(getLiveTrackedScore(matchUpId), getTrustedCrowdScore(matchUpId));
 
-export interface DeskDay {
+export interface QueueDay {
   /** The matchUps as the board shows them: a live score overlaid as IN_PROGRESS, as on the Grid. */
   matchUps: any[];
   /** The record's matchUps by id, for actions: score entry gets the record, never a display copy. */
@@ -66,7 +66,7 @@ export interface DeskDay {
 }
 
 /** The day's schedule matchUps (scheduled and completed) and its courts in grid order. */
-export function readDeskDay(date: string): DeskDay {
+export function readQueueDay(date: string): QueueDay {
   const result = getCachedScheduleMatchUps(date);
   const originals: any[] = (result?.dateMatchUps ?? []).concat(result?.completedMatchUps ?? []);
   return {
@@ -77,13 +77,13 @@ export function readDeskDay(date: string): DeskDay {
 }
 
 /** The model's inputs for one day. */
-export function deskInputs(params: {
+export function queueInputs(params: {
   date: string;
-  day: DeskDay;
-  sorts: DeskSorts;
+  day: QueueDay;
+  sorts: QueueSorts;
   venueTimeZone?: string;
-  finishingOrder?: DeskModelInputs['finishingOrder'];
-}): DeskModelInputs {
+  finishingOrder?: QueueModelInputs['finishingOrder'];
+}): QueueModelInputs {
   const { date, day, sorts, venueTimeZone, finishingOrder } = params;
   const liveText = new Map(
     day.matchUps.filter((m) => m.liveTracked).map((m) => [m.matchUpId, m.score?.scoreStringSide1 as string]),
@@ -94,14 +94,14 @@ export function deskInputs(params: {
     sorts,
     courtIds: day.courtIds,
     toCatalogItem: scheduledMatchUpToCatalogItem,
-    stateOf: deskStateOf(venueTimeZone),
-    orderQueue: (matchUps) =>
+    stateOf: queueStateOf(venueTimeZone),
+    orderWaiting: (matchUps) =>
       orderByReadiness(matchUps, (id) => evaluateRest(id, date), {
         byTime: (m: any) => scheduledTimeToMinutes(m.schedule?.scheduledTime),
       }),
     liveScoreFor: (matchUpId) => liveText.get(matchUpId),
-    competitivenessOf: deskCompetitiveness,
-    canScore: (matchUp) => deskCanScore(day.originals.get(matchUp.matchUpId) ?? matchUp),
+    competitivenessOf: queueCompetitiveness,
+    canScore: (matchUp) => queueCanScore(day.originals.get(matchUp.matchUpId) ?? matchUp),
     finishingOrder,
   };
 }

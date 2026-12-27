@@ -1,13 +1,13 @@
 /**
- * The Schedule Desk's day stats (the right panel), read off the board the Desk already built, so the figures always
+ * The Schedule Queue's day stats (the right panel), read off the board the Queue already built, so the figures always
  * agree with the columns beside them.
  *
  * What needs the finish projection (the projected end of play, each court's end against its next block) joins when
  * the projection does; until then the panel shows only what the day's records answer.
  */
-import type { DeskBoard, DeskCard } from 'courthive-components';
+import type { QueueBoard, QueueCard } from 'courthive-components';
 
-export interface DeskStats {
+export interface QueueStats {
   completed: number;
   /** Waiting and on court. */
   remaining: number;
@@ -21,17 +21,17 @@ export interface DeskStats {
   bands: [string, number][];
 }
 
-const cardsOf = (board: DeskBoard, index: 0 | 1 | 2): DeskCard[] =>
+const cardsOf = (board: QueueBoard, index: 0 | 1 | 2): QueueCard[] =>
   board.columns[index].groups.flatMap((group) => group.cards);
 
-function minutesPlayed(card: DeskCard): number | undefined {
+function minutesPlayed(card: QueueCard): number | undefined {
   if (!card.startTime || !card.endTime) return undefined;
   const minutes = (Date.parse(card.endTime) - Date.parse(card.startTime)) / 60_000;
   return Number.isFinite(minutes) && minutes > 0 ? minutes : undefined;
 }
 
-export function deskStats(board: DeskBoard): DeskStats {
-  const [queue, onCourt, completed] = board.columns;
+export function queueStats(board: QueueBoard): QueueStats {
+  const [waiting, onCourt, completed] = board.columns;
   const live = cardsOf(board, 1).filter((card) => card.state === 'live');
   const done = cardsOf(board, 2);
   const lengths = done.map(minutesPlayed).filter((minutes): minutes is number => minutes !== undefined);
@@ -42,7 +42,7 @@ export function deskStats(board: DeskBoard): DeskStats {
   }
   return {
     completed: completed.count,
-    remaining: queue.count + onCourt.count,
+    remaining: waiting.count + onCourt.count,
     onCourt: onCourt.count,
     live: live.length,
     liveCovered: live.filter((card) => card.liveScore).length,

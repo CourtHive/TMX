@@ -17,7 +17,7 @@
  *   /tournament/:id/scheduling/:date/profile
  *   /tournament/:id/scheduling/:date/check-in                     → live match check-in desk
  *   /tournament/:id/scheduling/:date/grid
- *   /tournament/:id/scheduling/:date/desk                         → the venue's today only; any other date opens Grid
+ *   /tournament/:id/scheduling/:date/queue                         → the venue's today only; any other date opens Grid
  *   /tournament/:id/scheduling/:date/plan                         → only while featureFlags.schedulePlan is on
  */
 
@@ -29,13 +29,13 @@ import { registerDraftGuard, registerRecoverySurface } from 'services/staleness/
 import { onFacilityScheduleChanged, onSocketReconnect } from 'services/messaging/socketIo';
 import { renderProfileView, destroyProfileView } from '../scheduleViews/profileView';
 import { invalidateAllScheduleCaches } from '../scheduleViews/schedule2DataCache';
-import { renderDeskView, type DeskView } from '../scheduleViews/desk/deskView';
+import { renderQueueView, type QueueView } from '../scheduleViews/queue/queueView';
 import { openClearScheduleMenu } from '../scheduleViews/clearScheduleActions';
 import { buildSchedulingHeader, SchedulingHeader } from './schedulingHeader';
 import { peerLinkedTournamentIds } from 'functions/peerLinkedTournamentIds';
 import { buildGridHeaderActions } from '../scheduleViews/gridHeaderActions';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
-import { deskAvailable } from '../scheduleViews/desk/deskAvailability';
+import { queueAvailable } from '../scheduleViews/queue/queueAvailability';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { recoverIfSafe } from 'services/messaging/remoteMutations';
 import { renderCheckInView } from '../scheduleViews/checkInView';
@@ -81,14 +81,14 @@ import {
 
 import { SCHEDULING_CONTAINER, SCHEDULING_CONTROL, SCHEDULING_TAB, TOURNAMENT } from 'constants/tmxConstants';
 
-export type SchedulingMode = 'availability' | 'profile' | 'check-in' | 'grid' | 'desk' | 'plan';
+export type SchedulingMode = 'availability' | 'profile' | 'check-in' | 'grid' | 'queue' | 'plan';
 
 interface RenderSchedulingTabParams {
   scheduledDate?: string;
   mode?: SchedulingMode;
 }
 
-const VALID_MODES: SchedulingMode[] = ['availability', 'profile', 'check-in', 'grid', 'desk', 'plan'];
+const VALID_MODES: SchedulingMode[] = ['availability', 'profile', 'check-in', 'grid', 'queue', 'plan'];
 const DEFAULT_MODE: SchedulingMode = 'grid';
 
 // Share the same localStorage keys as /schedule2 so a user's catalog +
@@ -108,8 +108,8 @@ let currentMode: SchedulingMode | null = null;
 let checkInView: ReturnType<typeof renderCheckInView> | null = null;
 // The Check-In workspace is the one surface that recovers a stale record without a click (option B).
 let stopCheckInRecovery: (() => void) | null = null;
-let deskView: DeskView | null = null;
-let stopDeskRecovery: (() => void) | null = null;
+let queueView: QueueView | null = null;
+let stopQueueRecovery: (() => void) | null = null;
 let stopDraftGuard: (() => void) | null = null;
 let availabilityInstance: AvailabilityGridInstance | null = null;
 // Tournament id whose shared-facility reserved cells (other tournaments' court occupancy) are cached,
@@ -217,10 +217,10 @@ function writeBoolFlag(key: string, value: boolean): void {
 
 function isValidMode(value: string | undefined): value is SchedulingMode {
   if (!value || !(VALID_MODES as string[]).includes(value)) return false;
-  // Plan and Desk are in-flight betas — a direct/bookmarked `.../plan` or `.../desk` URL
+  // Plan and Queue are in-flight betas — a direct/bookmarked `.../plan` or `.../queue` URL
   // falls back to the default mode unless its flag is on (mirrors the hidden segment).
   if (value === 'plan' && !featureFlags.get().schedulePlan) return false;
-  if (value === 'desk' && !featureFlags.get().scheduleDesk) return false;
+  if (value === 'queue' && !featureFlags.get().scheduleQueue) return false;
   return true;
 }
 
@@ -234,9 +234,9 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
   const isExplicitDate = params.scheduledDate && params.scheduledDate !== 'today';
   const resolvedDate = isExplicitDate ? params.scheduledDate! : resolveScheduleDate();
   const requestedMode: SchedulingMode = isValidMode(params.mode) ? params.mode : DEFAULT_MODE;
-  // The Desk shows the venue's today only (CA, 2026-12-26): a Desk route on any other date opens Grid.
-  const deskOffered = deskAvailable(resolvedDate, venueToday());
-  const resolvedMode: SchedulingMode = requestedMode === 'desk' && !deskOffered ? DEFAULT_MODE : requestedMode;
+  // The Queue shows the venue's today only (CA, 2026-12-26): a Queue route on any other date opens Grid.
+  const queueOffered = queueAvailable(resolvedDate, venueToday());
+  const resolvedMode: SchedulingMode = requestedMode === 'queue' && !queueOffered ? DEFAULT_MODE : requestedMode;
   const tournamentId = readTournamentInfo()?.tournamentInfo?.tournamentId ?? '';
 
   // Persist selected date for cross-route continuity with /schedule2.
@@ -262,8 +262,8 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
     recomputeDates: () => buildScheduleDates(resolvedDate),
     onDateChange: (date: string) => {
       guardUnsavedAndProceed(() => {
-        // Leaving today from the Desk returns to Grid.
-        const mode = resolvedMode === 'desk' && !deskAvailable(date, venueToday()) ? DEFAULT_MODE : resolvedMode;
+        // Leaving today from the Queue returns to Grid.
+        const mode = resolvedMode === 'queue' && !queueAvailable(date, venueToday()) ? DEFAULT_MODE : resolvedMode;
         context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${date}/${mode}`);
       });
     },
@@ -272,7 +272,7 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
         context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${resolvedDate}/${newMode}`);
       });
     },
-    deskOffered,
+    queueOffered,
   });
   currentHeader = header;
   controlEl.appendChild(header.element);
@@ -289,8 +289,8 @@ export function renderSchedulingTab(params: RenderSchedulingTabParams = {}): voi
     // Arriving with a copy already known to be stale: no new signal will come (the probe skips a stale copy), so
     // the desk catches up now, if nothing is in progress.
     recoverIfSafe();
-  } else if (resolvedMode === 'desk') {
-    renderDeskMode(containerEl, resolvedDate, tournamentId);
+  } else if (resolvedMode === 'queue') {
+    renderQueueMode(containerEl, resolvedDate, tournamentId);
   } else if (resolvedMode === 'grid') {
     renderGridMode(containerEl, resolvedDate, params);
   } else if (resolvedMode === 'plan') {
@@ -342,10 +342,10 @@ export function destroySchedulingTab(): void {
 function destroyCurrentMode(): void {
   stopCheckInRecovery?.();
   stopCheckInRecovery = null;
-  stopDeskRecovery?.();
-  stopDeskRecovery = null;
-  deskView?.destroy();
-  deskView = null;
+  stopQueueRecovery?.();
+  stopQueueRecovery = null;
+  queueView?.destroy();
+  queueView = null;
   checkInView?.destroy();
   checkInView = null;
   actionBarRef = null;
@@ -475,16 +475,16 @@ function renderGridMode(container: HTMLElement, scheduledDate: string, params: R
   container.appendChild(buildActionBarMount());
 }
 
-function renderDeskMode(container: HTMLElement, scheduledDate: string, tournamentId: string): void {
-  currentMode = 'desk';
-  // At the venue's midnight the Desk's date is no longer today: back to Grid for the same date, once no score entry
+function renderQueueMode(container: HTMLElement, scheduledDate: string, tournamentId: string): void {
+  currentMode = 'queue';
+  // At the venue's midnight the Queue's date is no longer today: back to Grid for the same date, once no score entry
   // is open (the view's own check).
   const toGrid = () =>
     context.router?.navigate(`/${TOURNAMENT}/${tournamentId}/${SCHEDULING_TAB}/${scheduledDate}/grid`);
-  deskView = renderDeskView(container, scheduledDate, toGrid);
-  context.refreshActiveTable = deskView.refresh;
+  queueView = renderQueueView(container, scheduledDate, toGrid);
+  context.refreshActiveTable = queueView.refresh;
   // Like the check-in desk, a live surface: it recovers a stale record on its own unless a score entry is open.
-  stopDeskRecovery = registerRecoverySurface(() => !!deskView?.isBusy());
+  stopQueueRecovery = registerRecoverySurface(() => !!queueView?.isBusy());
   recoverIfSafe();
 }
 

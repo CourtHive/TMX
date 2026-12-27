@@ -111,7 +111,7 @@ async function persistAll(
   featureFlags.set({
     formatWizard: displayInputs.formatWizard?.checked || false,
     schedulePlan: displayInputs.schedulePlan?.checked || false,
-    scheduleDesk: displayInputs.scheduleDesk?.checked || false,
+    scheduleQueue: displayInputs.scheduleQueue?.checked || false,
     linkedTournaments: displayInputs.linkedTournaments?.checked || false,
   });
 
@@ -398,10 +398,10 @@ export async function renderSettingsGrid(
       checkbox: true,
     },
     {
-      label: t('settingsGrid.scheduleDesk'),
-      checked: featureFlags.get().scheduleDesk || false,
-      field: 'scheduleDesk',
-      id: 'scheduleDesk',
+      label: t('settingsGrid.scheduleQueue'),
+      checked: featureFlags.get().scheduleQueue || false,
+      field: 'scheduleQueue',
+      id: 'scheduleQueue',
       onChange: persist,
       checkbox: true,
     },
