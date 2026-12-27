@@ -96,11 +96,12 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     });
     await page.goto(settings);
     const toggle = page.getByRole('checkbox', { name: 'Auto-promote provider feeds' });
+    const toggleLabel = page.locator('label[for="autoPromoteProviderFeeds"]');
     await expect(toggle).toBeEnabled();
     await expect(toggle).not.toBeChecked();
     // Drawn as every form checkbox is: the input is hidden visually and its label draws the box, so the label is what
     // a person clicks. The role lookup above still pins that it is a named checkbox.
-    await page.locator('label[for="autoPromoteProviderFeeds"]').click();
+    await toggleLabel.click();
     await expect(toggle).toBeChecked();
     await expect(toggle).toBeEnabled();
     await expect.poll(() => enabled).toBe(true);
@@ -196,11 +197,12 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     await page.goto(settings);
     await expect(toggle).toBeChecked();
     failNext = true;
-    await toggle.click();
+    await toggleLabel.click();
     await expect(toggle).toBeDisabled();
     await page.getByRole('button', { name: 'Reload setting' }).click();
     await expect(toggle).toBeChecked();
-    await toggle.uncheck();
+    await toggleLabel.click();
+    await expect(toggle).not.toBeChecked();
     await expect.poll(() => enabled).toBe(false);
     await tournamentPage.navigateToMatchUps();
     await expect(page.locator('.tabulator-row .tmx-crowd-badge:visible')).toHaveCount(1);
