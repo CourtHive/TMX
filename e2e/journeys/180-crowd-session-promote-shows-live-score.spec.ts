@@ -98,7 +98,10 @@ test.describe('Journey 180 — crowd session: visible, then promoted to the live
     const toggle = page.getByRole('checkbox', { name: 'Auto-promote provider feeds' });
     await expect(toggle).toBeEnabled();
     await expect(toggle).not.toBeChecked();
-    await toggle.check();
+    // Drawn as every form checkbox is: the input is hidden visually and its label draws the box, so the label is what
+    // a person clicks. The role lookup above still pins that it is a named checkbox.
+    await page.locator('label[for="autoPromoteProviderFeeds"]').click();
+    await expect(toggle).toBeChecked();
     await expect(toggle).toBeEnabled();
     await expect.poll(() => enabled).toBe(true);
     const tournamentPage = new TournamentPage(page);
