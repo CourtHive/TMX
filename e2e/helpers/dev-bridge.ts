@@ -354,7 +354,7 @@ export async function loginAsProviderMember(
  */
 export async function seedFeatureFlagInitScript(
   page: Page,
-  flag: 'formatWizard' | 'reports' | 'schedulePlan',
+  flag: 'formatWizard' | 'reports' | 'schedulePlan' | 'scheduleDesk',
   value = true,
 ): Promise<void> {
   // `value` so a flag that is ON by default can be turned off for a journey that tests the path it replaced.

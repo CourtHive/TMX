@@ -1,10 +1,10 @@
-import { initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
+import { seedFeatureFlagInitScript, initDevBridge, resetState, waitForAppReady } from '../helpers/dev-bridge';
 import { daysFromTodayLocal, todayLocal } from '../helpers/dates';
 import { test, expect, type Page } from '@playwright/test';
 import { TournamentPage } from '../pages/TournamentPage';
 
 /**
- * Journey 243 — the Schedule Desk (CA, 2026-12-26).
+ * Journey 243 — the Schedule Desk (CA, 2026-12-26), a beta behind the `scheduleDesk` flag (CA, 2026-12-27).
  *
  * The venue's today in three columns, beside Grid. One draw, its first round on today's schedule at 09:00, a court
  * each: one decided, one called, two waiting, so every column holds something and no two hold the same count.
@@ -14,6 +14,7 @@ import { TournamentPage } from '../pages/TournamentPage';
  * - Score opens the score dialog.
  * - Off today the Desk segment is disabled and says why, and a Desk route opens Grid.
  * - Narrowed to a phone, one column at a time, opening on On court.
+ * - With the flag off there is no Desk segment, and a Desk route opens Grid.
  */
 
 const DESK = '.chc-desk';
@@ -102,6 +103,8 @@ async function openDesk(page: Page, tournamentId: string): Promise<void> {
 
 test.describe('Journey 243 — Schedule Desk', () => {
   test.beforeEach(async ({ page }) => {
+    // Read once at boot, so the flag holds for the test even though the line below clears storage.
+    await seedFeatureFlagInitScript(page, 'scheduleDesk');
     await page.goto('/');
     await waitForAppReady(page);
     await initDevBridge(page);
@@ -167,5 +170,26 @@ test.describe('Journey 243 — Schedule Desk', () => {
     await page.getByRole('tab', { name: 'Queue: 2' }).click();
     await expect(page.locator(column('queue'))).toBeVisible();
     await expect(page.locator(column('onCourt'))).toBeHidden();
+  });
+});
+
+test.describe('Journey 243 — Schedule Desk, flag off', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await waitForAppReady(page);
+    await initDevBridge(page);
+    await resetState(page);
+    await page.evaluate(() => localStorage.clear());
+  });
+
+  test('no Desk segment, and a Desk route on today opens Grid', async ({ page }) => {
+    const s = await seed(page, 'e2e-schedule-desk-flag-off');
+    const tournament = new TournamentPage(page);
+    await tournament.goto(s.tournamentId);
+    await page.goto(`/#/tournament/${s.tournamentId}/scheduling/${s.today}/desk`);
+
+    await expect(page.locator('.sch2-header button[data-mode="grid"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(DESK_SEGMENT)).toHaveCount(0);
+    await expect(page.locator(DESK)).toHaveCount(0);
   });
 });

@@ -8,6 +8,8 @@
 export interface FeatureFlags {
   formatWizard: boolean;
   schedulePlan: boolean;
+  /** The Desk mode in Schedule: Queue, On court and Completed for today. */
+  scheduleDesk: boolean;
   /** Linked Tournaments panel in the tournament settings tab. */
   linkedTournaments: boolean;
   usePublishState: boolean;
@@ -18,6 +20,7 @@ export interface FeatureFlags {
 const defaults: FeatureFlags = {
   formatWizard: false,
   schedulePlan: false,
+  scheduleDesk: false,
   linkedTournaments: false,
   usePublishState: false,
   demoMode: false,

@@ -217,9 +217,10 @@ function writeBoolFlag(key: string, value: boolean): void {
 
 function isValidMode(value: string | undefined): value is SchedulingMode {
   if (!value || !(VALID_MODES as string[]).includes(value)) return false;
-  // Plan mode is an in-flight beta — a direct/bookmarked `.../plan` URL falls
-  // back to the default mode unless the flag is on (mirrors the hidden segment).
+  // Plan and Desk are in-flight betas — a direct/bookmarked `.../plan` or `.../desk` URL
+  // falls back to the default mode unless its flag is on (mirrors the hidden segment).
   if (value === 'plan' && !featureFlags.get().schedulePlan) return false;
+  if (value === 'desk' && !featureFlags.get().scheduleDesk) return false;
   return true;
 }
 

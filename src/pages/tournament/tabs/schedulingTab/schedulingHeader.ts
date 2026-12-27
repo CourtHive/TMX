@@ -77,8 +77,11 @@ export function buildSchedulingHeader(params: SchedulingHeaderParams): Schedulin
   const switcher = document.createElement('div');
   switcher.style.cssText = 'display: flex; align-items: center; gap: 0;';
 
-  // Plan mode is an in-flight beta — hide its segment unless the flag is on.
-  const modes = featureFlags.get().schedulePlan ? modeOptions() : modeOptions().filter((mode) => mode.key !== 'plan');
+  // Plan and Desk are in-flight betas — each segment shows only while its flag is on.
+  const { schedulePlan, scheduleDesk } = featureFlags.get();
+  const modes = modeOptions().filter(
+    (mode) => (mode.key !== 'plan' || schedulePlan) && (mode.key !== 'desk' || scheduleDesk),
+  );
 
   modes.forEach((mode, index) => {
     const btn = document.createElement('button');
