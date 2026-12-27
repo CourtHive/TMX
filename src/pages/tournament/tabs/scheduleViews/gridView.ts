@@ -23,22 +23,22 @@ import { isTimeWarpActive } from 'services/timeWarp/warpState';
  */
 import { venueClock, venueNowClock, venueNowOnDate, venueToday, venueWallClockToMs } from 'functions/venueTimeFrame';
 import { listScheduleScenarios, updateScheduleScenario } from 'services/scheduleScenarios/scheduleScenariosService';
+import { scheduledMatchUpToCatalogItem, scheduledTimeToMinutes, writeCatalogReorder } from './scheduledCatalog';
 import { readUserMinCourtWidth, writeUserMinCourtWidth } from 'services/schedulePreferences/userMinCourtWidth';
 import { holdCatalogDockHeight, releaseCatalogDockHeight, resetCatalogDockHeight } from './catalogDockHeight';
 import { competitionNow, competitionNowMs, onCompetitionClockChange } from 'services/clock/competitionClock';
 import { buildGridDropMethods, shouldRejectStripDrop, type GridDropPayload } from './gridDropMethods';
+import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { eventDateGridIssues, eventDateIssueIds, warnInactiveEventDates } from './eventDateGrid';
 import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledCatalogFilters';
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
-import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
-import { isReclick } from 'components/popovers/popoverReclick';
-import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
 import { foldMethodsIntoScenario } from 'services/scheduleScenarios/planMutations';
 import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusal';
+import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
 import { getActiveRegistrationNamesByCourtId } from './practiceRegistrationStrip';
 import { planGridReconcile, signatureOf, type GridFrame } from './gridReconcile';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
@@ -50,24 +50,24 @@ import { isRunningDesk } from 'services/authentication/isRunningDesk';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { decoratesCell, severityOf } from './scheduleIssueSeverity';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { readTournamentRecord } from 'services/factory/passReads';
-import { isDemoClockEligible } from 'services/clock/demoClock';
-import { scheduledMatchUpToCatalogItem, scheduledTimeToMinutes, writeCatalogReorder } from './scheduledCatalog';
-import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openClearListedUnplaced } from './clearScheduleActions';
+import { isReclick } from 'components/popovers/popoverReclick';
+import { isDemoClockEligible } from 'services/clock/demoClock';
+import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
 import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
+import { createAutoCallGuard } from './autoCallInFlight';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
-import { isOnGrid } from './clearScheduleScopes';
 import { attachCatalogSend } from './catalogSend';
+import { isOnGrid } from './clearScheduleScopes';
 import './scheduledClear.css';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
@@ -150,6 +150,9 @@ import {
 } from 'services/schedulePreferences/scheduleDisplayExtension';
 
 // constants
+import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
+import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
+import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
 import {
   COMPETITION_ENGINE,
   LIVE_FEED_NOTICE,
@@ -157,9 +160,6 @@ import {
   REPORTS_TAB,
   TOURNAMENT,
 } from 'constants/tmxConstants';
-import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
-import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
-import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
 import {
   acknowledgeHiddenCourts,
   hiddenCourtIds,
@@ -381,23 +381,23 @@ function catalogOnScreen(): boolean {
 // filters) lives in `gridViewStorage.ts` — extracted so the localStorage
 // round-trips + default / malformed paths can be unit-tested without
 // spinning up this entire module.
+import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
 import { createCollapseAllButton, everyGroupCollapsed, toggledCollapsedGroups } from './catalogCollapseAll';
 import { registerScheduleMutationControl, resetScheduleMutationControl } from './scheduleMutationControl';
 import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from './gridSearchIndex';
 import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
-import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
-import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
-import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
-import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { shownByCompletedToggle } from './catalogShownByCompleted';
+import { expectedAverageMinutes } from './matchUpExpectedMinutes';
+import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
 import { openCourtLateness } from './courtLatenessView';

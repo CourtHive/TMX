@@ -21,30 +21,31 @@
  *   /tournament/:id/scheduling/:date/plan                         → only while featureFlags.schedulePlan is on
  */
 
-import { mountTournamentClock, unmountTournamentClock } from 'components/tournamentClock/tournamentClock';
 import { loadReservedCells, reloadReservedCells, clearReservedCells } from 'services/facilitySchedule/reservedCells';
+import { primaryVenueIds, facilityEventTouchesVenues } from 'services/facilitySchedule/facilityScheduleHelpers';
 import { renderAvailabilityGrid, type AvailabilityGridInstance } from '../venuesTab/renderAvailabilityGrid';
+import { mountTournamentClock, unmountTournamentClock } from 'components/tournamentClock/tournamentClock';
 import { registerDraftGuard, registerRecoverySurface } from 'services/staleness/authoritativeRecovery';
 import { onFacilityScheduleChanged, onSocketReconnect } from 'services/messaging/socketIo';
 import { renderProfileView, destroyProfileView } from '../scheduleViews/profileView';
 import { invalidateAllScheduleCaches } from '../scheduleViews/schedule2DataCache';
+import { renderDeskView, type DeskView } from '../scheduleViews/desk/deskView';
 import { openClearScheduleMenu } from '../scheduleViews/clearScheduleActions';
-import { peerLinkedTournamentIds } from 'functions/peerLinkedTournamentIds';
-import { tournamentEngine } from 'services/factory/engine';
 import { buildSchedulingHeader, SchedulingHeader } from './schedulingHeader';
+import { peerLinkedTournamentIds } from 'functions/peerLinkedTournamentIds';
 import { buildGridHeaderActions } from '../scheduleViews/gridHeaderActions';
 import { createDemoClockSlot } from 'components/demoClock/demoClockDock';
+import { deskAvailable } from '../scheduleViews/desk/deskAvailability';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { recoverIfSafe } from 'services/messaging/remoteMutations';
-import { renderPlanMode } from '../scheduleViews/planView';
+import { renderCheckInView } from '../scheduleViews/checkInView';
 import { readTournamentInfo } from 'services/factory/passReads';
+import { tournamentEngine } from 'services/factory/engine';
+import { renderPlanMode } from '../scheduleViews/planView';
 import { resolveScheduleDate } from '../scheduleUtils';
+import { venueToday } from 'functions/venueTimeFrame';
 import { featureFlags } from 'config/featureFlags';
 import { context } from 'services/context';
-import { renderCheckInView } from '../scheduleViews/checkInView';
-import { deskAvailable } from '../scheduleViews/desk/deskAvailability';
-import { renderDeskView, type DeskView } from '../scheduleViews/desk/deskView';
-import { venueToday } from 'functions/venueTimeFrame';
 import { t } from 'i18n';
 import {
   renderGridView,
@@ -73,7 +74,6 @@ import {
   setAvailabilityDirty,
   isAvailabilityDirty,
 } from 'services/schedulingWorkspace/queueService';
-import { primaryVenueIds, facilityEventTouchesVenues } from 'services/facilitySchedule/facilityScheduleHelpers';
 import {
   readScheduleDisplayConfig,
   writeScheduleDisplayConfig,

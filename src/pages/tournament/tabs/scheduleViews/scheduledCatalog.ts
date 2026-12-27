@@ -2,8 +2,8 @@
  * The scheduled catalog's card mapping, time key and reorder write, shared by the Grid's Scheduled panel and the
  * Schedule Desk's Queue so both show and reorder a day's matchUps the same way.
  */
-import { getCachedAllMatchUps } from './schedule2DataCache';
 import { buildCatalogReorderMethods } from './catalogReorder';
+import { getCachedAllMatchUps } from './schedule2DataCache';
 
 // constants and types
 import type { CatalogMatchUpItem, CatalogReorderChange } from 'courthive-components';
