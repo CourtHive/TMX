@@ -6,6 +6,7 @@
  */
 import { readMatchUpNote, saveMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import { openModal, closeModal } from 'components/modals/baseModal/baseModal';
+import { logMutationError } from 'functions/logMutationError';
 import { tournamentEngine } from 'services/factory/engine';
 import { t } from 'i18n';
 
@@ -87,7 +88,11 @@ export function openMatchUpNotes({
       matchUpId,
       notes,
       callback: (result: any) => {
-        if (!result?.success) return;
+        // a refusal keeps the dialog open with the text; one mutationRequest has not already shown is shown here
+        if (!result?.success) {
+          if (!result?.notified) logMutationError('setMatchUpNotes', result ?? {}, { message: result?.error?.message });
+          return;
+        }
         closeModal();
         callback?.();
       },
