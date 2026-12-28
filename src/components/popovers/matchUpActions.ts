@@ -14,12 +14,14 @@ import { buildScheduleLockMethod } from 'pages/tournament/tabs/scheduleViews/sch
 import { setMatchUpSchedule } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { getMatchUpCheckInState, checkInSummary } from 'services/checkIn/checkInState';
 import { getCourtTimeBounds } from 'components/tables/matchUpsTable/courtTimeBounds';
+import { noteRefusal, readMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import type { CandidateConflicts } from 'services/officiating/officialConflicts';
 import { openScheduleDatePicker } from 'components/popovers/scheduleDatePicker';
 import { openCrowdTrackersModal } from 'components/modals/crowdTrackersModal';
 import { getSettlementContext } from 'services/rotatingPartners/settlement';
 import { getActiveSessionCount } from 'services/crowd/crowdActivityIndex';
 import { readDelegatedOutcome } from 'services/crowd/delegatedOutcome';
+import { openMatchUpNotes } from 'components/modals/matchUpNotesModal';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { openCheckInEditor } from 'components/checkIn/checkInEditor';
 import { fetchOfficialRecords } from 'services/apis/officiatingApi';
@@ -417,6 +419,19 @@ export function matchUpActions({
     });
   };
 
+  // a note travels with the stored result (`saveMatchUpNote`); offered where the factory offers a status change
+  const openNotes = () =>
+    openMatchUpNotes({
+      drawId: matchUp.drawId,
+      matchUpId: matchUp.matchUpId,
+      callback: () => {
+        if (!cell) return callback?.({ refresh: true });
+        const notes = readMatchUpNote({ drawId: matchUp.drawId, matchUpId: matchUp.matchUpId });
+        updateRow({ matchUp: { ...data.matchUp, notes: notes || undefined } });
+      },
+    });
+  const hasNote = !!matchUp?.notes;
+
   const crowdTrackerCount = matchUp?.matchUpId ? getActiveSessionCount(matchUp.matchUpId) : 0;
   const hasDelegatedOutcome = !!readDelegatedOutcome(matchUp);
 
@@ -478,6 +493,11 @@ export function matchUpActions({
         enterMatchUpScore({ matchUp, matchUpId: matchUp.matchUpId, callback: () => callback?.({ refresh: true }) }),
       text: t('draws.changestatus'),
       hide: !gates.status,
+    },
+    {
+      onClick: openNotes,
+      text: t(hasNote ? 'matchUpNotes.editAction' : 'matchUpNotes.addAction'),
+      hide: !gates.status || !matchUp?.drawId || !!noteRefusal(matchUp),
     },
     {
       onClick: () => gates.penalty && addPenaltyModal({ action: gates.penalty }),

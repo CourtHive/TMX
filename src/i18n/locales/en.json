@@ -4011,6 +4011,19 @@
     "clearHomeTeam": "Clear home team",
     "exportStatCrew": "Export StatCrew"
   },
+  "matchUpNotes": {
+    "addAction": "Add note",
+    "editAction": "Edit note",
+    "addTitle": "Add a note",
+    "editTitle": "Note",
+    "label": "Note on this match",
+    "versus": "vs",
+    "visibility": "A note is stored with the match and may be visible to others who can read this tournament's published data.",
+    "noRemoval": "A note can be changed but not removed yet.",
+    "remove": "Remove note",
+    "column": "Note",
+    "markLabel": "Note"
+  },
   "entries": {
     "promoteAlternates": {
       "button": "Promote alternates",

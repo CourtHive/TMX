@@ -108,6 +108,7 @@ export const SET_MATCHUP_CALLED_AT = 'setMatchUpCalledAt';
 // direction the operator chose (`checkedIn`), never a flip: two desks asking for the same state converge.
 export const SET_PARTICIPANT_CHECK_IN_STATE = 'setParticipantCheckInState';
 export const SET_MATCHUP_FORMAT = 'setMatchUpFormat';
+export const SET_MATCHUP_NOTES = 'setMatchUpNotes';
 export const SET_MATCHUP_SCHEDULE_LOCK = 'setMatchUpScheduleLock';
 // a dual's home team; an empty homeParticipantId clears it
 export const SET_MATCHUP_HOME_PARTICIPANT_ID = 'setMatchUpHomeParticipantId';
