@@ -1,17 +1,11 @@
 export type FactoryMismatch = { level: 'patch' | 'minor' | 'major'; client: string; server: string };
 
 let mismatch: FactoryMismatch | undefined;
-/** The factory version the server last reported, whether or not it matches the client's. */
-let serverFactoryVersion: string | undefined;
 let deployedVersion: string | undefined;
 let cachedUpdate = false;
 const changes = new EventTarget();
 
 export const getFactoryMismatch = () => mismatch;
-export const getServerFactoryVersion = () => serverFactoryVersion;
-export const setServerFactoryVersion = (version?: string) => {
-  serverFactoryVersion = version;
-};
 export const getUpdateVersion = () => deployedVersion;
 export const hasUpdate = () => cachedUpdate || !!deployedVersion;
 

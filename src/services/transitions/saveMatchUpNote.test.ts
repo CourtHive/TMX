@@ -1,11 +1,4 @@
-import {
-  matchUpNoteMethod,
-  notesMethodAvailable,
-  noteRefusal,
-  readMatchUpNote,
-  saveMatchUpNote,
-  storedOutcome,
-} from './saveMatchUpNote';
+import { matchUpNoteMethod, readMatchUpNote, saveMatchUpNote } from './saveMatchUpNote';
 import { TEMPLATE_SCORING_USTA, resolveTieFormat } from '@courthive/competition-catalogue';
 import { mocksEngine, tournamentEngine } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
@@ -16,12 +9,6 @@ vi.mock('services/factory/engine', async () => ({
   tournamentEngine: (await import('competition-factory')).tournamentEngine,
 }));
 vi.mock('services/mutation/mutationRequest', () => ({ mutationRequest: vi.fn() }));
-// The server's reported factory version: none by default, as before the version check has answered.
-const server = vi.hoisted(() => ({ version: undefined as string | undefined }));
-vi.mock('services/version/versionStatus', async (original) => ({
-  ...(await original<any>()),
-  getServerFactoryVersion: () => server.version,
-}));
 
 /** A scoring policy with a reason vocabulary, so a result can carry a reason as a director's would. */
 const POLICY: any = { scoring: (TEMPLATE_SCORING_USTA as any).scoring };
@@ -58,6 +45,8 @@ const RETIRED_6_3_2_1 = {
     ],
   },
 };
+
+const isBye = (matchUp: any) => matchUp.matchUpStatus === 'BYE';
 
 type Case = {
   label: string;
@@ -105,6 +94,9 @@ const CASES: Case[] = [
   { label: 'completed', drawProfile: SE, outcome: generated(twoSets) },
   ...exits(SE, ''),
   ...exits(FMLC, ', carried into the consolation'),
+  { label: 'double walkover', drawProfile: SE, outcome: { matchUpStatus: 'DOUBLE_WALKOVER' } },
+  { label: 'double default', drawProfile: SE, outcome: { matchUpStatus: 'DOUBLE_DEFAULT' } },
+  { label: 'BYE', drawProfile: { drawSize: 8, participantsCount: 6 }, pick: (matchUps) => matchUps.find(isBye) },
   { label: 'team dual, unplayed', drawProfile: TEAM, pick: dual },
   { label: 'team line, unplayed', drawProfile: TEAM, pick: line },
   { label: 'team dual, decided', drawProfile: TEAM, pick: dual, extra: playedOut },
@@ -123,7 +115,7 @@ function setup({ drawProfile, outcome, extra = {}, pick = (matchUps) => matchUps
   } as any);
   const firstRound = (
     tournamentEngine.allDrawMatchUps({ drawId, matchUpFilters: { roundNumbers: [1] } }).matchUps ?? []
-  ).filter((matchUp: any) => matchUp.matchUpStatus !== 'BYE');
+  ).sort((a: any, b: any) => Number(isBye(a)) - Number(isBye(b))); // BYEs last: `pick` defaults to the first
   const { matchUpId } = pick(firstRound);
   if (outcome) {
     const result: any = tournamentEngine.setMatchUpStatus({ drawId, matchUpId, outcome });
@@ -134,21 +126,15 @@ function setup({ drawProfile, outcome, extra = {}, pick = (matchUps) => matchUps
 
 /** Write a note exactly as TMX sends it: the one method `matchUpNoteMethod` builds, run by the engine. */
 function writeNote({ drawId, matchUpId, notes }: { drawId: string; matchUpId: string; notes: string }) {
-  const { method, refusal } = matchUpNoteMethod({ drawId, matchUpId, notes });
-  expect(refusal).toBeUndefined();
-  return (tournamentEngine as any)[method!.method](method!.params);
+  const { method, params } = matchUpNoteMethod({ drawId, matchUpId, notes });
+  return (tournamentEngine as any)[method](params);
 }
 
-beforeEach(() => {
-  vi.mocked(mutationRequest).mockClear();
-  server.version = undefined;
-  delete (tournamentEngine as any).setMatchUpNotes;
-});
+beforeEach(() => vi.mocked(mutationRequest).mockClear());
 
 describe('a note changes nothing in the record but the note', () => {
   it.each(CASES)('$label', (testCase) => {
     const { drawId, matchUpId } = setup(testCase);
-    const stored = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp as any;
     const before = recordNow();
 
     const result = writeNote({ drawId, matchUpId, notes: 'Result cleared at the referee’s request' });
@@ -158,12 +144,6 @@ describe('a note changes nothing in the record but the note', () => {
     expect(changed).toHaveLength(1);
     expect(changed[0]).toMatch(/\.notes$/);
     expect(readMatchUpNote({ drawId, matchUpId })).toEqual('Result cleared at the referee’s request');
-    // the result the note travelled with is the one that was stored
-    const after = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp as any;
-    expect(after.matchUpStatus).toEqual(stored.matchUpStatus);
-    expect(after.winningSide).toEqual(stored.winningSide);
-    expect(after.score).toEqual(stored.score);
-    expect(after.sideStatusCodes).toEqual(stored.sideStatusCodes);
   });
 
   it('replaces an earlier note, still changing nothing else', () => {
@@ -176,156 +156,29 @@ describe('a note changes nothing in the record but the note', () => {
     expect(differences(before, recordNow())).toEqual([expect.stringMatching(/\.notes$/)]);
     expect(readMatchUpNote({ drawId, matchUpId })).toEqual('Second');
   });
-});
 
-describe('why the stored result always travels with the note', () => {
-  it('a note sent without the result takes the winner away and still reports success', () => {
+  it('removes a note on empty text, and on text that is only blanks', () => {
     const { drawId, matchUpId } = setup({ label: 'completed', drawProfile: SE, outcome: generated(twoSets) });
+    const before = recordNow();
+    writeNote({ drawId, matchUpId, notes: 'Kept for now' });
 
-    const result: any = tournamentEngine.setMatchUpStatus({ drawId, matchUpId, outcome: {}, notes: 'x' } as any);
+    const result = writeNote({ drawId, matchUpId, notes: '   ' });
 
-    // If this ever fails, the engine has stopped doing this, and the guard can be reconsidered with it.
     expect(result.success).toEqual(true);
-    const after = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp as any;
-    expect(after.winningSide).toBeUndefined();
-  });
-
-  it('the outcome sent is the stored status, winner and sets, and no reason', () => {
-    const { drawId, matchUpId } = setup({
-      label: 'retired with a reason',
-      drawProfile: SE,
-      outcome: { ...RETIRED_6_3_2_1, sideStatusCodes: { 2: reason('RETIRED') } },
-    });
-    const stored = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp as any;
-
-    expect(storedOutcome(stored)).toEqual({
-      matchUpStatus: 'RETIRED',
-      winningSide: 1,
-      score: { sets: stored.score.sets },
-    });
+    expect(readMatchUpNote({ drawId, matchUpId })).toEqual('');
+    expect(differences(before, recordNow())).toEqual([]);
   });
 });
 
-describe('where a note is not offered', () => {
-  it('a BYE: the engine reports success and stores nothing', () => {
-    const {
-      drawIds: [drawId],
-    } = mocksEngine.generateTournamentRecord({ drawProfiles: [{ drawSize: 8, participantsCount: 6 }], setState: true });
-    const bye: any = (tournamentEngine.allDrawMatchUps({ drawId }).matchUps ?? []).find(
-      (matchUp: any) => matchUp.matchUpStatus === 'BYE',
-    );
-    expect(bye).toBeDefined();
-    const before = recordNow();
-    const unguarded: any = tournamentEngine.setMatchUpStatus({
-      drawId,
-      matchUpId: bye.matchUpId,
-      outcome: storedOutcome(bye),
-      notes: 'x',
+describe('saveMatchUpNote', () => {
+  it('sends one setMatchUpNotes through mutationRequest, with the text trimmed and nothing else', () => {
+    const callback = vi.fn();
+
+    saveMatchUpNote({ drawId: 'd', matchUpId: 'm', notes: '  Trimmed  ', callback });
+
+    expect(mutationRequest).toHaveBeenCalledWith({
+      methods: [{ method: 'setMatchUpNotes', params: { drawId: 'd', matchUpId: 'm', notes: 'Trimmed' } }],
+      callback,
     });
-    expect(unguarded.success).toEqual(true);
-    expect(differences(before, recordNow())).toEqual([]);
-
-    expect(noteRefusal(bye)).toEqual('bye');
-    expect(matchUpNoteMethod({ drawId, matchUpId: bye.matchUpId, notes: 'x' })).toEqual({ refusal: 'bye' });
-  });
-
-  it('a double walkover: the engine reports success and stores nothing', () => {
-    const { drawId, matchUpId } = setup({
-      label: 'double walkover',
-      drawProfile: SE,
-      outcome: { matchUpStatus: 'DOUBLE_WALKOVER' },
-    });
-    const stored = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp as any;
-    const before = recordNow();
-    const unguarded: any = tournamentEngine.setMatchUpStatus({
-      drawId,
-      matchUpId,
-      outcome: storedOutcome(stored),
-      notes: 'x',
-    });
-    expect(unguarded.success).toEqual(true);
-    expect(differences(before, recordNow())).toEqual([]);
-
-    expect(matchUpNoteMethod({ drawId, matchUpId, notes: 'x' })).toEqual({ refusal: 'doubleExit' });
-  });
-
-  it('empty text is never sent: the engine cannot remove a note and would keep the old one', () => {
-    const { drawId, matchUpId } = setup({ label: 'completed', drawProfile: SE, outcome: generated(twoSets) });
-    writeNote({ drawId, matchUpId, notes: 'Kept' });
-    const unguarded: any = tournamentEngine.setMatchUpStatus({
-      drawId,
-      matchUpId,
-      outcome: storedOutcome(tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp),
-      notes: '',
-    });
-    expect(unguarded.success).toEqual(true);
-    expect(readMatchUpNote({ drawId, matchUpId })).toEqual('Kept');
-
-    expect(saveMatchUpNote({ drawId, matchUpId, notes: '   ' })).toEqual({ refusal: 'empty' });
-    expect(mutationRequest).not.toHaveBeenCalled();
-  });
-
-  it('sends one method through mutationRequest, with the text trimmed', () => {
-    const { drawId, matchUpId } = setup({ label: 'completed', drawProfile: SE, outcome: generated(twoSets) });
-
-    expect(saveMatchUpNote({ drawId, matchUpId, notes: '  Trimmed  ' })).toEqual({});
-
-    const [[{ methods }]] = vi.mocked(mutationRequest).mock.calls as any;
-    expect(methods).toHaveLength(1);
-    expect(methods[0].method).toEqual('setMatchUpStatus');
-    expect(methods[0].params.notes).toEqual('Trimmed');
-    expect(methods[0].params).not.toHaveProperty('allowChangePropagation');
-  });
-});
-
-describe('setMatchUpNotes, once both engines have it (factory 8.9.0)', () => {
-  const withNotesMethod = () => {
-    (tournamentEngine as any).setMatchUpNotes = vi.fn();
-  };
-
-  it.each([
-    ['no method here, server 8.9.0', false, '8.9.0', false],
-    ['method here, server unknown', true, undefined, false],
-    ['method here, server 8.8.0', true, '8.8.0', false],
-    ['method here, server 8.9.0', true, '8.9.0', true],
-    ['method here, server 9.0.0', true, '9.0.0', true],
-  ])('%s', (_, hasMethod, serverVersion, expected) => {
-    const engine = hasMethod ? { setMatchUpNotes: () => undefined } : {};
-    expect(notesMethodAvailable({ engine, serverVersion })).toEqual(expected);
-  });
-
-  it('sends the note alone, with no outcome', () => {
-    const { drawId, matchUpId } = setup({ label: 'completed', drawProfile: SE, outcome: generated(twoSets) });
-    withNotesMethod();
-    server.version = '8.9.0';
-
-    expect(matchUpNoteMethod({ drawId, matchUpId, notes: 'x' })).toEqual({
-      method: { method: 'setMatchUpNotes', params: { drawId, matchUpId, notes: 'x' } },
-    });
-  });
-
-  it('stays on setMatchUpStatus while the server is older, whatever this engine has', () => {
-    const { drawId, matchUpId } = setup({ label: 'completed', drawProfile: SE, outcome: generated(twoSets) });
-    withNotesMethod();
-    server.version = '8.8.0';
-
-    expect(matchUpNoteMethod({ drawId, matchUpId, notes: 'x' }).method?.method).toEqual('setMatchUpStatus');
-  });
-
-  it('offers BYEs and double exits, and removes a note on empty text', () => {
-    const { drawId, matchUpId } = setup({
-      label: 'double walkover',
-      drawProfile: SE,
-      outcome: { matchUpStatus: 'DOUBLE_WALKOVER' },
-    });
-    withNotesMethod();
-    server.version = '8.9.0';
-    const stored = tournamentEngine.findMatchUp({ drawId, matchUpId }).matchUp;
-
-    expect(noteRefusal({ matchUpStatus: 'BYE' })).toBeUndefined();
-    expect(noteRefusal(stored)).toBeUndefined();
-    expect(saveMatchUpNote({ drawId, matchUpId, notes: '  ' })).toEqual({});
-    const [[{ methods }]] = vi.mocked(mutationRequest).mock.calls as any;
-    expect(methods).toEqual([{ method: 'setMatchUpNotes', params: { drawId, matchUpId, notes: '' } }]);
   });
 });

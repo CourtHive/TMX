@@ -14,7 +14,6 @@ import { buildScheduleLockMethod } from 'pages/tournament/tabs/scheduleViews/sch
 import { setMatchUpSchedule } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { getMatchUpCheckInState, checkInSummary } from 'services/checkIn/checkInState';
 import { getCourtTimeBounds } from 'components/tables/matchUpsTable/courtTimeBounds';
-import { noteRefusal, readMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import type { CandidateConflicts } from 'services/officiating/officialConflicts';
 import { openScheduleDatePicker } from 'components/popovers/scheduleDatePicker';
 import { openCrowdTrackersModal } from 'components/modals/crowdTrackersModal';
@@ -22,6 +21,7 @@ import { getSettlementContext } from 'services/rotatingPartners/settlement';
 import { getActiveSessionCount } from 'services/crowd/crowdActivityIndex';
 import { readDelegatedOutcome } from 'services/crowd/delegatedOutcome';
 import { openMatchUpNotes } from 'components/modals/matchUpNotesModal';
+import { readMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { openCheckInEditor } from 'components/checkIn/checkInEditor';
 import { fetchOfficialRecords } from 'services/apis/officiatingApi';
@@ -419,7 +419,7 @@ export function matchUpActions({
     });
   };
 
-  // a note travels with the stored result (`saveMatchUpNote`); offered where the factory offers a status change
+  // a note is written alone (`saveMatchUpNote`) and changes nothing else, so every matchUp in a draw takes one
   const openNotes = () =>
     openMatchUpNotes({
       drawId: matchUp.drawId,
@@ -497,7 +497,7 @@ export function matchUpActions({
     {
       onClick: openNotes,
       text: t(hasNote ? 'matchUpNotes.editAction' : 'matchUpNotes.addAction'),
-      hide: !gates.status || !matchUp?.drawId || !!noteRefusal(matchUp),
+      hide: !matchUp?.drawId,
     },
     {
       onClick: () => gates.penalty && addPenaltyModal({ action: gates.penalty }),

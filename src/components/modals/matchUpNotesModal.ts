@@ -1,11 +1,10 @@
 /**
- * The matchUp notes dialog: read, enter, change and (where the engine can) remove the note on one matchUp.
+ * The matchUp notes dialog: read, enter, change and remove the note on one matchUp.
  *
- * Every write goes through `saveMatchUpNote`. Save stays disabled while the text is empty or unchanged. Remove is
- * shown only for a stored note and only where the engine can remove one (`noteRemovable`); elsewhere the dialog says
- * the note can be changed but not removed.
+ * Every write goes through `saveMatchUpNote`. Save stays disabled while the text is empty or unchanged; Remove is
+ * shown for a stored note.
  */
-import { noteRemovable, readMatchUpNote, saveMatchUpNote } from 'services/transitions/saveMatchUpNote';
+import { readMatchUpNote, saveMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import { openModal, closeModal } from 'components/modals/baseModal/baseModal';
 import { tournamentEngine } from 'services/factory/engine';
 import { t } from 'i18n';
@@ -39,7 +38,7 @@ export function openMatchUpNotes({
   callback?: () => void;
 }): void {
   const stored = readMatchUpNote({ drawId, matchUpId });
-  const removable = !!stored && noteRemovable();
+  const removable = !!stored;
   let modalHandle: any;
 
   const text = document.createElement('textarea');
@@ -78,13 +77,6 @@ export function openMatchUpNotes({
       visibility.style.fontSize = '0.875rem';
       visibility.style.color = 'var(--chc-text-secondary)';
       elem.appendChild(visibility);
-    }
-    if (stored && !removable) {
-      const keep = document.createElement('p');
-      keep.textContent = t('matchUpNotes.noRemoval');
-      keep.style.fontSize = '0.875rem';
-      keep.style.color = 'var(--chc-text-secondary)';
-      elem.appendChild(keep);
     }
     setTimeout(() => text.focus(), 0);
   };

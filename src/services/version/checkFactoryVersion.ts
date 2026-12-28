@@ -1,4 +1,4 @@
-import { getFactoryMismatch, releaseParts, setFactoryMismatch, setServerFactoryVersion } from './versionStatus';
+import { getFactoryMismatch, releaseParts, setFactoryMismatch } from './versionStatus';
 import { version as factoryVersion } from 'competition-factory';
 import { serverFetch } from 'services/network/serverNetwork';
 import { serverConfig } from 'config/serverConfig';
@@ -38,7 +38,6 @@ export function checkFactoryVersion(base = serverConfig.get().socketPath || glob
   if (base !== checkedBase) {
     checkedBase = base;
     setFactoryMismatch();
-    setServerFactoryVersion();
   } else if (pending) return pending;
   const check: Promise<void> = fetchServerFactoryVersion(base).then(async (server) => {
     if (pending !== check) {
@@ -46,7 +45,6 @@ export function checkFactoryVersion(base = serverConfig.get().socketPath || glob
       return;
     }
     pending = undefined;
-    if (server) setServerFactoryVersion(server);
     const client = factoryVersion();
     const clientParts = releaseParts(client);
     const serverParts = releaseParts(server);
