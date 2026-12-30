@@ -3678,7 +3678,7 @@
       "courtUnassigned": "Court unassigned",
       "present": "Checked in",
       "noParticipants": "There are no participants available for check-in.",
-      "checkOutLocked": "Check-out is unavailable once play has started or a score has been recorded.",
+      "checkOutLocked": "Check-out is unavailable once the match has been called, has started or has a score.",
       "readOnly": "Check-in changes are unavailable for this match."
     }
   },
