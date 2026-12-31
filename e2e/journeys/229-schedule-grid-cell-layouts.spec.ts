@@ -229,4 +229,47 @@ test.describe('Journey 229 — schedule grid cell layouts', () => {
     );
     await expect.poll(offsetMatchesStrip).toBe('aligned');
   });
+
+  // CA, 27 December 2026: "on the furthest right column, there is no padding between the right edge of the matchUp
+  // cards and the column". Measured on the tracks themselves, so it holds at any viewport width or court count.
+  test('the last court stands off the right edge as the courts stand off each other, under the strip too', async ({
+    page,
+  }) => {
+    const geometry = () =>
+      page.evaluate(() => {
+        const cell = document.querySelector<HTMLElement>('[data-cell-layout] .spl-grid-cell[data-matchup-id]')!;
+        const grid = cell.parentElement!.parentElement!;
+        const strip = document.querySelector<HTMLElement>('.spl-active-strip--grid')!;
+        const tracks = (el: HTMLElement) => {
+          const style = getComputedStyle(el);
+          const gap = Number.parseFloat(style.columnGap) || 0;
+          let x = el.getBoundingClientRect().left + Number.parseFloat(style.paddingLeft);
+          return style.gridTemplateColumns.split(' ').map((width) => {
+            const track = [Math.round(x), Math.round(x + Number.parseFloat(width))];
+            x += Number.parseFloat(width) + gap;
+            return track;
+          });
+        };
+        const gridTracks = tracks(grid);
+        return {
+          gap: Number.parseFloat(getComputedStyle(grid).columnGap),
+          room: Math.round(grid.getBoundingClientRect().right) - gridTracks.at(-1)![1],
+          spill: grid.scrollWidth - grid.clientWidth,
+          stripMatches: JSON.stringify(tracks(strip)) === JSON.stringify(gridTracks),
+        };
+      });
+
+    const tiles = await geometry();
+    expect(tiles.gap).toBe(8);
+    expect(tiles.room).toBe(tiles.gap);
+    expect(tiles.spill).toBeLessThanOrEqual(0);
+    expect(tiles.stripMatches).toBe(true);
+
+    // The classic grid is ruled edge to edge: no room after the last court, and still no spill.
+    await page.locator(SELECT).selectOption('classic');
+    await expect.poll(async () => (await geometry()).room).toBe(0);
+    const classic = await geometry();
+    expect(classic.spill).toBeLessThanOrEqual(0);
+    expect(classic.stripMatches).toBe(true);
+  });
 });
