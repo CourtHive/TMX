@@ -15,8 +15,13 @@
  * - style-src 'unsafe-inline': Tabulator, courthive-components and TMX set inline styles throughout.
  *   Google Fonts CSS is loaded by the theme service.
  * - img-src https: map tiles (openstreetmap, arcgisonline) and provider logos at arbitrary hosts.
+ *   http: as well: older records carry club logos at plain-http addresses, and the reports showed them. Any
+ *   https host is already allowed, so the scheme restricts nothing; the browser's own mixed-content rule
+ *   still decides whether a plain-http image loads.
  * - connect-src 'self': the API, Socket.IO, /relay/ and /query/ are same-origin behind nginx. A server
  *   on another origin (a LAN host, a local CFS) is passed in as an extra origin.
+ *   docs.google.com: the participant import reads a public Google Sheet from the browser
+ *   (`services/sheets/fetchGoogleSheet.ts`). The reports showed it; enforcing without it breaks the import.
  * - worker-src/frame-src blob: PDF and print previews are built as blobs.
  * - Cloudflare Web Analytics: Cloudflare injects its beacon script into pages it proxies and the beacon
  *   posts to cloudflareinsights.com. TMX cannot remove it, so it is allowed (CA, 2026-10-17).
@@ -26,6 +31,7 @@ const FONT_CSS = 'https://fonts.googleapis.com';
 const FONT_FILES = 'https://fonts.gstatic.com';
 const CF_BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
 const CF_BEACON_REPORT = 'https://cloudflareinsights.com';
+const GOOGLE_SHEETS = 'https://docs.google.com';
 
 /**
  * @param {{ connect?: string[]; reportUri?: string }} [options]
@@ -37,8 +43,8 @@ export function buildCsp({ connect = [], reportUri = '/csp-report' } = {}) {
     [`script-src 'self' ${CF_BEACON_SCRIPT}`],
     [`style-src 'self' 'unsafe-inline' ${FONT_CSS}`],
     [`font-src 'self' data: ${FONT_FILES}`],
-    ["img-src 'self' data: blob: https:"],
-    [["connect-src 'self'", CF_BEACON_REPORT, ...connect].join(' ')],
+    ["img-src 'self' data: blob: https: http:"],
+    [["connect-src 'self'", CF_BEACON_REPORT, GOOGLE_SHEETS, ...connect].join(' ')],
     ["worker-src 'self' blob:"],
     ["frame-src 'self' blob:"],
     ["media-src 'self' data: blob:"],
