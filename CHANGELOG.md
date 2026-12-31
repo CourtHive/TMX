@@ -1,5 +1,33 @@
 # Changelog
 
+## [9.11.0](https://github.com/CourtHive/TMX/compare/v9.10.4...v9.11.0) (2026-12-31)
+
+
+### Features
+
+* **schedule:** the Schedule Queue view ([#2361](https://github.com/CourtHive/TMX/issues/2361)) ([ce7ba0c](https://github.com/CourtHive/TMX/commit/ce7ba0ceef440390d32bedd8bc53e0727e223f52))
+* **scoring:** name the result that blocks a clear or correction, with Show ([#2342](https://github.com/CourtHive/TMX/issues/2342)) ([fefa55d](https://github.com/CourtHive/TMX/commit/fefa55dc4a436c2cc31a77c59f2ca31148ea200e))
+
+
+### Bug Fixes
+
+* **check-in:** the desk follows the factory's check-out rule ([#2376](https://github.com/CourtHive/TMX/issues/2376)) ([64db47c](https://github.com/CourtHive/TMX/commit/64db47c3f6b61f5b8021b70b37d83cdb5b532ac3))
+* **csp:** allow the Google Sheets import and plain-http images ([#2377](https://github.com/CourtHive/TMX/issues/2377)) ([5c7b8c5](https://github.com/CourtHive/TMX/commit/5c7b8c5f4d3700f6a7274d45ca1c893734056725))
+* **deps:** update courthive-components to 8.8.0 ([#2375](https://github.com/CourtHive/TMX/issues/2375)) ([9cd30f0](https://github.com/CourtHive/TMX/commit/9cd30f01d925ece40ee00c11d4d217e9321e1a5f))
+* **deps:** update courthive-components to 8.9.0 ([#2382](https://github.com/CourtHive/TMX/issues/2382)) ([44466c2](https://github.com/CourtHive/TMX/commit/44466c2bf1ec8602aae3c99fd54ae44c816d9ca3))
+* **deps:** update dependency ajv to v8.21.0 ([#2381](https://github.com/CourtHive/TMX/issues/2381)) ([a9b4734](https://github.com/CourtHive/TMX/commit/a9b473415771e4e78aecd7343c7c752f4c6f3841))
+* **deps:** update dependency axios to v1.23.0 ([#2341](https://github.com/CourtHive/TMX/issues/2341)) ([b0391ea](https://github.com/CourtHive/TMX/commit/b0391ea17f9415c90848b504aa008b438b210992))
+* **deps:** update dependency hotkeys-js to v4.1.5 ([#2358](https://github.com/CourtHive/TMX/issues/2358)) ([81fb3a1](https://github.com/CourtHive/TMX/commit/81fb3a1494a9fea6fb924bf016eb323856cf0a85))
+* **matchUps:** offer score entry only where the engine offers it ([#2379](https://github.com/CourtHive/TMX/issues/2379)) ([9682d3b](https://github.com/CourtHive/TMX/commit/9682d3bd36ec6d88fc9b07df1651d24a702bede8))
+* **schedule:** give the grid's last court the room the others have ([#2363](https://github.com/CourtHive/TMX/issues/2363)) ([de420a6](https://github.com/CourtHive/TMX/commit/de420a672ce985cf202fd595006ede245303ad85))
+* **schedule:** warn the live feed is down only while live scores are expected ([#2362](https://github.com/CourtHive/TMX/issues/2362)) ([c9f345e](https://github.com/CourtHive/TMX/commit/c9f345ec6bf4e75e0a23861ff949de1625589771))
+* **settings:** draw the hand-built checkboxes as the form's own ([#2364](https://github.com/CourtHive/TMX/issues/2364)) ([12afded](https://github.com/CourtHive/TMX/commit/12afded9a83f6a7b6181c4d8bf7e285c063f5064))
+
+
+### Performance
+
+* **matchUps:** build table rows without asking for matchUp actions ([#2378](https://github.com/CourtHive/TMX/issues/2378)) ([8e17967](https://github.com/CourtHive/TMX/commit/8e17967336b493e94c75e2d7554c73a9a6c03ca3))
+
 ## [9.10.4](https://github.com/CourtHive/TMX/compare/v9.10.3...v9.10.4) (2026-12-27)
 
 
