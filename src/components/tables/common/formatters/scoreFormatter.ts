@@ -3,6 +3,7 @@ import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crow
 import { createCrowdBadge, createLiveTag } from 'components/elements/matchUpActivityBadges';
 import { isMatchUpAwaitingReconciliation } from 'services/crowd/delegatedReconciliation';
 import { highlightLiveChange } from 'services/messaging/liveScoreChange';
+import { scoreEntryPermitted } from 'services/transitions/scoreActionPermitted';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
 import { MATCHUP_STATUS_DISPLAY } from './matchUpStatusDisplay';
 import { t } from 'i18n';
@@ -17,8 +18,10 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
   const live = pickLiveScore(getLiveTrackedScore(matchUpId), trustedCrowd);
   const liveScore = hasOfficialScore(data.matchUp) ? '' : formatLiveScore(live?.score);
   const crowdCount = matchUpId ? getActiveSessionCount(matchUpId) : 0;
-  // `scoreEntryOffered` is read from the row (mapMatchUp / mapRound); a formatter never asks the factory.
-  if (!data.score && !statusLabel && !data.scoreEntryOffered && !liveScore && !crowdCount) return undefined;
+  // An empty cell offers entry only where the factory offers SCORE. `scoreEntryOffered` (mapMatchUp / mapRound) names
+  // the rows worth asking about; the factory is asked here, so only for rendered rows, once per hydrated matchUp.
+  const offersEntry = () => !!data.scoreEntryOffered && scoreEntryPermitted(data.matchUp);
+  if (!data.score && !statusLabel && !liveScore && !crowdCount && !offersEntry()) return undefined;
 
   const content = document.createElement('span');
   content.classList.add('scoreCell', 'tmx-score');
@@ -35,7 +38,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     highlightLiveChange(score, live?.changedAt);
   } else if (statusLabel) {
     content.textContent = statusLabel;
-  } else if (data.scoreEntryOffered) {
+  } else if (offersEntry()) {
     content.style.color = 'var(--tmx-accent-blue)';
     content.style.fontSize = 'smaller';
     content.textContent = t('schedule.enterScore');

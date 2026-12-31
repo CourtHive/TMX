@@ -68,9 +68,9 @@ export const mapMatchUp = (matchUp: any, context?: TableContext): any => {
   // winner, but its score is still shown.
   const readyToScore = !!(rest.winningSide || rest.readyToScore || hasFinalResult(rest));
   const score = rest.score?.scoreStringSide1;
-  // Whether the empty score cell advertises entry. Read from the matchUp as hydrated, never asked of the factory
-  // here: `matchUpActions` hydrates the whole draw on every call, so asking per row made building the table linear
-  // in draw size times matchUps. The click handler asks before it opens anything, and says so when refused.
+  // Whether the empty score cell is worth asking the factory about. Never asked here: `matchUpActions` is costly, so
+  // asking per row as the data is built made the table slow to appear. The cell's formatter asks, for rendered rows
+  // only (`scoreEntryPermitted`), and offers entry only where the factory offers SCORE.
   const scoreEntryOffered = readyToScore && !score && !MATCHUP_STATUS_DISPLAY[matchUp.matchUpStatus];
 
   const firstLast = sides
