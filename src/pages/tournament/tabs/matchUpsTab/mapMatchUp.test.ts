@@ -22,8 +22,10 @@ vi.mock('competition-factory', async (importOriginal) => ({
     ],
   },
   tournamentEngine: {
-    // Rows ask once whether an empty score cell may advertise entry; these fixtures offer no SCORE action.
-    matchUpActions: () => ({ validActions: [] }),
+    // Building a row never asks the factory for a matchUp's actions: one call hydrates the whole draw.
+    matchUpActions: () => {
+      throw new Error('mapMatchUp asked the factory for matchUp actions');
+    },
   },
   // `services/factory/engine` wrapper also imports competitionEngine; stub it.
   competitionEngine: {},

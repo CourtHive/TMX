@@ -4,7 +4,6 @@
  */
 import { MATCHUP_STATUS_DISPLAY } from 'components/tables/common/formatters/matchUpStatusDisplay';
 import { isScheduleLocked } from 'pages/tournament/tabs/scheduleViews/scheduleLocks';
-import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
 import { eventConstants, factoryConstants } from 'competition-factory';
 import { hasFinalResult } from 'functions/hasFinalResult';
 import { normalizeDiacritics } from 'normalize-text';
@@ -69,13 +68,10 @@ export const mapMatchUp = (matchUp: any, context?: TableContext): any => {
   // winner, but its score is still shown.
   const readyToScore = !!(rest.winningSide || rest.readyToScore || hasFinalResult(rest));
   const score = rest.score?.scoreStringSide1;
-  // Whether the empty score cell may advertise entry. Asked of the factory once per row as the table data is
-  // built, and only where the cell would otherwise be empty; the click handler asks again before opening.
-  const scorePermitted =
-    readyToScore &&
-    !score &&
-    !MATCHUP_STATUS_DISPLAY[matchUp.matchUpStatus] &&
-    scoreActionPermitted({ drawId, matchUpId });
+  // Whether the empty score cell is worth asking the factory about. Never asked here: `matchUpActions` is costly, so
+  // asking per row as the data is built made the table slow to appear. The cell's formatter asks, for rendered rows
+  // only (`scoreEntryPermitted`), and offers entry only where the factory offers SCORE.
+  const scoreEntryOffered = readyToScore && !score && !MATCHUP_STATUS_DISPLAY[matchUp.matchUpStatus];
 
   const firstLast = sides
     .flatMap((side: any) => {
@@ -115,7 +111,7 @@ export const mapMatchUp = (matchUp: any, context?: TableContext): any => {
     competitiveProfile,
     scheduleLocked,
     scheduledDate,
-    scorePermitted,
+    scoreEntryOffered,
     readyToScore,
     scheduledTime,
     lockReason,

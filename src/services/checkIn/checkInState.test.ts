@@ -132,3 +132,21 @@ describe('against a matchUp the engine produced', () => {
     expect(state.participants.find((participant) => participant.checkedIn)?.participantId).toEqual(first);
   });
 });
+
+describe('whether a checked-in player may still be checked out', () => {
+  it("passes on the factory's answer instead of deriving one", () => {
+    expect(getMatchUpCheckInState(singlesMatchUp(['p1'])).checkOutAllowed).toBe(true);
+    expect(getMatchUpCheckInState({ ...singlesMatchUp(['p1']), matchUpStatus: 'IN_PROGRESS' }).checkOutAllowed).toBe(
+      false,
+    );
+    expect(getMatchUpCheckInState({ ...singlesMatchUp(['p1']), matchUpStatus: 'COMPLETED' }).checkOutAllowed).toBe(
+      false,
+    );
+    const scored = { ...singlesMatchUp(['p1']), score: { sets: [{ side1Score: 1, side2Score: 0 }] } };
+    expect(getMatchUpCheckInState(scored).checkOutAllowed).toBe(false);
+  });
+
+  it('allows it when there is no matchUp to refuse on', () => {
+    expect(getMatchUpCheckInState().checkOutAllowed).toBe(true);
+  });
+});
