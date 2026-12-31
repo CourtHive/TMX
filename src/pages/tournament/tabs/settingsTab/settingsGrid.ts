@@ -26,6 +26,7 @@ import { serverConfig } from 'config/serverConfig';
 import { deviceConfig } from 'config/deviceConfig';
 import { getThemePalettes, renderForm, type ThemeMode } from 'courthive-components';
 import { buildVersionFooter } from './versionFooter';
+import { settingsCheckbox } from './settingsCheckbox';
 import { tmx2db } from 'services/storage/tmx2db';
 import { context } from 'services/context';
 import { platform } from 'platform';
@@ -111,6 +112,7 @@ async function persistAll(
   featureFlags.set({
     formatWizard: displayInputs.formatWizard?.checked || false,
     schedulePlan: displayInputs.schedulePlan?.checked || false,
+    scheduleQueue: displayInputs.scheduleQueue?.checked || false,
     linkedTournaments: displayInputs.linkedTournaments?.checked || false,
   });
 
@@ -396,6 +398,14 @@ export async function renderSettingsGrid(
       onChange: persist,
       checkbox: true,
     },
+    {
+      label: t('settingsGrid.scheduleQueue'),
+      checked: featureFlags.get().scheduleQueue || false,
+      field: 'scheduleQueue',
+      id: 'scheduleQueue',
+      onChange: persist,
+      checkbox: true,
+    },
     // Gated on `linkedEligible` — the SAME value the panel uses, deliberately.
     //
     // A previous pass gated the checkbox on `!excludeTournament` alone while the panel
@@ -423,19 +433,13 @@ export async function renderSettingsGrid(
   ]);
 
   if (deviceConfig.get().isElectron) {
-    const notifRow = document.createElement('div');
-    notifRow.style.cssText = 'display:flex;align-items:center;margin-top:8px';
-    const notifCheckbox = document.createElement('input');
-    notifCheckbox.type = 'checkbox';
-    notifCheckbox.id = 'desktopNotifications';
+    const { row: notifRow, input: notifCheckbox } = settingsCheckbox(
+      'desktopNotifications',
+      t('settingsGrid.desktopNotifications'),
+    );
+    notifRow.style.marginTop = '8px';
     notifCheckbox.checked = isDesktopNotificationsEnabled();
     notifCheckbox.addEventListener('change', () => setDesktopNotificationsEnabled(notifCheckbox.checked));
-    const notifLabel = document.createElement('label');
-    notifLabel.htmlFor = 'desktopNotifications';
-    notifLabel.textContent = t('settingsGrid.desktopNotifications');
-    notifLabel.style.marginLeft = '4px';
-    notifRow.appendChild(notifCheckbox);
-    notifRow.appendChild(notifLabel);
     displayForm.appendChild(notifRow);
   }
   displayPanel.appendChild(displayForm);
@@ -521,20 +525,9 @@ export async function renderSettingsGrid(
     statusRow.appendChild(statusDot);
     statusRow.appendChild(statusLabel);
 
-    const offlineCheckbox = document.createElement('input');
-    offlineCheckbox.type = 'checkbox';
-    offlineCheckbox.id = 'workOffline';
+    const { row: offlineRow, input: offlineCheckbox } = settingsCheckbox('workOffline', t('settingsGrid.workOffline'));
+    offlineRow.style.marginTop = '8px';
     offlineCheckbox.checked = !serverConfig.get().serverFirst;
-
-    const offlineLabel = document.createElement('label');
-    offlineLabel.htmlFor = 'workOffline';
-    offlineLabel.textContent = t('settingsGrid.workOffline');
-    offlineLabel.style.marginLeft = '4px';
-
-    const offlineRow = document.createElement('div');
-    offlineRow.style.cssText = 'display:flex;align-items:center;margin-top:8px';
-    offlineRow.appendChild(offlineCheckbox);
-    offlineRow.appendChild(offlineLabel);
 
     // Save server URL on blur — but only once it is confirmed. Main validates the URL and asks the user in
     // a native dialog; applying it here first meant a declined (or invalid) URL still steered this

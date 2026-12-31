@@ -6,6 +6,8 @@ import {
   computeAutoCalls,
   autoCallStamp,
   planAutoCalls,
+  nowSlotOccupant,
+  courtColumnFromRows,
   type StripColumn,
 } from './autoCallDueMatches';
 
@@ -347,5 +349,44 @@ describe('autoCallStamp', () => {
     expect(autoCallStamp({ nowMs: scheduledMs - 1, scheduledMs, awaited: true })).toBe(scheduledMs - 1);
     expect(autoCallStamp({ nowMs: scheduledMs, scheduledMs: undefined, awaited: true })).toBe(scheduledMs);
     expect(autoCallStamp({ nowMs: scheduledMs, scheduledMs: Number.NaN, awaited: true })).toBe(scheduledMs);
+  });
+});
+
+// CA, 27 December 2026: the Grid may hold several matches on a court, in different rows, but no second call while a
+// match holds the court's Now slot.
+describe("nowSlotOccupant — what holds a court's Now slot", () => {
+  const called = { ...ready({ matchUpId: 'called' }), calledAt: '2026-12-27T09:00:00.000Z' };
+  const live = { ...ready({ matchUpId: 'live' }), matchUpStatus: 'IN_PROGRESS' };
+  const scored = { ...ready({ matchUpId: 'scored' }), hasScore: true };
+  const done = { ...ready({ matchUpId: 'done' }), matchUpStatus: 'COMPLETED', winningSide: 1, calledAt: 'x' };
+  const waiting = ready({ matchUpId: 'waiting' });
+
+  it('is a called match, a live one, or one with a score and no winner', () => {
+    expect(nowSlotOccupant(column(COURT, [done, called, waiting]))?.matchUpId).toBe('called');
+    expect(nowSlotOccupant(column(COURT, [live, waiting]))?.matchUpId).toBe('live');
+    expect(nowSlotOccupant(column(COURT, [scored]))?.matchUpId).toBe('scored');
+  });
+
+  it('is nothing for finished and uncalled matches, and skips the match being called', () => {
+    expect(nowSlotOccupant(column(COURT, [done, waiting, null as any]))).toBeUndefined();
+    expect(nowSlotOccupant(column(COURT, [called]), 'called')).toBeUndefined();
+  });
+});
+
+describe('courtColumnFromRows', () => {
+  it("reads one court out of the day rows by the cells' courtId, whatever their column key", () => {
+    const rows = [
+      {
+        'C|0': { matchUpId: 'a', schedule: { courtId: 'c1', calledAt: 'x' } },
+        'C|1': { matchUpId: 'b', schedule: { courtId: 'c2' } },
+        rowNumber: 1,
+      },
+      { 'C|0': { matchUpId: 'c', schedule: { courtId: 'c1' }, score: { scoreStringSide1: '3-2' } }, 'C|1': {} },
+    ];
+    const col = courtColumnFromRows(rows, 'C|', 'c1');
+    expect(col.cells.map((cell) => [cell?.matchUpId, cell?.calledAt, cell?.hasScore])).toEqual([
+      ['a', 'x', false],
+      ['c', undefined, true],
+    ]);
   });
 });

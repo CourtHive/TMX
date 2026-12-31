@@ -3,6 +3,7 @@ import { providerFeedPolicy } from 'services/crowd/scoreRelayClient';
 import { isCrowdScoringEnabled } from 'services/apis/scoreRelayApi';
 import { isTimeWarpActive } from 'services/timeWarp/warpState';
 import { PROVIDER_ADMIN, SUPER_ADMIN } from 'constants/tmxConstants';
+import { settingsCheckbox } from './settingsCheckbox';
 import type { LoginState } from 'types/tmx';
 import { t } from 'i18n';
 
@@ -29,12 +30,10 @@ export function appendProviderFeedSetting(
   const key = { tournamentId, providerId };
   const group = document.createElement('div');
   group.className = 'provider-feed-setting';
-  const label = document.createElement('label');
-  const toggle = document.createElement('input');
-  toggle.type = 'checkbox';
-  toggle.id = 'autoPromoteProviderFeeds';
+  // The shared form checkbox, as every other checkbox in Settings: the input, then the label that draws its box.
+  const field = settingsCheckbox('autoPromoteProviderFeeds', t('crowd.autoPromote'));
+  const toggle = field.input;
   toggle.setAttribute('aria-describedby', 'providerFeedHint');
-  label.append(toggle, t('crowd.autoPromote'));
   const hint = document.createElement('p');
   hint.id = 'providerFeedHint';
   hint.textContent = t('crowd.autoPromoteHint');
@@ -44,7 +43,7 @@ export function appendProviderFeedSetting(
   retry.type = 'button';
   retry.className = 'button is-small';
   retry.textContent = t('crowd.retryPolicy');
-  group.append(label, hint, status, retry);
+  group.append(field.row, hint, status, retry);
   panel.append(group);
 
   let confirmed: boolean | undefined;

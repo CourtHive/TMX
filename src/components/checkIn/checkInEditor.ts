@@ -1,14 +1,15 @@
 import { getMatchUpCheckInState, checkInSummary } from 'services/checkIn/checkInState';
 import { buildAttester, describeAttester } from 'services/checkIn/checkInAttribution';
+import { matchUpActionConstants, errorConditionConstants } from 'competition-factory';
 import { buildAttesterChooser } from 'components/popovers/checkInAttesterChooser';
-import { onMutationApplied } from 'services/mutation/mutationObservers';
-import { checkOutLocked } from 'services/checkIn/checkInEligibility';
-import { matchUpActionConstants } from 'competition-factory';
 import { requestCheckInState } from 'services/checkIn/requestCheckInState';
+import { onMutationApplied } from 'services/mutation/mutationObservers';
 import { logMutationError } from 'functions/logMutationError';
 import { tournamentEngine } from 'services/factory/engine';
 import { openCheckInDialog } from './checkInDialog';
 import { t, translate } from 'i18n';
+
+const { INVALID_ACTION } = errorConditionConstants;
 
 interface EditorParams {
   matchUpId: string;
@@ -43,7 +44,10 @@ export function buildCheckInEditor({ matchUpId, drawId, onChange, onSettled }: E
       attributedTo,
       callback: (result) => {
         pending = false;
-        if (!result?.success) logMutationError('checkIn', result, { message: t('checkIn.toggleFailed') });
+        // A refused check-out is nearly always the match having begun on another desk: say that, not "failed".
+        const refusedCheckOut = !checkedIn && result?.error?.code === INVALID_ACTION.code;
+        const message = t(refusedCheckOut ? 'checkIn.desk.checkOutLocked' : 'checkIn.toggleFailed');
+        if (!result?.success) logMutationError('checkIn', result, { message });
         if (disposed) return onSettled?.();
         render();
         const restored = [...element.querySelectorAll<HTMLButtonElement>('[data-participant-id]')].find(
@@ -86,7 +90,7 @@ export function buildCheckInEditor({ matchUpId, drawId, onChange, onSettled }: E
     const state = getMatchUpCheckInState(matchUp);
     const { validActions = [] } = tournamentEngine.matchUpActions({ drawId, matchUpId }) ?? {};
     const writable = validActions.some((action: any) => action.type === matchUpActionConstants.CHECK_IN);
-    const locked = checkOutLocked(matchUp);
+    const locked = !state.checkOutAllowed;
     // Private attribution is deliberately fetched only while the editor is open.
     const history: any[] = tournamentEngine.getMatchUpCheckInHistory({ drawId, matchUpId })?.checkIns ?? [];
     const latest = new Map(history.map((item) => [item.participantId, item]));

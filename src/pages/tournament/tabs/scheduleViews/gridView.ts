@@ -23,22 +23,22 @@ import { isTimeWarpActive } from 'services/timeWarp/warpState';
  */
 import { venueClock, venueNowClock, venueNowOnDate, venueToday, venueWallClockToMs } from 'functions/venueTimeFrame';
 import { listScheduleScenarios, updateScheduleScenario } from 'services/scheduleScenarios/scheduleScenariosService';
+import { scheduledMatchUpToCatalogItem, scheduledTimeToMinutes, writeCatalogReorder } from './scheduledCatalog';
 import { readUserMinCourtWidth, writeUserMinCourtWidth } from 'services/schedulePreferences/userMinCourtWidth';
 import { holdCatalogDockHeight, releaseCatalogDockHeight, resetCatalogDockHeight } from './catalogDockHeight';
 import { competitionNow, competitionNowMs, onCompetitionClockChange } from 'services/clock/competitionClock';
 import { buildGridDropMethods, shouldRejectStripDrop, type GridDropPayload } from './gridDropMethods';
+import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { eventDateGridIssues, eventDateIssueIds, warnInactiveEventDates } from './eventDateGrid';
 import { reconcileScheduledFilters, scheduledFilterSections } from './scheduledCatalogFilters';
 import { TOGGLE_BTN_BASE_STYLE, applyToggleState } from 'components/buttons/toggleIconButton';
 import { scheduleErrorMessage } from 'components/tables/matchUpsTable/setMatchUpSchedule';
 import { autoCallStamp, computeDueMatchUps, planAutoCalls } from './autoCallDueMatches';
-import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
-import { isReclick } from 'components/popovers/popoverReclick';
-import { createAutoCallGuard } from './autoCallInFlight';
 import { isScheduleLocked, lockedInDrop, scheduleLockReason } from './scheduleLocks';
 import { captureTournamentOperation } from 'services/tournament/operationOwnership';
 import { foldMethodsIntoScenario } from 'services/scheduleScenarios/planMutations';
 import { playedOrderRefusalMessage } from 'services/scheduling/playedOrderRefusal';
+import { destroyTipster, getTipster, tipster } from 'components/popovers/tipster';
 import { getActiveRegistrationNamesByCourtId } from './practiceRegistrationStrip';
 import { planGridReconcile, signatureOf, type GridFrame } from './gridReconcile';
 import { formatDateLabel } from 'components/schedule/scheduleDateSelectorLogic';
@@ -50,24 +50,24 @@ import { isRunningDesk } from 'services/authentication/isRunningDesk';
 import { confirmModal } from 'components/modals/baseModal/baseModal';
 import { decoratesCell, severityOf } from './scheduleIssueSeverity';
 import { mutationRequest } from 'services/mutation/mutationRequest';
-import { isLiveFeedDown, liveFeedLostAt, onLiveFeedChange } from 'services/messaging/liveFeedStatus';
 import { buildInlineNotice } from 'components/notices/inlineNotice';
 import { getLoginState } from 'services/authentication/loginState';
 import { getScheduleCellConfig } from './scheduleAnnotationLabels';
 import { readTournamentRecord } from 'services/factory/passReads';
-import { isDemoClockEligible } from 'services/clock/demoClock';
-import { buildCatalogReorderMethods } from './catalogReorder';
-import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openClearListedUnplaced } from './clearScheduleActions';
+import { isReclick } from 'components/popovers/popoverReclick';
+import { isDemoClockEligible } from 'services/clock/demoClock';
+import { scheduleIssueMessage } from './scheduleIssueMessage';
 import { openScheduleLockMenu } from './scheduleLockActions';
 import { EVENT_DATE_INACTIVE } from './eventDateScheduling';
 import { renameCourt } from 'components/modals/renameCourt';
 import { plainDateRange } from 'functions/plainDateRange';
 import { hasFinalResult } from 'functions/hasFinalResult';
+import { createAutoCallGuard } from './autoCallInFlight';
 import { BulkScheduleDraft } from './bulkScheduleDraft';
 import { scheduleConfig } from 'config/scheduleConfig';
-import { isOnGrid } from './clearScheduleScopes';
 import { attachCatalogSend } from './catalogSend';
+import { isOnGrid } from './clearScheduleScopes';
 import './scheduledClear.css';
 import { scheduleToast } from './scheduleToast';
 import tippy, { type Instance } from 'tippy.js';
@@ -96,7 +96,6 @@ import {
   visibleCatalogGroups,
 } from 'courthive-components';
 import type {
-  CatalogReorderChange,
   ScheduleCellLayout,
   SchedulePageConfig,
   SchedulePageControl,
@@ -151,6 +150,9 @@ import {
 } from 'services/schedulePreferences/scheduleDisplayExtension';
 
 // constants
+import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
+import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
+import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
 import {
   COMPETITION_ENGINE,
   LIVE_FEED_NOTICE,
@@ -158,9 +160,6 @@ import {
   REPORTS_TAB,
   TOURNAMENT,
 } from 'constants/tmxConstants';
-import { mergeReservedCellsIntoRows } from 'services/facilitySchedule/facilityScheduleHelpers';
-import { getReservedCellsForDate } from 'services/facilitySchedule/reservedCells';
-import { addVenue } from 'pages/tournament/tabs/venuesTab/addVenue';
 import {
   acknowledgeHiddenCourts,
   hiddenCourtIds,
@@ -244,6 +243,29 @@ const GRID_TIME_COL_WIDTH_PX = 50;
 const STRIP_CELL_HEIGHT_PX = 80;
 /** The space between cells in a fixed layout. The grid and the Now strip must agree, or their columns part. */
 const FIXED_LAYOUT_GAP_PX = 8;
+
+/** The space between columns: a 1px rule in the classic grid, a gutter between cards in a fixed layout. */
+function columnGapPx(layout: string): number {
+  return layout === 'classic' ? 1 : FIXED_LAYOUT_GAP_PX;
+}
+
+/**
+ * Room after the last court column, so its cards stand off the grid's right edge as every other column's stand off
+ * their neighbour (CA, 27 December 2026: "the card's right edge is undifferentiated"). The classic grid is ruled
+ * lines, edge to edge, and takes none.
+ */
+function trailingGapPx(layout: string): number {
+  return layout === 'classic' ? 0 : FIXED_LAYOUT_GAP_PX;
+}
+
+/**
+ * The narrowest the grid, and the Now strip over it, may be, as a border-box width: every column at its floor, the
+ * gaps between them and the room after the last. Without the gaps the columns spilled past the grid's own box (80px
+ * at ten courts), over any room left after them.
+ */
+function gridMinWidthPx(layout: string, totalColumns: number, minCourtWidth: number): number {
+  return GRID_TIME_COL_WIDTH_PX + totalColumns * (minCourtWidth + columnGapPx(layout)) + trailingGapPx(layout);
+}
 
 let activeControl: SchedulePageControl | null = null;
 let currentDate = '';
@@ -382,23 +404,28 @@ function catalogOnScreen(): boolean {
 // filters) lives in `gridViewStorage.ts` — extracted so the localStorage
 // round-trips + default / malformed paths can be unit-tested without
 // spinning up this entire module.
+import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
 import { createCollapseAllButton, everyGroupCollapsed, toggledCollapsedGroups } from './catalogCollapseAll';
 import { registerScheduleMutationControl, resetScheduleMutationControl } from './scheduleMutationControl';
 import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from './gridSearchIndex';
-import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
-import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
+import {
+  getActiveSessionCount,
+  getTrustedCrowdScore,
+  hasTrustedSessions,
+  subscribeCrowdActivity,
+} from 'services/crowd/crowdActivityIndex';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
-import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { pickLiveScore, withLiveScore } from 'services/messaging/liveScoreDisplay';
-import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { evaluateReadiness, renderInspectorSections } from './inspectorReadiness';
 import { confirmCheckInCall } from 'components/checkIn/confirmCheckInCall';
 import { getLiveTrackedScore } from 'services/messaging/liveTrackedScores';
+import { highlightLiveChange } from 'services/messaging/liveScoreChange';
 import { cellSearchText, searchNormalize } from './gridSearchMatch';
 import { lateClock, scheduledTimeLate } from './scheduledTimeLate';
-import { expectedAverageMinutes } from './matchUpExpectedMinutes';
 import { shownByCompletedToggle } from './catalogShownByCompleted';
+import { expectedAverageMinutes } from './matchUpExpectedMinutes';
+import { retryRelayNow } from 'services/messaging/scoreRelay';
 import { buildCheckInModeToggle } from './checkInModeToggle';
 import { scheduledTimeModel } from './scheduledTimeStatus';
 import { openCourtLateness } from './courtLatenessView';
@@ -793,7 +820,7 @@ export function renderGridView(
     // `executeMethods`, so bulk mode stages it like any other schedule change. Not offered in Plan
     // mode: a scenario placement holds a matchUp's whole schedule, and a `{ timeOrder }`-only write
     // folded into it would erase the planned time and court.
-    onCatalogReorder: planContext ? undefined : (change) => writeCatalogReorder(change, refresh),
+    onCatalogReorder: planContext ? undefined : (change) => writeCatalogReorder(change, executeMethods, refresh),
 
     onMatchUpSelected: () => {
       // Selection is store-local: the Inspector reads `state.selectedMatchUp`
@@ -1371,7 +1398,7 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   // `writeCatalogReorder`).
   const scheduledReorder = attachCatalogReorder(scheduledCardsContainer, {
     catalog: () => buildCatalog(currentDate),
-    onReorder: (change) => writeCatalogReorder(change, refresh),
+    onReorder: (change) => writeCatalogReorder(change, executeMethods, refresh),
   });
   disposeScheduledReorder?.();
   disposeScheduledReorder = () => scheduledReorder.destroy();
@@ -1971,19 +1998,6 @@ function injectSidebarControls(container: HTMLElement, refresh: () => void, show
   });
 }
 
-/**
- * Write a time-block reorder from the catalog or the Scheduled panel: each changed `timeOrder`, then a
- * refresh that pushes fresh cards (neither list reorders its own cards). Through `executeMethods`, so
- * bulk mode stages it like any other schedule change. Callers do not offer reorder in Plan mode.
- */
-function writeCatalogReorder(change: CatalogReorderChange, refresh: () => void): void {
-  const { matchUps } = getCachedAllMatchUps();
-  const drawIdOf = (id: string) => (matchUps || []).find((m: any) => m.matchUpId === id)?.drawId;
-  const methods = buildCatalogReorderMethods(change, drawIdOf);
-  if (methods.length) executeMethods(methods, refresh);
-  else refresh();
-}
-
 /** `ignore` refuses a drag the target must not take, such as a Scheduled-panel reorder. */
 function attachUnscheduleDropTarget(el: HTMLElement, refresh: () => void, ignore?: () => boolean): void {
   el.addEventListener('dragover', (e) => {
@@ -2054,18 +2068,6 @@ function unscheduleFromCourt(matchUpId: string, drawId: string, refresh: () => v
     ],
     refresh,
   );
-}
-
-// Convert an "HH:mm" schedule string to total minutes; missing/invalid times
-// sort to the bottom of the Scheduled tab by returning +Infinity.
-function scheduledTimeToMinutes(time: string | undefined): number {
-  if (!time || typeof time !== 'string') return Number.POSITIVE_INFINITY;
-  const parts = time.split(':');
-  if (parts.length < 2) return Number.POSITIVE_INFINITY;
-  const h = Number.parseInt(parts[0], 10);
-  const m = Number.parseInt(parts[1], 10);
-  if (Number.isNaN(h) || Number.isNaN(m)) return Number.POSITIVE_INFINITY;
-  return h * 60 + m;
 }
 
 export function destroyGridView(): void {
@@ -2350,6 +2352,10 @@ function showStaleDrawBanner(droppedCount: number): void {
 // Today's grid draws live scores from the score relay. When the relay has been down for the grace period
 // (liveFeedStatus), the scores on screen stay and a notice says they may be out of date, since when, with a Retry
 // as other stale data does. It sits at the top of the grid's flex column, so the grid shrinks to make room.
+//
+// Only while live scores are expected: a promoted session (by the TD or automatically) is the only way a live score
+// reaches the grid, so with none the feed being down changes nothing on screen and says nothing (CA, 27 December
+// 2026). A failed sessions poll keeps the sessions already known, so an outage mid-match is still reported.
 
 let liveFeedHost: HTMLElement | null = null;
 let liveFeedNotice: HTMLElement | null = null;
@@ -2363,14 +2369,24 @@ function liveFeedMessage(): string {
   return `${outOfDate} ${t('schedule.liveFeed.lastUpdated', { time })}`;
 }
 
+/** The feed is down on a day and grid that would show its scores, with a promoted session sending them. */
+function liveFeedExpectedDown(): boolean {
+  return isLiveFeedDown() && isLiveDay() && hasTrustedSessions() && !!liveFeedHost?.isConnected;
+}
+
 function syncLiveFeedNotice(): void {
   if (!liveFeedSubscribed) {
     liveFeedSubscribed = true;
     onLiveFeedChange(syncLiveFeedNotice);
+    // Sessions promoted or ended move the notice too; the index notifies once per changed matchUp.
+    subscribeCrowdActivity(() => {
+      if (!!liveFeedNotice !== liveFeedExpectedDown()) syncLiveFeedNotice();
+    });
   }
   liveFeedNotice?.remove();
   liveFeedNotice = null;
-  if (!isLiveFeedDown() || !isLiveDay() || !liveFeedHost?.isConnected) return;
+  const host = liveFeedHost;
+  if (!host || !liveFeedExpectedDown()) return;
 
   liveFeedNotice = buildInlineNotice({
     intent: 'warning',
@@ -2378,7 +2394,7 @@ function syncLiveFeedNotice(): void {
     action: { label: t('schedule.liveFeed.retry'), onClick: () => retryRelayNow() },
   });
   liveFeedNotice.id = LIVE_FEED_NOTICE;
-  liveFeedHost.insertBefore(liveFeedNotice, liveFeedHost.firstChild);
+  host.insertBefore(liveFeedNotice, host.firstChild);
 }
 
 /**
@@ -3492,12 +3508,14 @@ function buildInteractiveGrid(selectedDate: string, callbacks: GridCallbacks): I
     const gridStyle = [
       'display: grid',
       // Classic: a 1px gap over a line-coloured ground is the ruled grid. Fixed layouts: the gaps are the grid.
-      fixedLayout ? `gap: ${FIXED_LAYOUT_GAP_PX}px` : 'gap: 1px',
+      `gap: ${columnGapPx(layout)}px`,
       // The ground is its own layer (gridGround), under the time and court columns only; isolation keeps it
       // above whatever is behind the grid and below every cell.
       'position: relative',
       'isolation: isolate',
-      `min-width: ${TIME_COL_WIDTH + totalColumns * MIN_COURT_WIDTH}px`,
+      'box-sizing: border-box',
+      `padding-inline-end: ${trailingGapPx(layout)}px`,
+      `min-width: ${gridMinWidthPx(layout, totalColumns, MIN_COURT_WIDTH)}px`,
       `grid-template-columns: ${TIME_COL_WIDTH}px repeat(${totalColumns}, minmax(${MIN_COURT_WIDTH}px, 1fr))`,
     ].join('; ');
 
@@ -3875,7 +3893,7 @@ function buildActiveStripData(date: string): ActiveStripPanelData {
   latestCellLayout = cellLayouts.resolveCellLayout(courtCount);
   const minCourtWidthPx = cellLayouts.layoutMinCourtWidth(latestCellLayout, readUserMinCourtWidth());
   const gridTemplateColumns = `${GRID_TIME_COL_WIDTH_PX}px repeat(${totalColumns}, minmax(${minCourtWidthPx}px, 1fr))`;
-  const minWidth = `${GRID_TIME_COL_WIDTH_PX + totalColumns * minCourtWidthPx}px`;
+  const minWidth = `${gridMinWidthPx(latestCellLayout, totalColumns, minCourtWidthPx)}px`;
 
   const dayBlocks = loadDayBlocks(date);
   const courtBlocks = buildCurrentCourtBlocks(date, dayBlocks);
@@ -4049,7 +4067,13 @@ function refreshActiveStrip(date: string): void {
     if (pill && cell.dataset.lastReportedAt) markLastReported(pill, cell.dataset.lastReportedAt);
   }
   // The strip is a grid of its own over the court grid; with a different gap each court sits further off.
-  if (activeStrip) activeStrip.element.style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
+  // It takes the same room after its last court, inside the same border-box minimum width.
+  if (activeStrip) {
+    const style = activeStrip.element.style;
+    style.gap = latestCellLayout === 'classic' ? '' : `${FIXED_LAYOUT_GAP_PX}px`;
+    style.boxSizing = 'border-box';
+    style.paddingInlineEnd = `${trailingGapPx(latestCellLayout)}px`;
+  }
   // "Now" only means something today: never auto-call on another date.
   if (date === todayIso()) runAutoCallPass(data.grid.columns, date);
 }
@@ -4909,34 +4933,6 @@ function listScheduledOrphans(scheduledDate: string): any[] {
  * catalog. `isScheduled` is forced to false so dragstart wires up — the
  * prominent-time option on buildMatchUpCard handles the visual differentiation.
  */
-function scheduledMatchUpToCatalogItem(m: any): CatalogMatchUpItem {
-  return {
-    matchUpId: m.matchUpId,
-    eventId: m.eventId ?? '',
-    eventName: m.eventName ?? '',
-    drawId: m.drawId ?? '',
-    drawName: m.drawName,
-    structureId: m.structureId ?? '',
-    structureName: m.structureName,
-    stage: m.stage,
-    roundNumber: m.roundNumber ?? 0,
-    roundName: m.roundName,
-    matchUpFormat: m.matchUpFormat,
-    matchUpType: m.matchUpType,
-    matchUpStatus: m.matchUpStatus,
-    gender: m.gender,
-    sides: (m.sides || []).map((s: any) => ({
-      participantName: s.participant?.participantName ?? s.participantName,
-      participantId: s.participantId ?? s.participant?.participantId,
-      seedNumber: s.seedValue ?? s.seedNumber,
-      individualParticipants: s.participant?.individualParticipants,
-    })),
-    isScheduled: false,
-    scheduledTime: m.schedule?.scheduledTime,
-    scheduledCourtName: m.schedule?.courtName,
-    timeOrder: m.schedule?.timeOrder,
-  };
-}
 
 // Active plan's placements keyed by matchUpId (empty outside Plan mode).
 function planPlacementMap(): { [matchUpId: string]: any } {

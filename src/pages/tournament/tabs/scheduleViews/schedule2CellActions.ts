@@ -9,6 +9,8 @@ import { BookingTypeEnum, matchUpStatusConstants, timeItemConstants, tools } fro
 import { activateScheduleCellTypeAhead, computeReschedulePlacements } from 'courthive-components';
 import { closeModal, confirmModal, openModal } from 'components/modals/baseModal/baseModal';
 import { collectStartAllRestWarning, type StartAllRestWarning } from './startAllRestGuard';
+import { courtColumnFromRows, nowSlotOccupant } from './autoCallDueMatches';
+import { getCachedScheduleMatchUps } from './schedule2DataCache';
 import { buildCellInspectorView, INSPECTOR_POPOVER_WIDTH } from './cellInspectorView';
 import { secondsToTimeString, timeStringToSeconds } from 'functions/timeStrings';
 import { buildScheduleLockMethod, isScheduleLocked } from './scheduleLocks';
@@ -47,6 +49,7 @@ import {
 const { AFTER_REST, FOLLOWED_BY, NEXT_AVAILABLE, NOT_BEFORE, TO_BE_ANNOUNCED } = timeItemConstants;
 const { IN_PROGRESS, SUSPENDED } = matchUpStatusConstants;
 
+const INTENT_WARNING = 'is-warning';
 const COLOR_ACCENT_BLUE = 'var(--tmx-accent-blue)';
 const COLOR_ACCENT_ORANGE = 'var(--tmx-accent-orange)';
 const COLOR_ERROR = 'var(--tmx-status-error)';
@@ -163,7 +166,15 @@ const PILL_BG = 'var(--sp-chip-bg)';
 function makePill(
   label: string,
   onClick: () => void,
-  opts?: { icon?: string; color?: string; ink?: string; outline?: boolean; tint?: string },
+  opts?: {
+    icon?: string;
+    color?: string;
+    ink?: string;
+    outline?: boolean;
+    tint?: string;
+    /** Shown but not usable: the reason is its hover text and its accessible description. */
+    disabledReason?: string;
+  },
 ): HTMLElement {
   const btn = document.createElement('button');
   const bg = opts?.tint ? opts.tint : opts?.outline ? 'transparent' : opts?.color ? opts.color : PILL_BG;
@@ -199,6 +210,14 @@ function makePill(
   });
   if (opts?.icon) btn.innerHTML = `<i class="fa-solid ${opts.icon}" style="font-size: 0.625rem;"></i>${label}`;
   else btn.textContent = label;
+  if (opts?.disabledReason) {
+    btn.disabled = true;
+    btn.title = opts.disabledReason;
+    btn.setAttribute('aria-label', `${label}: ${opts.disabledReason}`);
+    btn.style.opacity = '0.45';
+    btn.style.cursor = 'not-allowed';
+    return btn;
+  }
   btn.addEventListener('click', () => {
     destroyCellTip();
     onClick();
@@ -423,6 +442,14 @@ function showMatchUpCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
     );
   };
 
+  // CA, 27 December 2026: a court may hold several matches in different rows, but takes no second call while a match
+  // holds its Now slot. Read from the rows the menu opened on, and again from the cache on confirming.
+  const courtName = matchUp?.schedule?.courtName ?? cellData?.schedule?.courtName ?? '';
+  const nowOccupantIn = (rows: any[], prefix: string) =>
+    ctx.courtId ? nowSlotOccupant(courtColumnFromRows(rows, prefix, ctx.courtId), matchUpId) : undefined;
+  const nowOccupied = !!nowOccupantIn(allRows, courtPrefix);
+  const nowOccupiedReason = t('schedule.callBlockedNowOccupied', { court: courtName });
+
   const callToCourt = () => {
     const drawId = matchUp?.drawId || cellData.drawId;
     if (!drawId) return;
@@ -431,6 +458,11 @@ function showMatchUpCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
   };
 
   const commitCallToCourt = (drawId: string) => {
+    const fresh = getCachedScheduleMatchUps(scheduledDate);
+    if (nowOccupantIn(fresh?.rows ?? [], fresh?.courtPrefix ?? courtPrefix)) {
+      tmxToast({ message: nowOccupiedReason, intent: INTENT_WARNING });
+      return undefined;
+    }
     const calledAtMs = competitionNowMs();
     if (calledAtMs === undefined) {
       tmxToast({ message: t('schedule.clockUnavailable'), intent: 'is-danger' });
@@ -533,6 +565,7 @@ function showMatchUpCellMenu(e: MouseEvent, ctx: Schedule2CellContext): void {
         icon: 'fa-bullhorn',
         color: COLOR_ACCENT_ORANGE,
         outline: true,
+        ...(nowOccupied && { disabledReason: nowOccupiedReason }),
       }),
     );
   if (!hideStartMatch)
@@ -1106,7 +1139,7 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
     confirmModal({
       title: t('schedule.startAllRest.title'),
       query: describeStartAllRestWarning(startAllWarning),
-      okIntent: 'is-warning',
+      okIntent: INTENT_WARNING,
       okAction: onConfirm,
     });
   };
@@ -1136,7 +1169,7 @@ export function handleActiveStripNowClick(e: MouseEvent, ctx: Schedule2NowContex
         defaultValue:
           'Remove the date, time and court for {{count}} match(es)? They return to the unscheduled catalog; their results are untouched.',
       }),
-      okIntent: 'is-warning',
+      okIntent: INTENT_WARNING,
       okAction: () => {
         executeMethods(
           actionable.map((c) => ({

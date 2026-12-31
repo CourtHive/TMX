@@ -671,15 +671,6 @@ body {
   border-top: 1px solid var(--chc-border-primary);
   color: var(--chc-text-primary);
 }
-.provider-feed-setting label {
-  display: flex;
-  font-size: 1rem;
-  align-items: baseline;
-  gap: 0.5rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.provider-feed-setting input { accent-color: var(--chc-text-primary); }
 .provider-feed-setting p,
 .provider-feed-setting [role=status] {
   margin: 0.375rem 0 0;

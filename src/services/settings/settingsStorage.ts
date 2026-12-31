@@ -21,6 +21,7 @@ export type TMXSettings = {
   saveLocal?: boolean;
   formatWizard?: boolean;
   schedulePlan?: boolean;
+  scheduleQueue?: boolean;
   linkedTournaments?: boolean;
   /** Settings → Pipeline features: per-call outcome-pipeline overrides (dev/testing; see config/pipelineConfig). */
   pipelineFeatures?: Partial<PipelineCallOverrides>;
@@ -161,6 +162,7 @@ export function hydrateConfigFromStorage(): TMXSettings | null {
   const flagsPatch: Record<string, any> = {};
   if (settings.formatWizard !== undefined) flagsPatch.formatWizard = settings.formatWizard;
   if (settings.schedulePlan !== undefined) flagsPatch.schedulePlan = settings.schedulePlan;
+  if (settings.scheduleQueue !== undefined) flagsPatch.scheduleQueue = settings.scheduleQueue;
   if (settings.linkedTournaments !== undefined) flagsPatch.linkedTournaments = settings.linkedTournaments;
   if (Object.keys(flagsPatch).length) {
     featureFlags.set(flagsPatch);
@@ -194,6 +196,7 @@ export function persistConfigToStorage(
     saveLocal: server.saveLocal,
     formatWizard: flags.formatWizard,
     schedulePlan: flags.schedulePlan,
+    scheduleQueue: flags.scheduleQueue,
     linkedTournaments: flags.linkedTournaments,
     pipelineFeatures: { ...pipelineConfig.get() },
     ...extras,

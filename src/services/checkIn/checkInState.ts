@@ -30,6 +30,12 @@ export interface MatchUpCheckInState {
   allCheckedIn: boolean;
   /** Some, but not all, are at the desk — the state the whole feature exists to make visible. */
   partial: boolean;
+  /**
+   * The factory's own answer to "may a checked-in player still be checked out": false once the match has begun
+   * (a call to court, a recorded start or end, a score, an active or completed status). Read, never re-derived:
+   * a copy of the rule here went stale the day the factory's rule grew.
+   */
+  checkOutAllowed: boolean;
   total: number;
 }
 
@@ -56,6 +62,7 @@ export function getMatchUpCheckInState(matchUp?: any): MatchUpCheckInState {
     checkedInCount: result?.checkedInCount ?? 0,
     allCheckedIn: !!result?.allCheckedIn,
     partial: !!result?.partial,
+    checkOutAllowed: result?.checkOutAllowed !== false,
   };
 }
 

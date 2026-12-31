@@ -9,7 +9,9 @@
  *    with the time of the server write the copy is current as of, and activating it refreshes as the icon does.
  * 2. The live feed. Today's schedule grid takes live scores from the score relay. A relay down for 30 seconds
  *    keeps the scores on screen and puts a notice with Retry above the grid; a reconnect clears it. The page clock
- *    is driven by the test, so the 30 seconds are checked at their edge, not waited out.
+ *    is driven by the test, so the 30 seconds are checked at their edge, not waited out. Only while live scores are
+ *    expected: a promoted session sending a score. With none, a relay outage changes nothing on screen and says
+ *    nothing (CA, 27 December 2026: "we can't have this message appearing on all tournaments").
  */
 import { installFakeScoreRelay, pointScoreRelayAtApp, type FakeScoreRelay } from '../helpers/fakeScoreRelay';
 import { initDevBridge, loginAsSuperAdmin, resetState, waitForAppReady } from '../helpers/dev-bridge';
@@ -22,6 +24,27 @@ import { test, expect, type Page } from '@playwright/test';
 import { S } from '../helpers/selectors';
 
 const LABEL = '#syncStaleLabel';
+
+/** A scoring session the TD has promoted, sending a score: what makes live scores expected on the grid. */
+function promotedSession(matchUpId: string, tournamentId: string) {
+  const now = new Date().toISOString();
+  return {
+    sessionId: 'promoted-session',
+    matchUpId,
+    tournamentId,
+    currentScore: { sets: [{ setNumber: 1, side1Score: 3, side2Score: 2 }], matchUpStatus: 'IN_PROGRESS' },
+    pointHistory: [],
+    trusted: true,
+    status: 'active',
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+    crowdScoredBy: { personId: 'scorer-1', displayName: 'Court scorer', audience: 'official', verified: true },
+  };
+}
+
+/** The crowd poll runs every 45 seconds: step to the next one, with the relay still up. */
+const CROWD_POLL_MS = 45_000;
 const LIVE_FEED_NOTICE = '#liveFeedNotice';
 const SYNCED_AT = '2026-12-19T14:32:00.000Z';
 
@@ -115,6 +138,8 @@ test.describe('Journey 239 — the live feed: a notice above today’s grid', ()
       nextDate: daysFromTodayLocal(1),
     });
     await expect.poll(() => relay.subscribedTo(), { timeout: 10_000 }).toBe(TOURNAMENT_ID);
+    relay.sessions.push(promotedSession(seed.matchUpId, TOURNAMENT_ID));
+    await page.clock.runFor(CROWD_POLL_MS);
     await new TournamentPage(page).navigateToScheduling();
     const gridCell = page.locator(`[data-court-order] .spl-grid-cell[data-matchup-id="${seed.matchUpId}"]`);
     await expect(gridCell).toBeVisible({ timeout: 10_000 });
@@ -153,13 +178,36 @@ test.describe('Journey 239 — the live feed: a notice above today’s grid', ()
     await expect(gridCell).toBeVisible();
   });
 
-  test('Retry reconnects at once instead of waiting for the next attempt', async ({ page }) => {
-    await seedScheduledMatchUp(page, {
+  test('with no promoted session, a relay outage says nothing', async ({ page }) => {
+    const seed = await seedScheduledMatchUp(page, {
       tournamentId: TOURNAMENT_ID,
       date: todayLocal(),
       nextDate: daysFromTodayLocal(1),
     });
     await expect.poll(() => relay.subscribedTo(), { timeout: 10_000 }).toBe(TOURNAMENT_ID);
+    await new TournamentPage(page).navigateToScheduling();
+    const gridCell = page.locator(`[data-court-order] .spl-grid-cell[data-matchup-id="${seed.matchUpId}"]`);
+    await expect(gridCell).toBeVisible({ timeout: 10_000 });
+
+    relay.refuse = true;
+    relay.drop();
+    await page.clock.runFor(31_000);
+    await expect(page.locator(LIVE_FEED_NOTICE)).toHaveCount(0);
+
+    // A session promoted during the outage cannot be learnt while the relay is down, so nothing is said until then.
+    await page.clock.runFor(CROWD_POLL_MS);
+    await expect(page.locator(LIVE_FEED_NOTICE)).toHaveCount(0);
+  });
+
+  test('Retry reconnects at once instead of waiting for the next attempt', async ({ page }) => {
+    const seed = await seedScheduledMatchUp(page, {
+      tournamentId: TOURNAMENT_ID,
+      date: todayLocal(),
+      nextDate: daysFromTodayLocal(1),
+    });
+    await expect.poll(() => relay.subscribedTo(), { timeout: 10_000 }).toBe(TOURNAMENT_ID);
+    relay.sessions.push(promotedSession(seed.matchUpId, TOURNAMENT_ID));
+    await page.clock.runFor(CROWD_POLL_MS);
     await new TournamentPage(page).navigateToScheduling();
     const notice = page.locator(LIVE_FEED_NOTICE);
 

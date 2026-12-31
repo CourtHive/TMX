@@ -1,0 +1,36 @@
+/* Schedule Queue: the workspace frame around the components board, and the stats panel TMX supplies. */
+
+.tmx-queue {
+  height: calc(100vh - 200px);
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.tmx-queue .chc-queue__body,
+.tmx-queue .chc-queue__columns {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.tmx-queue-stats h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.tmx-queue-stats dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.tmx-queue-stats dt {
+  color: var(--tmx-text-secondary);
+}
+
+.tmx-queue-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
