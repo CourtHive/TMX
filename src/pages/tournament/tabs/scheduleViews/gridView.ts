@@ -385,8 +385,13 @@ function catalogOnScreen(): boolean {
 import { createCollapseAllButton, everyGroupCollapsed, toggledCollapsedGroups } from './catalogCollapseAll';
 import { registerScheduleMutationControl, resetScheduleMutationControl } from './scheduleMutationControl';
 import { buildGridSearchIndex, matchUpIdsForQuery, type GridSearchIndex } from './gridSearchIndex';
-import { getActiveSessionCount, getTrustedCrowdScore } from 'services/crowd/crowdActivityIndex';
 import { createCrowdBadge, createLiveTag, markLastReported } from 'components/elements/matchUpActivityBadges';
+import {
+  getActiveSessionCount,
+  getTrustedCrowdScore,
+  hasTrustedSessions,
+  subscribeCrowdActivity,
+} from 'services/crowd/crowdActivityIndex';
 import { courtBlockSignal, formatRunway, type CourtBlockWindow } from './courtBlockRunway';
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { highlightLiveChange } from 'services/messaging/liveScoreChange';
@@ -2350,6 +2355,10 @@ function showStaleDrawBanner(droppedCount: number): void {
 // Today's grid draws live scores from the score relay. When the relay has been down for the grace period
 // (liveFeedStatus), the scores on screen stay and a notice says they may be out of date, since when, with a Retry
 // as other stale data does. It sits at the top of the grid's flex column, so the grid shrinks to make room.
+//
+// Only while live scores are expected: a promoted session (by the TD or automatically) is the only way a live score
+// reaches the grid, so with none the feed being down changes nothing on screen and says nothing (CA, 27 December
+// 2026). A failed sessions poll keeps the sessions already known, so an outage mid-match is still reported.
 
 let liveFeedHost: HTMLElement | null = null;
 let liveFeedNotice: HTMLElement | null = null;
@@ -2363,14 +2372,24 @@ function liveFeedMessage(): string {
   return `${outOfDate} ${t('schedule.liveFeed.lastUpdated', { time })}`;
 }
 
+/** The feed is down on a day and grid that would show its scores, with a promoted session sending them. */
+function liveFeedExpectedDown(): boolean {
+  return isLiveFeedDown() && isLiveDay() && hasTrustedSessions() && !!liveFeedHost?.isConnected;
+}
+
 function syncLiveFeedNotice(): void {
   if (!liveFeedSubscribed) {
     liveFeedSubscribed = true;
     onLiveFeedChange(syncLiveFeedNotice);
+    // Sessions promoted or ended move the notice too; the index notifies once per changed matchUp.
+    subscribeCrowdActivity(() => {
+      if (!!liveFeedNotice !== liveFeedExpectedDown()) syncLiveFeedNotice();
+    });
   }
   liveFeedNotice?.remove();
   liveFeedNotice = null;
-  if (!isLiveFeedDown() || !isLiveDay() || !liveFeedHost?.isConnected) return;
+  const host = liveFeedHost;
+  if (!host || !liveFeedExpectedDown()) return;
 
   liveFeedNotice = buildInlineNotice({
     intent: 'warning',
@@ -2378,7 +2397,7 @@ function syncLiveFeedNotice(): void {
     action: { label: t('schedule.liveFeed.retry'), onClick: () => retryRelayNow() },
   });
   liveFeedNotice.id = LIVE_FEED_NOTICE;
-  liveFeedHost.insertBefore(liveFeedNotice, liveFeedHost.firstChild);
+  host.insertBefore(liveFeedNotice, host.firstChild);
 }
 
 /**
