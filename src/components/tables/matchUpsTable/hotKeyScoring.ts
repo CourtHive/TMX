@@ -2,6 +2,7 @@ import { focusAdjacentField, focusFieldWhenRendered, hotkeyFields, isHotkeyEntry
 import { keyValueConstants, scoreGovernor } from 'competition-factory';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { keypadClearRefused, keypadOutcome } from './keypadOutcome';
+import { showRefusal } from 'services/transitions/blockingMatchUp';
 import { tmxToast } from 'services/notifications/tmxToast';
 import { isFunction } from 'functions/typeOf';
 import hotkeys from 'hotkeys-js';
@@ -169,7 +170,8 @@ function submitScore({
     // matchUps are active) instead of silently swallowing it — the passed
     // callback only reacts to success, so without this the score just fails
     // to update with no explanation.
-    if (result?.error) tmxToast({ message: result.error.message ?? t('common.error'), intent: 'is-danger' });
+    // A refusal naming the later result in the way (factory 8.7.0) says which match and offers to show it.
+    if (result?.error) showRefusal(result, { fallback: result.error.message ?? t('common.error') });
     if (isFunction(callback)) callback({ ...result, outcome });
   };
   mutationRequest({ methods, callback: mutationCallback });
