@@ -17,8 +17,8 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
   const live = pickLiveScore(getLiveTrackedScore(matchUpId), trustedCrowd);
   const liveScore = hasOfficialScore(data.matchUp) ? '' : formatLiveScore(live?.score);
   const crowdCount = matchUpId ? getActiveSessionCount(matchUpId) : 0;
-  // `scorePermitted` is decided once per row when the table data is built (mapMatchUp / mapRound), not per render.
-  if (!data.score && !statusLabel && !data.scorePermitted && !liveScore && !crowdCount) return undefined;
+  // `scoreEntryOffered` is read from the row (mapMatchUp / mapRound); a formatter never asks the factory.
+  if (!data.score && !statusLabel && !data.scoreEntryOffered && !liveScore && !crowdCount) return undefined;
 
   const content = document.createElement('span');
   content.classList.add('scoreCell', 'tmx-score');
@@ -35,7 +35,7 @@ export function scoreFormatter(cell: any): HTMLSpanElement | undefined {
     highlightLiveChange(score, live?.changedAt);
   } else if (statusLabel) {
     content.textContent = statusLabel;
-  } else if (data.scorePermitted) {
+  } else if (data.scoreEntryOffered) {
     content.style.color = 'var(--tmx-accent-blue)';
     content.style.fontSize = 'smaller';
     content.textContent = t('schedule.enterScore');

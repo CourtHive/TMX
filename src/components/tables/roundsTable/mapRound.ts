@@ -1,5 +1,4 @@
 import { MATCHUP_STATUS_DISPLAY } from '../common/formatters/matchUpStatusDisplay';
-import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
 import { eventConstants, factoryConstants } from 'competition-factory';
 import { normalizeDiacritics } from 'normalize-text';
 
@@ -51,13 +50,10 @@ export const mapRound = (matchUp: any): any => {
 
   const readyToScore = !!(rest.winningSide || rest.readyToScore);
   const score = rest.score?.scoreStringSide1;
-  // Whether the empty score cell may advertise entry. Asked of the factory once per row as the table data is
-  // built, and only where the cell would otherwise be empty; the click handler asks again before opening.
-  const scorePermitted =
-    readyToScore &&
-    !score &&
-    !MATCHUP_STATUS_DISPLAY[matchUp.matchUpStatus] &&
-    scoreActionPermitted({ drawId, matchUpId });
+  // Whether the empty score cell advertises entry. Read from the matchUp as hydrated, never asked of the factory
+  // here: `matchUpActions` hydrates the whole draw on every call, so asking per row made building the table linear
+  // in draw size times matchUps. The click handler asks before it opens anything, and says so when refused.
+  const scoreEntryOffered = readyToScore && !score && !MATCHUP_STATUS_DISPLAY[matchUp.matchUpStatus];
 
   const firstLast = sides
     .flatMap((side: any) => {
@@ -90,7 +86,7 @@ export const mapRound = (matchUp: any): any => {
     competitiveProfile,
     structureName,
     scheduledDate,
-    scorePermitted,
+    scoreEntryOffered,
     readyToScore,
     scheduleTime,
     matchUpType,
