@@ -10,6 +10,7 @@ import { handleScoreClick } from './handleMatchUpScoreClick';
 /** The outcome the engine's setMatchUpStatus accepts. */
 type MatchUpOutcome = NonNullable<Parameters<typeof tournamentEngine.setMatchUpStatus>[0]>['outcome'];
 
+const ENTER_SCORE = 'Enter score';
 const toastMock = vi.fn();
 let capturedDialogParams: any;
 
@@ -44,7 +45,7 @@ vi.mock('services/crowd/delegatedReconciliation', () => ({ isMatchUpAwaitingReco
 vi.mock('config/preferencesConfig', () => ({ preferencesConfig: { get: () => ({ hotkeys: true }) } }));
 vi.mock('config/deviceConfig', () => ({ deviceConfig: { get: () => ({ isMobile: false }) } }));
 vi.mock('i18n', () => ({
-  t: (key: string, o?: any) => (key === 'schedule.enterScore' ? 'Enter score' : (o?.defaultValue ?? key)),
+  t: (key: string, o?: any) => (key === 'schedule.enterScore' ? ENTER_SCORE : (o?.defaultValue ?? key)),
 }));
 
 function completedOutcome(winningSide: number) {
@@ -192,24 +193,55 @@ describe('a scoreless recorded retirement with a completed downstream match', ()
     expect(result.score?.scoreStringSide1).toBe(before.score?.scoreStringSide1);
   });
 
-  it('decides the empty-cell entry advertisement once, as the row is built', () => {
+  it('shows the outcome, not an offer of entry, on a scoreless retirement', () => {
     const { target } = importedRetirement();
-    let result: any = mapMatchUp(target);
-    // Shown as RET, so the row does not need to ask the factory whether an empty cell may advertise entry.
-    expect(result.scorePermitted).toBe(false);
-    expect(scoreFormatter(cellFor(result))?.textContent).toBe('RET');
+    const row = mapMatchUp(target);
+    expect(row.scoreEntryOffered).toBe(false);
+    expect(scoreFormatter(cellFor(row))?.textContent).toBe('RET');
   });
 
-  it('does not advertise or open scoring without a SCORE action', () => {
+  it('builds every row and its score cell without asking the factory for matchUp actions', () => {
+    mocksEngine.generateTournamentRecord({
+      drawProfiles: [
+        { drawSize: 32 },
+        { drawSize: 16, drawType: 'ROUND_ROBIN' },
+        { drawSize: 16, drawType: 'COMPASS' },
+      ],
+      completeAllMatchUps: false,
+      nonRandom: 1,
+      setState: true,
+    });
+    const matchUps = (tournamentEngine.allTournamentMatchUps().matchUps ?? []).filter((m) => m.matchUpStatus !== 'BYE');
+    const asked = vi.spyOn(tournamentEngine, 'matchUpActions');
+    const rows = matchUps.map((matchUp) => mapMatchUp(matchUp));
+    const cells = rows.map((row) => scoreFormatter(cellFor(row)));
+    expect(asked).not.toHaveBeenCalled();
+    asked.mockRestore();
+
+    // The offer is read from the hydrated matchUp. On these unplayed draws the factory gives the same answer per row.
+    const offered = rows.filter((row) => row.scoreEntryOffered);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.length).toBeLessThan(rows.length);
+    expect(cells.filter((cell) => cell?.textContent === ENTER_SCORE)).toHaveLength(offered.length);
+    for (const row of rows)
+      expect([row.matchUpId, row.scoreEntryOffered]).toEqual([row.matchUpId, scoreActionPermitted(row)]);
+  });
+
+  it('does not open scoring without a SCORE action, and says so where the cell offered entry', () => {
     importedRetirement();
     const matchUp = { matchUpId: 'absent', drawId: 'absent', readyToScore: true };
-    expect(scoreFormatter(cellFor({ matchUp, readyToScore: true, scorePermitted: false }))).toBeUndefined();
     const setFocus = vi.fn();
+    // An empty cell that advertised nothing stays quiet.
     handleScoreClick(vi.fn(), setFocus)({}, cellFor({ matchUp }));
+    expect(toastMock).not.toHaveBeenCalled();
+    // A cell that offered entry is asked of the factory on the click, and says why nothing opens.
+    expect(scoreFormatter(cellFor({ matchUp, scoreEntryOffered: true }))?.textContent).toBe(ENTER_SCORE);
+    handleScoreClick(vi.fn(), setFocus)({}, cellFor({ matchUp, scoreEntryOffered: true }));
+    handleRoundScoreClick(vi.fn())({}, cellFor({ matchUp, scoreEntryOffered: true }));
     expect(capturedDialogParams).toBeUndefined();
     expect(setFocus).not.toHaveBeenCalled();
-    // The empty cell advertised nothing, so nothing is said.
-    expect(toastMock).not.toHaveBeenCalled();
+    expect(toastMock).toHaveBeenCalledTimes(2);
+    expect(toastMock).toHaveBeenCalledWith({ message: 'toasts.scoreRefused', intent: 'is-warning' });
   });
 
   it('says why a shown result cannot be opened', () => {
