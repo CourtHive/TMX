@@ -4,6 +4,7 @@
  */
 import { refreshTournamentCrowdActivity } from 'services/crowd/tournamentCrowdPoller';
 import { refreshReconciliationIndex } from 'services/crowd/delegatedReconciliation';
+import { rememberHydratedDraws } from 'services/transitions/scoreActionPermitted';
 import { createTabHeaderTitle, trackSelectedRows } from '../common/tabHeaderTitle';
 import { fitTableToViewportBottom } from 'functions/heightToViewportBottom';
 import { subscribeCrowdActivity } from 'services/crowd/crowdActivityIndex';
@@ -41,12 +42,14 @@ export function createMatchUpsTable({ footerElement }: { footerElement?: HTMLEle
   const { setFocusData } = hotKeyScoring();
 
   const getTableData = () => {
-    const matchUps = (
+    const hydrated =
       tournamentEngine.allTournamentMatchUps({
         participantsProfile: { withISO2: true, withScaleValues: true },
         contextProfile: { withCompetitiveness: true },
-      }).matchUps || []
-    ).filter(({ matchUpStatus }: any) => matchUpStatus !== 'BYE');
+      }).matchUps || [];
+    // score cells ask the factory about their matchUp as they render; this read is handed back, not repeated
+    rememberHydratedDraws(hydrated);
+    const matchUps = hydrated.filter(({ matchUpStatus }: any) => matchUpStatus !== 'BYE');
 
     // Recompute which completed matchUps carry an unconfirmed delegated outcome
     // from a non-participant scorekeeper (feeds the reconciliation badge).
