@@ -50,6 +50,10 @@ export const LIVE_FEED_NOTICE = 'liveFeedNotice';
 export const SUPER_ADMIN = 'superadmin';
 export const ROTATING_SETTLEMENT_TREATMENT = 'rotatingSettlementTreatment';
 export const ROTATING_SETTLEMENT_REASON = 'rotatingSettlementReason';
+/** The matchUp notes dialog: its text area and its Save button. */
+export const MATCHUP_NOTES_TEXT = 'matchUpNotesText';
+export const MATCHUP_NOTES_SAVE = 'matchUpNotesSave';
+export const MATCHUP_NOTES_REMOVE = 'matchUpNotesRemove';
 export const PROMOTE_ALTERNATES_BUTTON = 'promoteAlternatesButton';
 export const PLACE_QUALIFIERS_BUTTON = 'placeQualifiersButton';
 export const PROMOTE_ALTERNATES_COUNT = 'promoteAlternatesCount';

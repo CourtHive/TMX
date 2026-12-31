@@ -7,6 +7,7 @@ import { matchUpTypeChipFormatter } from '../common/formatters/matchUpTypeChipFo
 import { competitiveProfileSorter } from '../common/sorters/competitiveProfileSorter';
 import { participantMatchUpActions } from '../../popovers/participantMatchUpActions';
 import { participantProfileModal } from 'components/modals/participantProfileModal';
+import { matchUpNoteFormatter, matchUpNoteTooltip } from './matchUpNoteFormatter';
 import { makeUpdatedAtFormatter } from '../common/formatters/updatedAtFormatter';
 import { openScheduleDatePicker } from 'components/popovers/scheduleDatePicker';
 import { SELECT_ALL_FILTERED } from 'components/tables/common/selectAllHeader';
@@ -349,6 +350,17 @@ export function getMatchUpColumns({
       field: 'complete',
       hozAlign: LEFT,
       tooltip: false,
+      width: 40,
+    },
+    {
+      // a note on the matchUp: an icon, with the note on hover (`matchUpNoteFormatter`)
+      title: `<div class='fa-regular fa-note-sticky' />`,
+      headerTooltip: t('matchUpNotes.column'),
+      formatter: matchUpNoteFormatter,
+      tooltip: matchUpNoteTooltip,
+      field: 'matchUp.notes',
+      headerSort: false,
+      hozAlign: CENTER,
       width: 40,
     },
     {

@@ -20,6 +20,8 @@ import { openCrowdTrackersModal } from 'components/modals/crowdTrackersModal';
 import { getSettlementContext } from 'services/rotatingPartners/settlement';
 import { getActiveSessionCount } from 'services/crowd/crowdActivityIndex';
 import { readDelegatedOutcome } from 'services/crowd/delegatedOutcome';
+import { openMatchUpNotes } from 'components/modals/matchUpNotesModal';
+import { readMatchUpNote } from 'services/transitions/saveMatchUpNote';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { openCheckInEditor } from 'components/checkIn/checkInEditor';
 import { fetchOfficialRecords } from 'services/apis/officiatingApi';
@@ -417,6 +419,19 @@ export function matchUpActions({
     });
   };
 
+  // a note is written alone (`saveMatchUpNote`) and changes nothing else, so every matchUp in a draw takes one
+  const openNotes = () =>
+    openMatchUpNotes({
+      drawId: matchUp.drawId,
+      matchUpId: matchUp.matchUpId,
+      callback: () => {
+        if (!cell) return callback?.({ refresh: true });
+        const notes = readMatchUpNote({ drawId: matchUp.drawId, matchUpId: matchUp.matchUpId });
+        updateRow({ matchUp: { ...data.matchUp, notes: notes || undefined } });
+      },
+    });
+  const hasNote = !!matchUp?.notes;
+
   const crowdTrackerCount = matchUp?.matchUpId ? getActiveSessionCount(matchUp.matchUpId) : 0;
   const hasDelegatedOutcome = !!readDelegatedOutcome(matchUp);
 
@@ -478,6 +493,11 @@ export function matchUpActions({
         enterMatchUpScore({ matchUp, matchUpId: matchUp.matchUpId, callback: () => callback?.({ refresh: true }) }),
       text: t('draws.changestatus'),
       hide: !gates.status,
+    },
+    {
+      onClick: openNotes,
+      text: t(hasNote ? 'matchUpNotes.editAction' : 'matchUpNotes.addAction'),
+      hide: !matchUp?.drawId,
     },
     {
       onClick: () => gates.penalty && addPenaltyModal({ action: gates.penalty }),
