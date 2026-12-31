@@ -1,5 +1,6 @@
 import { handleScoreClick as handleRoundScoreClick } from '../roundsTable/handleMatchUpScoreClick';
-import { scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
+import { rememberHydratedDraws, scoreActionPermitted } from 'services/transitions/scoreActionPermitted';
+import { MATCHUP_STATUS_DISPLAY } from '../common/formatters/matchUpStatusDisplay';
 import { clearPermitted } from 'services/transitions/clearScorePermission';
 import { mapMatchUp } from 'pages/tournament/tabs/matchUpsTab/mapMatchUp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ import { handleScoreClick } from './handleMatchUpScoreClick';
 /** The outcome the engine's setMatchUpStatus accepts. */
 type MatchUpOutcome = NonNullable<Parameters<typeof tournamentEngine.setMatchUpStatus>[0]>['outcome'];
 
+const ENTER_SCORE = 'Enter score';
 const toastMock = vi.fn();
 let capturedDialogParams: any;
 
@@ -44,7 +46,7 @@ vi.mock('services/crowd/delegatedReconciliation', () => ({ isMatchUpAwaitingReco
 vi.mock('config/preferencesConfig', () => ({ preferencesConfig: { get: () => ({ hotkeys: true }) } }));
 vi.mock('config/deviceConfig', () => ({ deviceConfig: { get: () => ({ isMobile: false }) } }));
 vi.mock('i18n', () => ({
-  t: (key: string, o?: any) => (key === 'schedule.enterScore' ? 'Enter score' : (o?.defaultValue ?? key)),
+  t: (key: string, o?: any) => (key === 'schedule.enterScore' ? ENTER_SCORE : (o?.defaultValue ?? key)),
 }));
 
 function completedOutcome(winningSide: number) {
@@ -192,23 +194,94 @@ describe('a scoreless recorded retirement with a completed downstream match', ()
     expect(result.score?.scoreStringSide1).toBe(before.score?.scoreStringSide1);
   });
 
-  it('decides the empty-cell entry advertisement once, as the row is built', () => {
+  it('shows the outcome, not an offer of entry, on a scoreless retirement', () => {
     const { target } = importedRetirement();
-    let result: any = mapMatchUp(target);
-    // Shown as RET, so the row does not need to ask the factory whether an empty cell may advertise entry.
-    expect(result.scorePermitted).toBe(false);
-    expect(scoreFormatter(cellFor(result))?.textContent).toBe('RET');
+    const row = mapMatchUp(target);
+    expect(row.scoreEntryOffered).toBe(false);
+    expect(scoreFormatter(cellFor(row))?.textContent).toBe('RET');
   });
 
-  it('does not advertise or open scoring without a SCORE action', () => {
+  it('builds rows without asking the factory, and each score cell asks once', () => {
+    mocksEngine.generateTournamentRecord({
+      drawProfiles: [{ drawSize: 32 }, { drawSize: 16, drawType: 'ROUND_ROBIN' }],
+      completeAllMatchUps: false,
+      nonRandom: 1,
+      setState: true,
+    });
+    const hydrated = tournamentEngine.allTournamentMatchUps().matchUps ?? [];
+    rememberHydratedDraws(hydrated);
+    const asked = vi.spyOn(tournamentEngine, 'matchUpActions');
+    const rows = hydrated.filter((m) => m.matchUpStatus !== 'BYE').map((matchUp) => mapMatchUp(matchUp));
+    expect(asked).not.toHaveBeenCalled();
+
+    const candidates = rows.filter((row) => row.scoreEntryOffered);
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates.length).toBeLessThan(rows.length);
+    for (const row of rows) scoreFormatter(cellFor(row));
+    // a second render of every row, as a scroll or a reformat makes
+    for (const row of rows) scoreFormatter(cellFor(row));
+    expect(asked).toHaveBeenCalledTimes(candidates.length);
+    // the table's own hydrated matchUps go back with the question
+    for (const [params] of asked.mock.calls as any[]) expect(params.inContextDrawMatchUps?.length).toBeGreaterThan(0);
+    asked.mockRestore();
+  });
+
+  it.each([
+    ['elimination', { drawSize: 32 }],
+    ['elimination with byes', { drawSize: 32, participantsCount: 24 }],
+    ['round robin', { drawSize: 16, drawType: 'ROUND_ROBIN' }],
+    ['first match loser consolation', { drawSize: 16, drawType: 'FIRST_MATCH_LOSER_CONSOLATION' }],
+    ['compass', { drawSize: 16, drawType: 'COMPASS' }],
+    ['doubles', { drawSize: 16, eventType: 'DOUBLES' }],
+    ['team', { drawSize: 8, eventType: 'TEAM', tieFormatName: 'COLLEGE_D3' }],
+    ['ad hoc', { drawSize: 8, drawType: 'AD_HOC', automated: true, roundsCount: 2 }],
+  ])('offers entry on exactly the empty cells the factory gives SCORE for: %s, part played', (_name, drawProfile) => {
+    mocksEngine.generateTournamentRecord({
+      drawProfiles: [drawProfile as any],
+      completeAllMatchUps: false,
+      nonRandom: 1,
+      setState: true,
+    });
+    const ready = () =>
+      (tournamentEngine.allTournamentMatchUps().matchUps ?? []).filter((m) => m.readyToScore && !m.collectionId);
+    const [played, walkedOver, doubleExit] = ready();
+    const outcomes: [any, any][] = [
+      [played, completedOutcome(1)],
+      [walkedOver, { matchUpStatus: 'WALKOVER', winningSide: 1 }],
+      [doubleExit, { matchUpStatus: 'DOUBLE_WALKOVER' }],
+    ];
+    for (const [matchUp, outcome] of outcomes) {
+      if (matchUp?.matchUpType === 'TEAM' || !matchUp) continue;
+      const { matchUpId, drawId } = matchUp;
+      expect(tournamentEngine.setMatchUpStatus({ matchUpId, drawId, outcome }).success).toBe(true);
+    }
+
+    const hydrated =
+      tournamentEngine.allTournamentMatchUps({
+        participantsProfile: { withISO2: true, withScaleValues: true },
+        contextProfile: { withCompetitiveness: true },
+      }).matchUps ?? [];
+    rememberHydratedDraws(hydrated);
+    const rows = hydrated.filter((m) => m.matchUpStatus !== 'BYE').map((matchUp) => mapMatchUp(matchUp));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const cell = scoreFormatter(cellFor(row))?.textContent;
+      // the factory's own answer, asked afresh without anything handed back
+      const emptyCell = !row.score && !MATCHUP_STATUS_DISPLAY[row.matchUpStatus];
+      const expected = emptyCell && scoreActionPermitted(row);
+      expect([row.matchUpId, cell === ENTER_SCORE]).toEqual([row.matchUpId, expected]);
+    }
+  });
+
+  it('does not offer or open scoring without a SCORE action', () => {
     importedRetirement();
     const matchUp = { matchUpId: 'absent', drawId: 'absent', readyToScore: true };
-    expect(scoreFormatter(cellFor({ matchUp, readyToScore: true, scorePermitted: false }))).toBeUndefined();
+    expect(scoreFormatter(cellFor({ matchUp, readyToScore: true, scoreEntryOffered: true }))).toBeUndefined();
     const setFocus = vi.fn();
     handleScoreClick(vi.fn(), setFocus)({}, cellFor({ matchUp }));
     expect(capturedDialogParams).toBeUndefined();
     expect(setFocus).not.toHaveBeenCalled();
-    // The empty cell advertised nothing, so nothing is said.
+    // The empty cell offered nothing, so nothing is said.
     expect(toastMock).not.toHaveBeenCalled();
   });
 

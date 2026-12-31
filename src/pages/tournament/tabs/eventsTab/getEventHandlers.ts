@@ -12,6 +12,7 @@ import { openScorecard } from 'components/overlays/scorecard/scorecard';
 import { enterMatchUpScore } from 'services/transitions/scoreMatchUp';
 import { mutationRequest } from 'services/mutation/mutationRequest';
 import { resolveSideDrawPosition } from './resolveSideDrawPosition';
+import { showRefusal } from 'services/transitions/blockingMatchUp';
 import { InlineScoringManager } from 'courthive-components';
 import { tournamentEngine } from 'services/factory/engine';
 import { hasFinalResult } from 'functions/hasFinalResult';
@@ -216,7 +217,13 @@ export function getEventHandlers({ callback, composition, drawId, getEventData }
         // trigger a full refresh so lucky draw highlighting and structural changes apply.
         // A completed tie has no winner but still finishes the match (and changes the group's tally).
         const finished = hasFinalResult({ winningSide, matchUpStatus });
-        const mutationCallback = (result: any) => callback({ ...result, refresh: finished });
+        // A refused inline score used to snap back in silence; say why, and name the later result in the way if the
+        // factory names one (8.7.0), with Show.
+        const mutationCallback = (result: any) => {
+          if (result?.error)
+            showRefusal(result, { fallback: result.info ?? result.error.message ?? t('common.error') });
+          callback({ ...result, refresh: finished });
+        };
         mutationRequest({ methods, callback: mutationCallback });
       },
     });

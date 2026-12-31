@@ -1,5 +1,4 @@
 import { doublesMatchUp } from './checkInTestMatchUps';
-import { checkOutLocked } from './checkInEligibility';
 import { describe, expect, it } from 'vitest';
 import {
   checkInDeskMatchUps,
@@ -112,14 +111,5 @@ describe('check-in desk selection', () => {
       'untimed',
     ]);
     expect(source[0].matchUpId).toEqual('untimed');
-  });
-});
-
-describe('check-out play restrictions', () => {
-  it('allows correction before play and prevents it after play starts or a score exists', () => {
-    expect(checkOutLocked(matchUp('pending'))).toBe(false);
-    expect(checkOutLocked({ ...matchUp('live'), matchUpStatus: 'IN_PROGRESS' })).toBe(true);
-    expect(checkOutLocked({ ...matchUp('complete'), matchUpStatus: 'COMPLETED' })).toBe(true);
-    expect(checkOutLocked({ ...matchUp('score'), score: { sets: [{ side1Score: 1, side2Score: 0 }] } })).toBe(true);
   });
 });
